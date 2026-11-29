@@ -2343,10 +2343,11 @@ function pnlHtml(X){
       ${X.by_van.map(v=>`<tr>${TD(esc(vanName(v.van_no)))}${TD(jd(v.sales),1)}${TD(jd(v.cogs),1)}${TD(jd(num(v.sales)-num(v.cogs)),1)}${TD(jd(v.expenses),1)}${TD('<b>'+jd(num(v.sales)-num(v.cogs)-num(v.expenses))+'</b>',1)}</tr>`).join('')}</tbody></table>`:''}
     ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05); if (!cd.length) return '';
       return `<div style="font-weight:700;margin:14px 0 6px">تفاصيل الجرد الفعلي</div>
+      <div style="font-size:12px;color:#111;margin-bottom:4px">${countHeads(cd).map(esc).join('<br>')}</div>
       <div style="font-size:11px;color:#555;margin-bottom:6px">مصدر سطر «عجز / زيادة الجرد الفعلي» أعلاه. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.</div>
-      <table style="font-size:12px"><thead><tr>${['التاريخ','السيارة','الصنف','الدفتري كغم','الفعلي كغم','الفرق كغم','قيمة الفرق'].map(TH).join('')}</tr></thead><tbody>
-      ${dif.map(c=>`<tr>${TD(dmy(c.day))}${TD(esc(vanName(c.van_no)))}${TD(esc(c.item))}${TD(kg(c.book),1)}${TD(kg(c.counted),1)}${TD(kg(c.diff),1,num(c.diff)>0?'color:#b4372f':'')}${TD(jd(c.diff_value),1,num(c.diff_value)>0?'color:#b4372f':'')}</tr>`).join('')}
-      <tr>${TD('<b>الاجمالي</b>')}${TD('')}${TD('')}${TD('')}${TD('')}${TD('<b>'+kg(sum(dif,'diff'))+'</b>',1)}${TD('<b>'+jd(sum(dif,'diff_value'))+'</b>',1)}</tr></tbody></table>`; })()}
+      <table style="font-size:12px"><thead><tr>${['تاريخ الجرد','السيارة','الصنف','الدفتري كغم','الفعلي كغم','الفرق كغم','قيمة الفرق','المصدر','تاريخ الإدخال'].map(TH).join('')}</tr></thead><tbody>
+      ${dif.map(c=>`<tr>${TD(dmy(c.day))}${TD(esc(vanName(c.van_no)))}${TD(esc(c.item))}${TD(kg(c.book),1)}${TD(kg(c.counted),1)}${TD(kg(c.diff),1,num(c.diff)>0?'color:#b4372f':'')}${TD(jd(c.diff_value),1,num(c.diff_value)>0?'color:#b4372f':'')}${TD(esc(c.source||''))}${TD(countStamp(c.entered_at))}</tr>`).join('')}
+      <tr>${TD('<b>الاجمالي</b>')}${TD('')}${TD('')}${TD('')}${TD('')}${TD('<b>'+kg(sum(dif,'diff'))+'</b>',1)}${TD('<b>'+jd(sum(dif,'diff_value'))+'</b>',1)}${TD('')}${TD('')}</tr></tbody></table>`; })()}
   </div>`;
 }
 async function loadPnl(){
@@ -2563,6 +2564,12 @@ function stockExtras(Q){
     </div>
   </div>`;
 }
+// each physical count in a list of count lines: its date, van, where it came from and when it was entered
+const countStamp = t => t ? dmy(String(t).slice(0,10)) : '';
+function countHeads(cd){
+  return Object.values((cd||[]).reduce((m, c) => { const k = c.day+'|'+c.van_no; (m[k] = m[k] || {day:c.day, van_no:c.van_no, n:0, src:new Set(), at:''}); m[k].n++; if (c.source) m[k].src.add(c.source); if (c.entered_at && String(c.entered_at) > m[k].at) m[k].at = String(c.entered_at); return m; }, {}))
+    .map(h => `جرد ${dmy(h.day)} · ${vanName(h.van_no)} · ${h.n} صنف${h.src.size?' · المصدر: '+[...h.src].join('، '):''}${h.at?' · أُدخل في '+countStamp(h.at):''}`);
+}
 function viewStock(){
   const Q = state.stk || (state.stk = {range:'this_month', from: rangeOf('this_month')[0], to: state.day});
   const X = Q.data;
@@ -2621,8 +2628,8 @@ function viewStock(){
     <div class="grid2">${vanT.map((tb,i)=>`<div style="min-width:0">${renderTable(tb, 710+i, '')}</div>`).join('')}</div>
     ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05);
       if (!cd.length) return '<p class="note" style="margin:0">لم يُدخل جرد فعلي في هذه الفترة، فلا يوجد فرق جرد.</p>';
-      return renderTable(T('تفاصيل الجرد الفعلي', [['day','اليوم','date'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['diff_value','قيمة الفرق','jd']],
-        dif, {total:true, totalSkip:['book','counted'], note:`الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.`}), 715, ''); })()}
+      return renderTable(T('تفاصيل الجرد الفعلي', [['cday','تاريخ الجرد','text'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['diff_value','قيمة الفرق','jd'],['source','المصدر','text'],['entered','تاريخ الإدخال','text']],
+        dif.map(c => ({...c, cday: dmy(c.day), entered: countStamp(c.entered_at)})), {total:true, totalSkip:['book','counted'], note:`${countHeads(cd).join(' — ')}. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.`}), 715, ''); })()}
     ${renderTable(T('التحويلات لكل فرع / مكان', [['name','المكان','text'],['qty_in','وارد منه كغم','kg'],['cost_in','قيمة الوارد','jd'],['qty_out','صادر إليه كغم','kg'],['cost_out','قيمة الصادر','jd']], X.transfers_by_place, {total:true}), 720, '')}
   </section>`;
 }
@@ -2950,6 +2957,16 @@ function tableTools(){
   });
 }
 document.addEventListener('click', e => { const th = e.target.closest && e.target.closest('#main thead th'); if (th && !e.target.closest('button,a,input,select')) sortTable(th); });
+// ---- number boxes: "12,5", "12٫5" and Arabic digits all become 12.5 while typing (same rule as the phone app)
+const fixNum = v => { let b = '';
+  for (const ch of String(v)) { const c = ch.charCodeAt(0);
+    if (c >= 0x660 && c <= 0x669) b += String(c - 0x660); else if (c >= 0x6F0 && c <= 0x6F9) b += String(c - 0x6F0);
+    else if (ch === ',' || ch === '٫' || ch === '،') b += '.'; else if ((ch >= '0' && ch <= '9') || ch === '.' || ch === '-') b += ch; }
+  const i = b.indexOf('.'); if (i >= 0) b = b.slice(0, i + 1) + b.slice(i + 1).replace(/\./g, '');   // one decimal point only
+  return b.replace(/(?!^)-/g, ''); };
+document.addEventListener('input', e => { const t = e.target;
+  if (t && t.matches && t.matches('#modal input[inputmode=decimal], #modal input.n, #main input[inputmode=decimal]') && !t.classList.contains('cb')) { const f = fixNum(t.value); if (f !== t.value) t.value = f; }
+}, true);
 function alignHeads(root){
   (root||document).querySelectorAll('table').forEach(t=>{
     const hr=t.tHead&&t.tHead.rows[t.tHead.rows.length-1]; if(!hr) return;
