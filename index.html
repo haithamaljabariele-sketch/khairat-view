@@ -1600,7 +1600,7 @@ function tablesFor(id, X){
     case 'item_movement': return [T('حركة الأصناف والكلفة', [['item','الصنف','text'],['opening_qty','أول المدة','kg'],['opening_cost','كلفة أول المدة','n4'],['purchased','مشتريات','kg'],['transfer_in','وارد','kg'],['transfer_out','صادر','kg'],['sold','مبيعات','kg'],['closing_qty','آخر المدة','kg'],['closing_cost','الكلفة','n4'],['closing_value','القيمة','jd'],['cogs','كلفة المبيعات','jd']], X.item_movement, {total:true, wavg:{opening_cost:'opening_qty'}, ratio:{closing_cost:['closing_value','closing_qty']}})];
     case 'van_stock': return [
       T('مخزون السيارات', [['van_no','السيارة','van'],['item','الصنف','text'],['opening','أول الفترة','kg'],['purchases','مشتريات','kg'],['transfer_in','وارد','kg'],['transfer_out','صادر','kg'],['sold','مبيعات','kg'],['book_end','الدفتري آخر الفترة','kg'],['counts','مرات الجرد','int'],['count_diff','فرق الجرد (كغم)','kg'],['count_diff_value','فرق الجرد (قيمة)','jd']], X.van_stock, {total:true}),
-      T('أيام الجرد', [['day','اليوم','date'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['diff_value','قيمة الفرق','jd']], X.count_days, {total:true, totalSkip:['book','counted']})];
+      T('أيام الجرد', [['day','اليوم','date'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['diff_value','قيمة الفرق','jd']], X.count_days, {total:true, totalSkip:['book','counted'], flip:['diff','diff_value']})];
     case 'transfers': return [
       T('ملخص التحويلات لكل مكان', [['name','المكان','text'],['qty_in','وارد (كغم)','kg'],['cost_in','قيمة الوارد','jd'],['qty_out','صادر (كغم)','kg'],['cost_out','قيمة الصادر','jd']], X.transfers_by_place, {total:true}),
       T('سجل التحويلات', [['day','التاريخ','date'],['item','الصنف','text'],['from_name','من','text'],['to_name','الى','text'],['direction','النوع','text'],['qty','الكمية','kg'],['unit_cost','كلفة الكيلو','n4'],['total_cost','القيمة','jd']], X.transfers, {total:true, ratio:{unit_cost:['total_cost','qty']}})];
@@ -1639,6 +1639,7 @@ function totalsOf(tb){
   return tot;
 }
 const totLabel = tb => (tb.ratio||tb.wavg) ? 'الاجمالي / المتوسط' : 'الاجمالي';
+const numCls = (tb, k, v) => { v = num(v); return (tb.flip||[]).includes(k) ? (v > 0.0005 ? ' neg' : '') : (v < 0 ? ' neg' : ''); };
 function renderTable(tb, idx, secTitle){
   const id = 'rt'+idx;
   const h3 = tb.title === secTitle ? '' : `<h3>${esc(tb.title)}</h3>`;
@@ -1646,7 +1647,7 @@ function renderTable(tb, idx, secTitle){
   const tot = tb.total ? totalsOf(tb) : null;
   return `<div><div class="sec-head"><div>${h3}${tb.note?`<p>${esc(tb.note)}</p>`:''}</div>${copyBtn(id)}</div>
     <div class="tablebox"><table id="${id}"><thead><tr>${tb.cols.map(([k,l,t])=>`<th class="${isNumT(t)?'n':''}">${esc(l)}</th>`).join('')}${tb.act?'<th class="noexp"></th>':''}</tr></thead><tbody>
-    ${tb.rows.map(r=>`<tr>${tb.cols.map(([k,l,t])=>`<td class="${isNumT(t)?'n':''}${isNumT(t)&&num(r[k])<0?' neg':''}">${esc(cellText(r[k],t,r))}</td>`).join('')}${tb.act?`<td class="noexp keep">${tb.act(r)}</td>`:''}</tr>`).join('')}
+    ${tb.rows.map(r=>`<tr>${tb.cols.map(([k,l,t])=>`<td class="${isNumT(t)?'n':''}${isNumT(t)?numCls(tb,k,r[k]):''}">${esc(cellText(r[k],t,r))}</td>`).join('')}${tb.act?`<td class="noexp keep">${tb.act(r)}</td>`:''}</tr>`).join('')}
     ${tot?`<tr class="total">${tb.cols.map(([k,,t],i)=>`<td class="${isNumT(t)?'n':''}"${(tb.ratio&&tb.ratio[k])||(tb.wavg&&tb.wavg[k])?' title="متوسط مرجّح للجدول كله"':''}>${i===0?totLabel(tb):(k in tot?esc(cellText(tot[k],t,{})):'')}</td>`).join('')}${tb.act?'<td class="noexp"></td>':''}</tr>`:''}
     </tbody></table></div></div>`;
 }
@@ -2349,7 +2350,7 @@ function pnlHtml(X){
     ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05); if (!cd.length) return '';
       return `<div style="font-weight:700;margin:14px 0 6px">تفاصيل الجرد الفعلي</div>
       <div style="font-size:12px;color:#111;margin-bottom:4px">${countHeads(cd).map(esc).join('<br>')}</div>
-      <div style="font-size:11px;color:#555;margin-bottom:6px">مصدر سطر «عجز / زيادة الجرد الفعلي» أعلاه. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.</div>
+      <div style="font-size:11px;color:#555;margin-bottom:6px">مصدر سطر «عجز / زيادة الجرد الفعلي» أعلاه. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. الصنف الذي لم يُكتب له رقم في الجرد يُحسب صفراً، وفي اليوم التالي يبدأ كل صنف من كميته المجرودة. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.</div>
       <table style="font-size:12px"><thead><tr>${['تاريخ الجرد','السيارة','الصنف','الدفتري كغم','الفعلي كغم','الفرق كغم','قيمة الفرق','المصدر','تاريخ الإدخال'].map(TH).join('')}</tr></thead><tbody>
       ${dif.map(c=>`<tr>${TD(dmy(c.day))}${TD(esc(vanName(c.van_no)))}${TD(esc(c.item))}${TD(kg(c.book),1)}${TD(kg(c.counted),1)}${TD(kg(c.diff),1,num(c.diff)>0?'color:#b4372f':'')}${TD(jd(c.diff_value),1,num(c.diff_value)>0?'color:#b4372f':'')}${TD(esc(c.source||''))}${TD(countStamp(c.entered_at))}</tr>`).join('')}
       <tr>${TD('<b>الاجمالي</b>')}${TD('')}${TD('')}${TD('')}${TD('')}${TD('<b>'+kg(sum(dif,'diff'))+'</b>',1)}${TD('<b>'+jd(sum(dif,'diff_value'))+'</b>',1)}${TD('')}${TD('')}</tr></tbody></table>`; })()}
@@ -2491,7 +2492,8 @@ function stockRows(X){
     return {item:m.item, company:m.company, opening_qty:m.opening_qty, opening_value,
       purchased:m.purchased, purchased_value:m.purchased_value, buy_price: num(m.purchased)?m.purchased_value/m.purchased:null,
       transfer_in:m.transfer_in, in_value:t.in_val||0, transfer_out:m.transfer_out, out_value:t.out_val||0,
-      sold:m.sold, cogs:m.cogs, sold_value:m.sold_value, closing_qty:m.closing_qty, closing_cost:m.closing_cost, closing_value:m.closing_value}; })
+      sold:m.sold, cogs:m.cogs, sold_value:m.sold_value, closing_qty:m.closing_qty, closing_cost:m.closing_cost, closing_value:m.closing_value,
+      count_adj: (x => Math.abs(x) >= 0.05 ? Math.round(x*1000)/1000 : null)((num(m.opening_qty)||0) + (num(m.purchased)||0) + (num(m.transfer_in)||0) - (num(m.transfer_out)||0) - (num(m.sold)||0) - (num(m.closing_qty)||0))}; })
     .filter(r => [r.opening_qty,r.purchased,r.transfer_in,r.transfer_out,r.sold,r.closing_qty].some(v => Math.abs(num(v)||0) > 0.0005))
     .map((r, _, all) => {
       if (r.closing_cost !== null && r.closing_cost !== undefined) return r;
@@ -2589,9 +2591,11 @@ function viewStock(){
   const op = {q:S('opening_qty'), v:S('opening_value')}, pu = {q:S('purchased'), v:S('purchased_value')},
         ti = {q:S('transfer_in'), v:S('in_value')}, to = {q:S('transfer_out'), v:S('out_value')},
         so = {q:S('sold'), v:S('cogs')}, cl = {q:S('closing_qty'), v:S('closing_value')};
-  const reval = cl.v - (op.v + pu.v + ti.v - to.v - so.v);
   const vs = X.van_stock || [];
   const cdq = sum(vs,'count_diff'), cdv = sum(vs,'count_diff_value');
+  // kilos the counts removed (+ shortage) or added (− surplus) inside the period; its value is known when it is exactly the counts listed below
+  const adjQ = S('count_adj'), hasAdj = rows.some(r => r.count_adj != null), adjV = hasAdj && Math.abs(adjQ - cdq) < 0.5 ? cdv : null;
+  const reval = cl.v - (op.v + pu.v + ti.v - to.v - so.v) + (adjV || 0);
   const neg = rows.filter(r => num(r.closing_qty) < -0.05);
   const tile = (l, v, sub, cls) => `<div class="kpi"><div class="label">${l}</div><div class="value${cls||''}">${v}</div><div class="sub">${sub}</div></div>`;
   const q = v => kg(v)+' كغم';
@@ -2604,9 +2608,9 @@ function viewStock(){
   const itemCols = [['item','الصنف','text'],['company','الشركة','text'],['opening_qty','أول الفترة كغم','kg'],['opening_value','أول الفترة د.ا','jd'],
     ['purchased','مشتريات كغم','kg'],['purchased_value','مشتريات د.ا','jd'],['buy_price','سعر الشراء','n3'],
     ['transfer_in','وارد كغم','kg'],['in_value','وارد د.ا','jd'],['transfer_out','صادر كغم','kg'],['out_value','صادر د.ا','jd'],
-    ['sold','المباع كغم','kg'],['cogs','كلفة المباع','jd'],['closing_qty','آخر الفترة كغم','kg'],['closing_cost','متوسط الكلفة','n4'],['closing_value','آخر الفترة د.ا','jd']];
+    ['sold','المباع كغم','kg'],['cogs','كلفة المباع','jd'],...(hasAdj?[['count_adj','فرق الجرد كغم (+ نقص)','kg']]:[]),['closing_qty','آخر الفترة كغم','kg'],['closing_cost','متوسط الكلفة','n4'],['closing_value','آخر الفترة د.ا','jd']];
   const vanT = vanNos().map(v => T('مخزون '+vanName(v), [['item','الصنف','text'],['opening','أول الفترة','kg'],['purchases','مشتريات','kg'],['transfer_in','وارد','kg'],['transfer_out','صادر','kg'],['sold','مبيعات','kg'],['book_end','الدفتري آخر الفترة','kg'],['counts','أيام الجرد','int'],['count_diff','فرق الجرد (+ نقص)','kg'],['count_diff_value','قيمة الفرق','jd']],
-      vs.filter(r=>r.van_no==v), {total:true, totalSkip:['counts']}));
+      vs.filter(r=>r.van_no==v), {total:true, totalSkip:['counts'], flip:['count_diff','count_diff_value']}));
   return `<section class="view">${head}
     <div class="kpis four panel">
       ${tile('مخزون أول الفترة', jd(op.v), q(op.q))}
@@ -2624,17 +2628,18 @@ function viewStock(){
       <div class="panel"><div class="sec-head" style="margin:0 0 8px"><h3>معادلة المخزون للفترة</h3></div>
         <div class="tablebox"><table><thead><tr><th>البيان</th><th class="n">كغم</th><th class="n">د.ا</th><th class="n">للكيلو</th></tr></thead><tbody>
           ${flow('مخزون أول الفترة', op)}${flow('+ المشتريات', pu)}${flow('+ الوارد من الفروع', ti)}${flow('− الصادر للفروع', to)}${flow('− كلفة المباع', so)}
+          ${hasAdj && Math.abs(adjQ) >= 0.05 ? `<tr><td title="بعد الجرد يبدأ اليوم التالي من الكمية المجرودة: النقص يُشطب من الدفتر والزيادة تُضاف إليه">${adjQ>0?'− نقص الجرد الفعلي':'+ زيادة الجرد الفعلي'}</td><td class="n">${kg(Math.abs(adjQ))}</td><td class="n">${adjV===null?'':jd(adjQ>0?adjV:-adjV)}</td><td></td></tr>` : ''}
           ${Math.abs(reval)>=0.5?`<tr><td title="تغيّر متوسط الكلفة خلال الفترة ومخزون الأصناف السالبة">± فرق إعادة التقييم</td><td class="n"></td><td class="n${ncls(reval)}">${jd(reval)}</td><td></td></tr>`:''}
           <tr class="total"><td>= مخزون آخر الفترة</td><td class="n${ncls(cl.q)}">${kg(cl.q)}</td><td class="n${ncls(cl.v)}">${jd(cl.v)}</td><td class="n">${num(cl.q)?fmt(cl.v/cl.q,3):'—'}</td></tr>
         </tbody></table></div></div>
       <div class="panel">${renderTable(T('حسب الشركة', [['company','الشركة','text'],['purchased','مشتريات كغم','kg'],['purchased_value','مشتريات د.ا','jd'],['buy_price','سعر الشراء','n3'],['transfer_out','صادر كغم','kg'],['out_value','صادر د.ا','jd'],['sold','المباع كغم','kg'],['cogs','كلفة المباع','jd'],['closing_qty','آخر الفترة كغم','kg'],['closing_value','آخر الفترة د.ا','jd'],['avg_cost','متوسط كلفة الكيلو','n4']], byComp, {total:true, ratio:{buy_price:['purchased_value','purchased'], avg_cost:['closing_value','closing_qty']}, note:'متوسط كلفة الكيلو = قيمة آخر الفترة ÷ كمية آخر الفترة (الكمية × المتوسط = القيمة). ⚠ = في الشركة صنف بيع ولم يُشترَ أبداً، قُيّم تقديرياً بمتوسط كلفة شركته.'}), 701, '')}</div>
     </div>
-    ${renderTable(T('حسب الصنف', itemCols, rows, {total:true, ratio:{buy_price:['purchased_value','purchased'], closing_cost:['closing_value','closing_qty']}}), 702, '')}
+    ${renderTable(T('حسب الصنف', itemCols, rows, {total:true, flip:['count_adj'], ratio:{buy_price:['purchased_value','purchased'], closing_cost:['closing_value','closing_qty']}, note: hasAdj ? 'أول الفترة + المشتريات + الوارد − الصادر − المباع − فرق الجرد = آخر الفترة. فرق الجرد يظهر فقط للصنف الذي عُدّل رصيده بجرد فعلي داخل الفترة: الموجب نقص شُطب من الدفتر، والسالب زيادة أُضيفت إليه.' : ''}), 702, '')}
     <div class="grid2">${vanT.map((tb,i)=>`<div style="min-width:0">${renderTable(tb, 710+i, '')}</div>`).join('')}</div>
     ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05);
       if (!cd.length) return '<p class="note" style="margin:0">لم يُدخل جرد فعلي في هذه الفترة، فلا يوجد فرق جرد.</p>';
-      return renderTable(T('تفاصيل الجرد الفعلي', [['cday','تاريخ الجرد','text'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['diff_value','قيمة الفرق','jd'],['source','المصدر','text'],['entered','تاريخ الإدخال','text']],
-        dif.map(c => ({...c, cday: dmy(c.day), entered: countStamp(c.entered_at)})), {total:true, totalSkip:['book','counted'], note:`${countHeads(cd).join(' — ')}. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.`}), 715, ''); })()}
+      return renderTable(T('تفاصيل الجرد الفعلي', [['cday','تاريخ الجرد','text'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['state','الحالة','text'],['diff_value','قيمة الفرق','jd'],['source','المصدر','text'],['entered','تاريخ الإدخال','text']],
+        dif.map(c => ({...c, cday: dmy(c.day), entered: countStamp(c.entered_at), state: num(c.diff) > 0 ? 'نقص' : 'زيادة'})), {total:true, totalSkip:['book','counted'], flip:['diff','diff_value'], note:`${countHeads(cd).join(' — ')}. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. الصنف الذي لم يُكتب له رقم في الجرد يُحسب صفراً، وفي اليوم التالي يبدأ كل صنف من كميته المجرودة. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.`}), 715, ''); })()}
     ${renderTable(T('التحويلات لكل فرع / مكان', [['name','المكان','text'],['qty_in','وارد منه كغم','kg'],['cost_in','قيمة الوارد','jd'],['qty_out','صادر إليه كغم','kg'],['cost_out','قيمة الصادر','jd']], X.transfers_by_place, {total:true}), 720, '')}
   </section>`;
 }
