@@ -2313,6 +2313,12 @@ function pnlHtml(X){
     ${po?`<div style="font-size:11px;color:#a86a12;margin-top:6px">⏳ المبلغ غير المسوّى (${jd(po)}) يخص الفترة كلها؛ لم يُوزَّع على الأشهر أو السيارات.</div>`:''}
     ${(X.by_van||[]).length>1?`<div style="font-weight:700;margin:14px 0 6px">حسب السيارة (قبل مصاريف المكتب وعجز الجرد)</div><table style="font-size:12px"><thead><tr>${['السيارة','المبيعات','الكلفة','مجمل الربح','مصاريف السيارة','الصافي'].map(TH).join('')}</tr></thead><tbody>
       ${X.by_van.map(v=>`<tr>${TD(esc(vanName(v.van_no)))}${TD(jd(v.sales),1)}${TD(jd(v.cogs),1)}${TD(jd(num(v.sales)-num(v.cogs)),1)}${TD(jd(v.expenses),1)}${TD('<b>'+jd(num(v.sales)-num(v.cogs)-num(v.expenses))+'</b>',1)}</tr>`).join('')}</tbody></table>`:''}
+    ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05); if (!cd.length) return '';
+      return `<div style="font-weight:700;margin:14px 0 6px">تفاصيل الجرد الفعلي</div>
+      <div style="font-size:11px;color:#555;margin-bottom:6px">مصدر سطر «عجز / زيادة الجرد الفعلي» أعلاه. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.</div>
+      <table style="font-size:12px"><thead><tr>${['التاريخ','السيارة','الصنف','الدفتري كغم','الفعلي كغم','الفرق كغم','قيمة الفرق'].map(TH).join('')}</tr></thead><tbody>
+      ${dif.map(c=>`<tr>${TD(dmy(c.day))}${TD(esc(vanName(c.van_no)))}${TD(esc(c.item))}${TD(kg(c.book),1)}${TD(kg(c.counted),1)}${TD(kg(c.diff),1,num(c.diff)>0?'color:#b4372f':'')}${TD(jd(c.diff_value),1,num(c.diff_value)>0?'color:#b4372f':'')}</tr>`).join('')}
+      <tr>${TD('<b>الاجمالي</b>')}${TD('')}${TD('')}${TD('')}${TD('')}${TD('<b>'+kg(sum(dif,'diff'))+'</b>',1)}${TD('<b>'+jd(sum(dif,'diff_value'))+'</b>',1)}</tr></tbody></table>`; })()}
   </div>`;
 }
 async function loadPnl(){
@@ -2320,7 +2326,11 @@ async function loadPnl(){
   busy(true); try { await loadPnl0(Q); } finally { busy(false); }
 }
 async function loadPnl0(Q){
-  Q.err = null; try { Q.data = await API.pnl(Q.from, Q.to, Q.van?[Q.van]:[]); } catch(ex){ Q.err = cleanError(ex); Q.data = null; }
+  Q.err = null;
+  try {
+    const [d, r] = await Promise.all([API.pnl(Q.from, Q.to, Q.van?[Q.van]:[]), API.report(Q.from, Q.to, Q.van?[Q.van]:[], ['van_stock'], {}).catch(()=>null)]);
+    Q.data = d; if (d) d.count_days = (r && r.count_days) || [];
+  } catch(ex){ Q.err = cleanError(ex); Q.data = null; }
   Q.loading = false; if (current()==='pnl') render();
 }
 
@@ -2581,6 +2591,10 @@ function viewStock(){
     </div>
     ${renderTable(T('حسب الصنف', itemCols, rows, {total:true, ratio:{buy_price:['purchased_value','purchased'], closing_cost:['closing_value','closing_qty']}}), 702, '')}
     <div class="grid2">${vanT.map((tb,i)=>`<div style="min-width:0">${renderTable(tb, 710+i, '')}</div>`).join('')}</div>
+    ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05);
+      if (!cd.length) return '<p class="note" style="margin:0">لم يُدخل جرد فعلي في هذه الفترة، فلا يوجد فرق جرد.</p>';
+      return renderTable(T('تفاصيل الجرد الفعلي', [['day','اليوم','date'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['diff_value','قيمة الفرق','jd']],
+        dif, {total:true, totalSkip:['book','counted'], note:`الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.`}), 715, ''); })()}
     ${renderTable(T('التحويلات لكل فرع / مكان', [['name','المكان','text'],['qty_in','وارد منه كغم','kg'],['cost_in','قيمة الوارد','jd'],['qty_out','صادر إليه كغم','kg'],['cost_out','قيمة الصادر','jd']], X.transfers_by_place, {total:true}), 720, '')}
   </section>`;
 }
