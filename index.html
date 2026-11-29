@@ -174,6 +174,19 @@ tr.foot-heads th{font-weight:600;color:var(--muted);font-size:.72rem;background:
 .tablebox.wide tr.sub td:first-child{background:var(--sunk)}
 .tablebox.tall.wide tr.total.stick td:first-child{z-index:3}
 tbody tr:not(.total):not(.sub):hover>td{background:var(--accent-soft)}
+.combo{position:relative;display:block;min-width:0}
+#main .combo{display:inline-block;min-width:170px;vertical-align:middle}
+.combo>select{position:absolute;inset:0;opacity:0;pointer-events:none;width:100%;height:100%}
+.combo>input.cb{width:100%}
+#main .combo>input.cb{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.cb-list{position:fixed;z-index:60;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 22%,transparent);max-height:260px;overflow-y:auto;font-size:.9rem;direction:rtl;font-family:var(--body)}
+.cb-list div{padding:6px 10px;cursor:pointer;white-space:nowrap}
+.cb-list div.on,.cb-list div[data-v]:hover{background:var(--accent-soft)}
+.cb-list div.none{color:var(--muted);cursor:default}
+#main th.sortable{cursor:pointer;user-select:none}
+#main th.sortable:hover{color:var(--ink)}
+.tfilter{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:.78rem;color:var(--muted)}
+.tfilter input{font:inherit;font-size:.82rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;width:min(230px,60vw)}
 
 /* managers' page. Never: deleting, restoring, settings, vans, PINs, managers, closing a day */
 html.ro .owner-strict{display:none!important}
@@ -269,7 +282,7 @@ const RECEIPTS = ['نقدي','ذمم'];
 function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>el.hidden=true,2600); }
 window.copyTable = function(id){
   const t=document.getElementById(id); if(!t) return;
-  const text=[...t.rows].filter(r=>!r.classList.contains('foot-heads')).map(r=>[...r.cells].filter(c=>!c.classList.contains('noexp')).map(c=>c.innerText.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
+  const text=[...t.rows].filter(r=>!r.classList.contains('foot-heads') && !r.hidden).map(r=>[...r.cells].filter(c=>!c.classList.contains('noexp')).map(c=>c.innerText.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
   const fallback=()=>{ const r=document.createRange(); r.selectNode(t); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('حدِّد ثم انسخ (Ctrl+C)'); };
   try{ navigator.clipboard.writeText(text).then(()=>toast('نُسخ الجدول — الصقه في الإكسل'),fallback); }catch(e){ fallback(); }
 };
@@ -440,6 +453,33 @@ function openModal(html, onSubmit){
       err.hidden = false; btn.disabled = false; btn.textContent = 'حفظ';
     }
   });
+  // Keyboard entry: Enter goes to the next cell (and opens a new line after the last one), ↑ ↓ move between lines,
+  // Ctrl+Enter saves. Enter never saves by accident: it has to be pressed on the save button.
+  const mf = $('#mform');
+  const mfields = () => [...mf.querySelectorAll('input:not([type=hidden]):not([type=file]):not([disabled]),select:not([disabled]),textarea')].filter(x => x.tabIndex !== -1 && x.offsetParent !== null);
+  const mgo = el => { if (!el) return; el.focus(); if (el.select && !['date','checkbox','submit','button'].includes(el.type)) { try { el.select(); } catch(_){} } };
+  mf.addEventListener('keydown', e => {
+    const t = e.target; if (!t.matches || !t.matches('input,select')) return;
+    if (e.key === 'Enter') {
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); return mf.requestSubmit ? mf.requestSubmit() : $('#msave').click(); }
+      if (t.type === 'file') return;
+      e.preventDefault();
+      const tr = t.closest('#lrows tr');
+      if (tr && !tr.nextElementSibling && $('#addLine')) {
+        const cells = [...tr.querySelectorAll('input,select')].filter(x => x.tabIndex !== -1 && x.offsetParent !== null);
+        if (cells[cells.length-1] === t) {
+          if (![...tr.querySelectorAll('input.q')].some(i => i.value.trim())) return mgo($('#msave'));   // empty last line: done
+          $('#addLine').click();
+        }
+      }
+      const f = mfields(), i = f.indexOf(t); return mgo(f[i+1] || $('#msave'));
+    }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && t.tagName === 'INPUT' && !t.classList.contains('cb') && t.closest('#lrows')) {
+      const tr = t.closest('tr'), col = [...tr.children].indexOf(t.closest('td')), other = e.key === 'ArrowDown' ? tr.nextElementSibling : tr.previousElementSibling;
+      if (other && other.children[col]) { e.preventDefault(); mgo(other.children[col].querySelector('input:not([tabindex="-1"])')); }
+    }
+  });
+  mf.addEventListener('focusin', e => { const t = e.target; if (t.matches && t.matches('#lrows input:not(.cb)')) { try { t.select(); } catch(_){} } });
   const first = m.querySelector('input:not([type=hidden]),select'); if (first) first.focus();
 }
 
@@ -1161,6 +1201,7 @@ function unsettledPanel(u, o={}){
   if (!u) return '';
   if (!u.any) return o.ok ? `<div class="panel" style="border-color:var(--good);padding:10px 14px;font-size:.88rem">✓ لا يوجد شيء غير مسوّى في هذه الفترة — كل المبيعات لها كلفة ولا أصناف بالسالب.</div>` : '';
   const nc = u.nocost||{}, ng = u.negative||{}, vn = u.van_negative||{};
+  const ngRows = (ng.rows||[]).filter(r => Math.abs(num(r.qty)||0) >= 0.05);   // 0.0 kg is not a shortage
   const po = num(u.profit_overstated)||0, sm = num(ng.est_value)||0;
   const chips = (rows, f) => (rows||[]).slice(0,12).map(r=>`<span class="pill warn" title="تقدير الكلفة ${fmt(r.est_cost,3)} د.ا/كغم">${esc(r.item)}${f(r)}</span>`).join(' ') + ((rows||[]).length>12?` <span class="muted">+${rows.length-12}</span>`:'');
   const row = (k, v, sub, cls) => `<tr><td style="white-space:normal">${k}${sub?`<div class="muted" style="font-size:.78rem;margin-top:2px">${sub}</div>`:''}</td><td class="n${cls||''}" style="vertical-align:top"><b>${v}</b></td></tr>`;
@@ -1168,11 +1209,11 @@ function unsettledPanel(u, o={}){
     <div class="sec-head" style="margin-bottom:6px"><div><h3>⏳ غير مسوّى</h3><p>أرقام لا يستطيع النظام تسويتها بعد، معروضة وحدها حتى لا تختلط بالأرقام المؤكدة. التقدير بمتوسط كلفة شركة الصنف${u.as_of?` كما في ${dmy(u.as_of)}`:''}.</p></div></div>
     <div class="tablebox" style="background:transparent"><table style="font-size:.86rem"><tbody>
       ${num(nc.lines)?row('مبيعات أصناف بلا كلفة (لم تُشترَ أبداً)', jd(nc.sales)+' د.ا', `${kg(nc.kg)} كغم في ${num(nc.lines)} سطر · كلفتها التقديرية <b>${jd(nc.est_cogs)}</b> — الربح المعروض أعلى من الحقيقي بهذا المقدار<br>${chips(nc.items, r=>' '+kg(r.kg)+' كغم · '+jd(r.sales)+' د.ا')}`):''}
-      ${num(ng.items)?row('أصناف بالسالب — مشتريات لم تُدخل', jd(sm)+' د.ا', `${num(ng.items)} صنف · ${kg(-num(ng.kg))} كغم ناقصة · القيمة تقدير لما لم يُدخل من مشتريات<br>${chips(ng.rows, r=>' '+kg(r.qty))}`):''}
+      ${ngRows.length?row('أصناف بالسالب — مشتريات لم تُدخل', jd(sm)+' د.ا', `${ngRows.length} صنف · ${kg(-num(ng.kg))} كغم ناقصة · القيمة تقدير لما لم يُدخل من مشتريات<br>${chips(ngRows, r=>' '+kg(r.qty))}<div class="owner-strict" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center"><span class="muted" style="font-size:.78rem">إن كانت زيادة بلا كلفة فأكّدها:</span>${ngRows.slice(0,12).map(r=>`<button type="button" class="icon-btn" style="border-color:var(--line)" data-act="freeAdd" data-item="${esc(r.item)}" data-qty="${Math.abs(num(r.qty)||0).toFixed(1)}">${esc(r.item)} ${kg(Math.abs(num(r.qty)||0))}</button>`).join('')}</div>`):''}
       ${num(vn.items)?row('سيارة بالسالب والصنف موجود في سيارة أخرى — تحويل بين السيارات لم يُسجَّل', jd(num(vn.est_value)||0)+' د.ا', `${num(vn.items)} صنف · ${kg(-num(vn.kg))} كغم · لا يغيّر مخزون الشركة ولا الربح، لكنه يُفسد مخزون كل سيارة وجردها<br>${chips(vn.rows, r=>' '+vanName(r.van_no)+' '+kg(r.qty))}<br><button type="button" class="btn sec owner-strict" style="margin-top:6px;font-size:.82rem;padding:4px 10px" data-act="autoTransfers" data-asof="${esc(u.as_of||u.to||'')}">⇄ تسجيل التحويلات تلقائياً بتاريخ كل بيع</button>`):''}
       ${o.profit!==undefined && po ? row('الربح بعد التسوية التقديرية', jd((num(o.profit)||0)-po)+' د.ا', `${o.profitLabel||'الربح المعروض'} ${jd(o.profit)} − كلفة تقديرية ${jd(po)}`, (num(o.profit)||0)-po<0?' neg':'') : ''}
     </tbody></table></div>
-    <div class="muted" style="font-size:.8rem;margin-top:6px">للتسوية: أدخل مشتريات هذه الأصناف بتاريخها (أو حوّلها من الصنف الذي اشتُريت باسمه)، وسجّل التحويلات بين السيارات. تختفي هذه اللوحة تلقائياً عندما تصح الأرقام.</div>
+    <div class="muted" style="font-size:.8rem;margin-top:6px">للتسوية: أدخل مشتريات هذه الأصناف بتاريخها (أو حوّلها من الصنف الذي اشتُريت باسمه)، أو أكّدها زيادة مجانية إن لم يكن لها شراء (النقص الأقل من 1 كغم يُسوّى تلقائياً بلا كلفة آخر كل شهر)، وسجّل التحويلات بين السيارات. تختفي هذه اللوحة تلقائياً عندما تصح الأرقام.</div>
   </div>`;
 }
 // the missing van-to-van transfers, dated the day of each sale: preview first, then one click records them all
@@ -1230,6 +1271,7 @@ function stockDayData(){
   const pur = (D.purchases||[]).filter(p => !p.deleted && (p.van_no == null ? sel.length === all.length : inSel(p.van_no)));
   const pg = {};
   pur.forEach(p => { const q = num(p.qty)||0; m(p.item).purchases += q; const k = p.item+'|'+(p.company||''); (pg[k] = pg[k] || {item:p.item, company:p.company||'', qty:0}).qty += q; });
+  (D.free_stock||[]).filter(f => inSel(f.van_no)).forEach(f => { const q = num(f.qty)||0; m(f.item).purchases += q; const k = f.item+'|free'; (pg[k] = pg[k] || {item:f.item, company:'زيادة مجانية مؤكدة', qty:0}).qty += q; });
   let internal = 0; const trf = [];
   (D.transfers||[]).forEach(t => {
     const fv = t.from_kind === 'van' ? locVan[t.from_name] : null, tv = t.to_kind === 'van' ? locVan[t.to_name] : null;
@@ -1267,7 +1309,7 @@ function stockDaySummary(){
   const tb = (tbl, i, msg) => tbl.rows.length ? renderTable(tbl, 'sd'+i, '') : `<div><div class="sec-head"><div><h3>${esc(tbl.title)}</h3></div></div><div class="panel empty">${msg}</div></div>`;
   const endCols = [['item','الصنف','text'],['opening','رصيد بداية المدة','kg'],['purchases','مشتريات','kg'],['tin','وارد','kg'],['tout','صادر','kg'],['sold','مبيعات','kg'],['closing','رصيد نهاية اليوم','kg']];
   if (t.counted !== null) endCols.push(['counted','الجرد الفعلي','kg'], ['diff','الفرق (+ نقص)','kg']);
-  const head = `<div class="sec-head" style="margin:0"><div><h2>ملخص مخزون يومي</h2><p>تتبّع الكميات بالكيلو: رصيد بداية المدة + المشتريات + الوارد − الصادر − المبيعات = رصيد نهاية اليوم. رصيد البداية هو الجرد الفعلي لآخر يوم عمل قبل هذا اليوم؛ إن لم يُدخل جرد فهو 0.</p></div>${seg}</div>`;
+  const head = `<div class="sec-head" style="margin:0"><div><h2>ملخص مخزون يومي</h2><p>تتبّع الكميات بالكيلو: رصيد بداية المدة + المشتريات + الوارد − الصادر − المبيعات = رصيد نهاية اليوم. رصيد البداية هو الجرد الفعلي لآخر يوم عمل قبل هذا اليوم؛ إن لم يُدخل جرد فهو 0.</p></div><span class="controls">${D.closed?'':X.sel.map(v=>`<button class="btn sec" type="button" data-count="${v}">إدخال الجرد${X.all.length>1?' — '+esc(vanName(v)):''}</button>`).join('')}${seg}</span></div>`;
   if (!X.rows.length) return `<div style="display:flex;flex-direction:column;gap:14px">${head}<div class="panel empty">لا حركة مخزون في هذا اليوم.</div></div>`;
   return `<div style="display:flex;flex-direction:column;gap:14px">${head}
     <div class="kpis five panel">
@@ -2418,6 +2460,71 @@ function stockRows(X){
               cogs: num(r.cogs) ? r.cogs : (num(r.sold)||0)*est};
     });
 }
+// ---- confirmed free stock and purchase-date suggestions (owner only)
+const stockReload = () => { if (current()==='stock' && state.stk && state.stk.data) loadStock(); };
+function freeStockForm(pre={}){
+  state.afterSave = stockReload;
+  openModal(`<h2>تأكيد زيادة مجانية</h2>
+    <p class="muted" style="margin:0;font-size:.88rem">كيلوات بيعت أو وُجدت بلا فاتورة شراء وتؤكد أنها بلا كلفة (فرق ميزان، وزن مجاني من المورد). تدخل المخزون بسعر صفر: تغطي أقدم بيع بلا شراء أولاً، وما زاد يُخفّض متوسط الكلفة. يمكن إلغاؤها لاحقاً من صفحة المخزون.</p>
+    <div class="form-grid">
+      <div class="field"><label for="f_fday">التاريخ</label><input id="f_fday" type="date" name="day" value="${esc(pre.day||state.day)}"></div>
+      <div class="field"><label for="f_fvan">السيارة</label><select id="f_fvan" name="van">${vanNos().map(v=>`<option value="${v}" ${v==pre.van_no?'selected':''}>${esc(vanName(v))}</option>`).join('')}</select></div>
+      <div class="field"><label for="f_fitem">الصنف</label><select id="f_fitem" name="item"><option value=""></option>${itemOptions(pre.item||'')}</select></div>
+      <div class="field"><label for="f_fqty">الكمية (كغم)</label><input id="f_fqty" name="qty" class="n" inputmode="decimal" value="${esc(pre.qty||'')}"></div>
+      <div class="field" style="grid-column:1/-1"><label for="f_fnote">ملاحظة</label><input id="f_fnote" name="note" placeholder="مثال: فرق ميزان"></div>
+    </div>`,
+    async fd => {
+      const p = {day:fd.get('day'), van_no:Number(fd.get('van')), item:fd.get('item'), qty:num(fd.get('qty')), note:(fd.get('note')||'').trim()};
+      if (!p.item) throw {message:'ERROR: اختر الصنف'};
+      if (!(p.qty > 0)) throw {message:'ERROR: اكتب الكمية'};
+      await sql(`select office_add_free_stock(${lit(JSON.stringify(p))}::jsonb, ${lit(ACTOR)})`);
+      return 'سُجّلت الزيادة المجانية';
+    });
+}
+function freeStockRemove(id, label){
+  state.afterSave = stockReload;
+  openModal(`<h2>إلغاء زيادة مجانية</h2><p class="muted" style="margin:0;font-size:.88rem">${esc(label||'')} — تخرج من المخزون ومن الكلفة كأنها لم تُدخل.</p>
+    <div class="field"><label for="f_reason">السبب (مطلوب)</label><input id="f_reason" name="reason" placeholder="مثال: أُدخلت بالخطأ"></div>`,
+    async fd => {
+      const r = (fd.get('reason')||'').trim(); if (!r) throw {message:'ERROR: اكتب السبب'};
+      await sql(`select office_remove_free_stock(${lit(id)}::uuid, ${lit(r)}, ${lit(ACTOR)})`);
+      return 'أُلغيت الزيادة المجانية';
+    });
+  $('#msave').textContent = 'إلغاء الزيادة'; $('#msave').classList.add('danger');
+}
+function movePurchaseForm(batch, to, label){
+  state.afterSave = stockReload;
+  openModal(`<h2>نقل تاريخ فاتورة مشتريات</h2><p class="muted" style="margin:0;font-size:.88rem">${esc(label||'')}. تنتقل كل أسطر الفاتورة وصورتها إلى التاريخ الجديد، ويُكتب ذلك في ملاحظتها.</p>
+    <div class="form-grid">
+      <div class="field"><label for="f_mday">التاريخ الجديد</label><input id="f_mday" type="date" name="day" value="${esc(to||'')}"></div>
+      <div class="field"><label for="f_reason">السبب (مطلوب)</label><input id="f_reason" name="reason" value="البيع سُجّل قبل الشراء"></div>
+    </div>`,
+    async fd => {
+      const r = (fd.get('reason')||'').trim(); if (!r) throw {message:'ERROR: اكتب السبب'};
+      if (!fd.get('day')) throw {message:'ERROR: اختر التاريخ'};
+      await sql(`select office_move_purchase_receipt(${lit(batch)}::uuid, ${lit(fd.get('day'))}::date, ${lit(r)}, ${lit(ACTOR)}) as n`);
+      return 'نُقل تاريخ الفاتورة';
+    });
+  $('#msave').textContent = 'انقل التاريخ';
+}
+function stockExtras(Q){
+  if (!API.freeList) return '';
+  const free = Q.free || [], all = Q.sugg || [], strong = all.filter(x => num(x.share) >= 0.5);
+  return `<div class="owner-strict" style="display:flex;flex-direction:column;gap:18px">
+    <div><div class="sec-head"><div><h3>اقتراحات نقل تاريخ المشتريات</h3><p>فواتير مشتريات أكثر من نصف كميتها غطّى بيعاً مسجّلاً بتاريخ أسبق منها. الكلفة والربح صحيحان في الحالتين (البيع قبل الشراء يأخذ كلفة الشراء الذي يغطيه)؛ نقل التاريخ يصحّح مخزون كل يوم فقط.${all.length > strong.length ? ` توجد ${all.length - strong.length} فاتورة أخرى بنسبة أقل من النصف لا تظهر هنا.` : ''}</p></div>${strong.length?copyBtn('tSugg'):''}</div>
+      ${strong.length ? `<div class="tablebox"><table id="tSugg"><thead><tr><th>الشركة</th><th>تاريخ الفاتورة</th><th>الأصناف</th><th class="n">كمية الفاتورة</th><th class="n">بيعت قبل تاريخها</th><th class="n">النسبة</th><th>التاريخ المقترح</th><th class="noexp"></th></tr></thead><tbody>
+        ${strong.map(x=>`<tr><td>${esc(x.company||'')}</td><td>${dmy(x.day)}</td><td style="white-space:normal">${esc(x.items||'')}</td><td class="n">${kg(x.kg)}</td><td class="n">${kg(x.covered_kg)}</td><td class="n">${pct(x.share)}</td><td>${dmy(x.suggest_day)}</td><td class="noexp keep">${x.closed?'<span class="muted" style="font-size:.78rem">يوم مغلق</span>':`<button type="button" class="icon-btn" data-movebatch="${esc(x.batch)}" data-to="${esc(x.suggest_day)}" data-label="${esc((x.company||'')+' · '+dmy(x.day)+' · '+kg(x.kg)+' كغم')}">انقل التاريخ</button>`}</td></tr>`).join('')}
+        <tr class="total"><td>الاجمالي · ${strong.length} فاتورة</td><td></td><td></td><td class="n">${kg(sum(strong,'kg'))}</td><td class="n">${kg(sum(strong,'covered_kg'))}</td><td></td><td></td><td class="noexp"></td></tr>
+      </tbody></table></div>` : '<div class="panel empty">لا اقتراحات في هذه الفترة.</div>'}
+    </div>
+    <div><div class="sec-head"><div><h3>زيادات مجانية مؤكدة</h3><p>كيلوات أكّدتَ أنها بلا كلفة. تدخل المخزون بسعر صفر وتُخفّض متوسط الكلفة. «إلغاء» يُخرجها كأنها لم تُدخل.</p></div><button class="btn" type="button" data-act="freeAdd">+ زيادة مجانية</button></div>
+      ${free.length ? `<div class="tablebox"><table id="tFree"><thead><tr><th>التاريخ</th><th>السيارة</th><th>الصنف</th><th class="n">الكمية</th><th>ملاحظة</th><th>أكّدها</th><th class="noexp"></th></tr></thead><tbody>
+        ${free.map(x=>`<tr><td>${dmy(x.day)}</td><td>${esc(vanName(x.van_no))}</td><td>${esc(x.item)}</td><td class="n">${kg(x.qty)}</td><td style="white-space:normal">${esc(x.note||'')}</td><td>${esc(x.created_by||'')}</td><td class="noexp keep"><button type="button" class="icon-btn del" data-freedel="${esc(x.id)}" data-label="${esc(x.item+' · '+kg(x.qty)+' كغم · '+dmy(x.day))}">إلغاء</button></td></tr>`).join('')}
+        <tr class="total"><td>الاجمالي</td><td></td><td></td><td class="n">${kg(sum(free,'qty'))}</td><td></td><td></td><td class="noexp"></td></tr>
+      </tbody></table></div>` : '<div class="panel empty">لا زيادات مجانية مؤكدة في هذه الفترة.</div>'}
+    </div>
+  </div>`;
+}
 function viewStock(){
   const Q = state.stk || (state.stk = {range:'this_month', from: rangeOf('this_month')[0], to: state.day});
   const X = Q.data;
@@ -2462,6 +2569,7 @@ function viewStock(){
       ${tile('فرق الجرد', jd(cdv), (cdq>0?'نقص ':cdq<0?'زيادة ':'')+kg(Math.abs(cdq))+' كغم', cdv>0.005?' neg':'')}
     </div>
     ${unsettledPanel((X.summary||{}).unsettled, {ok:true})}
+    ${stockExtras(Q)}
     <div class="grid2">
       <div class="panel"><div class="sec-head" style="margin:0 0 8px"><h3>معادلة المخزون للفترة</h3></div>
         <div class="tablebox"><table><thead><tr><th>البيان</th><th class="n">كغم</th><th class="n">د.ا</th><th class="n">للكيلو</th></tr></thead><tbody>
@@ -2479,7 +2587,10 @@ function viewStock(){
 async function loadStock(){
   const Q = state.stk; if ($('#kFrom')) { Q.from = $('#kFrom').value; Q.to = $('#kTo').value; }
   Q.loading = true; render(); busy(true);
-  try { Q.data = await API.report(Q.from, Q.to, [], ['item_movement','van_stock','transfers','summary'], {}); }
+  try {
+    const [rep, free, sugg] = await Promise.all([API.report(Q.from, Q.to, [], ['item_movement','van_stock','transfers','summary'], {}),
+      API.freeList ? API.freeList(Q.from, Q.to).catch(()=>[]) : [], API.suggestions ? API.suggestions(Q.from, Q.to).catch(()=>[]) : []]);
+    Q.data = rep; Q.free = free || []; Q.sugg = sugg || []; }
   catch(e){ toast(cleanError(e)); } finally { Q.loading = false; busy(false); if (current()==='stock') render(); }
 }
 
@@ -2680,6 +2791,123 @@ function cfPrintHtml(X){
 
 const VIEWS={today:viewToday,stock:viewStock,search:viewSearch,cashflow:viewCashflow,sheet:viewSheet,sales:viewSales,purchases:viewPurchases,pnl:viewPnl,bank:viewBank,expenses:viewExpenses,docs:viewDocs,reports:viewReports,debts:viewDebts,vans:viewVans,transfers:viewTransfers,cheques:viewCheques,items:viewItems,control:viewControl};
 function current(){ const h=location.hash.slice(1); const T=window.VTABS||[]; if (T.length) return (VIEWS[h]&&T.includes(h))?h:T[0]; return VIEWS[h]?h:'today'; }
+// ---- type-to-filter dropdowns: every long list gets a box that narrows the list as you type
+const cbNorm = s => String(s||'').toLowerCase().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+let cbList = null, cbFor = null;
+function cbClose(){ if (cbList) { cbList.remove(); cbList = null; cbFor = null; } }
+function cbText(sel){ const o = sel.options[sel.selectedIndex]; return o ? o.textContent.trim() : ''; }
+function cbOpen(inp, sel, q){
+  cbClose();
+  const all = [...sel.options].filter(o => !o.disabled), nq = cbNorm(q);
+  const hits = nq ? all.filter(o => cbNorm(o.textContent).includes(nq)) : all;
+  if (nq) hits.sort((a,b) => cbNorm(b.textContent).startsWith(nq) - cbNorm(a.textContent).startsWith(nq));   // names that START with the text first
+  const box = document.createElement('div'); box.className = 'cb-list';
+  box.innerHTML = hits.length ? hits.slice(0,100).map((o,i)=>`<div data-v="${esc(o.value)}" class="${(nq ? i===0 : o.selected)?'on':''}">${esc(o.textContent.trim()||'—')}</div>`).join('') : '<div class="none">لا نتائج</div>';
+  const r = inp.getBoundingClientRect(), below = innerHeight - r.bottom;
+  box.style.left = r.left+'px'; box.style.width = Math.max(r.width, 190)+'px';
+  if (below < 190 && r.top > below) box.style.bottom = (innerHeight - r.top + 2)+'px'; else box.style.top = (r.bottom + 2)+'px';
+  box.addEventListener('mousedown', e => { const d = e.target.closest('div[data-v]'); if (!d) return; e.preventDefault(); cbPick(inp, sel, d.dataset.v); });
+  document.body.appendChild(box); cbList = box; cbFor = inp;
+  const on = box.querySelector('.on'); if (on) on.scrollIntoView({block:'nearest'});
+}
+function cbPick(inp, sel, v){
+  const changed = sel.value !== v; sel.value = v; inp.value = cbText(sel); cbClose();
+  if (changed) { sel.dispatchEvent(new Event('input', {bubbles:true})); sel.dispatchEvent(new Event('change', {bubbles:true})); }
+}
+function enhanceSelects(){
+  document.querySelectorAll('#modal .lines button.del').forEach(b => { b.tabIndex = -1; });
+  document.querySelectorAll('#modal select, #main select').forEach(sel => {
+    if (sel.dataset.cb || sel.multiple || sel.options.length < 8) return;
+    sel.dataset.cb = '1';
+    const had = document.activeElement === sel;
+    const wrap = document.createElement('span'); wrap.className = 'combo';
+    const inp = document.createElement('input'); inp.className = 'cb'; inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false;
+    inp.setAttribute('autocapitalize','off'); inp.setAttribute('autocorrect','off'); inp.setAttribute('role','combobox');
+    inp.setAttribute('aria-label', sel.getAttribute('aria-label') || (sel.labels && sel.labels[0] ? sel.labels[0].textContent : 'اختيار'));
+    inp.placeholder = 'اكتب للبحث…';
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(inp); wrap.appendChild(sel); sel.tabIndex = -1;
+    const sync = () => { if (document.activeElement !== inp || !cbList) inp.value = cbText(sel); };
+    sync();
+    new MutationObserver(sync).observe(sel, {childList:true});
+    sel.addEventListener('change', sync);
+    inp.addEventListener('focus', () => { inp.select(); cbOpen(inp, sel, ''); });
+    inp.addEventListener('click', () => { if (!cbList) cbOpen(inp, sel, ''); });
+    inp.addEventListener('input', () => cbOpen(inp, sel, inp.value));
+    inp.addEventListener('blur', () => { setTimeout(() => { if (cbFor === inp) cbClose(); inp.value = cbText(sel); }, 130); });
+    inp.addEventListener('keydown', e => {
+      const items = cbList ? [...cbList.querySelectorAll('div[data-v]')] : [], cur = items.findIndex(d => d.classList.contains('on'));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopPropagation();
+        if (!cbList) return cbOpen(inp, sel, '');
+        if (!items.length) return;
+        const nx = Math.max(0, Math.min(items.length-1, cur + (e.key==='ArrowDown'?1:-1)));
+        items.forEach(d=>d.classList.remove('on')); items[nx].classList.add('on'); items[nx].scrollIntoView({block:'nearest'});
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        if (cbList && cur >= 0 && (e.key === 'Enter' || inp.value !== cbText(sel))) cbPick(inp, sel, items[cur].dataset.v); else cbClose();
+        if (e.key === 'Enter' && !inp.closest('#mform')) e.preventDefault();
+      } else if (e.key === 'Escape' && cbList) { e.stopPropagation(); cbClose(); inp.value = cbText(sel); }
+    });
+    if (had) inp.focus();
+  });
+}
+// ---- list tables: click a column name to sort by it; long tables get a search box whose totals follow the rows shown
+const cellNum = v => { v = String(v).replace(/[\s,%]/g,''); if (v === '' || v === '—') return null; return /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN; };
+const cellKey = v => { v = String(v).trim(); const n = cellNum(v); if (n === null) return ''; if (!isNaN(n)) return n;
+  const d = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return d ? Number(d[3]+d[2].padStart(2,'0')+d[1].padStart(2,'0')) : v; };
+function tableRows(t){ const body = [...t.tBodies].flatMap(b=>[...b.rows]).filter(r=>!r.classList.contains('ftotal'));
+  return {data: body.filter(r=>!r.classList.contains('total') && !r.classList.contains('sub')), totals: body.filter(r=>r.classList.contains('total')), subs: body.filter(r=>r.classList.contains('sub'))}; }
+function sortableTable(t){
+  if (!t || t.classList.contains('lines') || !t.tHead || t.tHead.rows.length !== 1) return false;
+  const hs = [...t.tHead.rows[0].cells]; if (hs.some(h=>h.colSpan>1)) return false;
+  const R = tableRows(t); if (R.subs.length || R.data.length < 2) return false;
+  return R.data.every(r => r.cells.length === hs.length && [...r.cells].every(c=>c.colSpan===1 && c.rowSpan===1));
+}
+function sortTable(th){
+  const t = th.closest('table'); if (!sortableTable(t)) return;
+  const col = th.cellIndex, R = tableRows(t), keys = new Map(R.data.map(r => [r, cellKey(r.cells[col].innerText)]));
+  const allNum = [...keys.values()].every(v => typeof v === 'number' || v === '');
+  const dir = th.dataset.dir ? (th.dataset.dir === 'asc' ? 'desc' : 'asc') : (allNum ? 'desc' : 'asc');
+  [...t.tHead.rows[0].cells].forEach(h => { delete h.dataset.dir; const a = h.querySelector('.sarrow'); if (a) a.remove(); });
+  th.dataset.dir = dir; th.insertAdjacentHTML('beforeend', `<span class="sarrow" aria-hidden="true"> ${dir==='asc'?'▲':'▼'}</span>`);
+  R.data.sort((a,b) => { let x = keys.get(a), y = keys.get(b);
+    if (allNum) { x = x === '' ? -Infinity : x; y = y === '' ? -Infinity : y; return dir==='asc' ? x-y : y-x; }
+    return dir==='asc' ? String(x).localeCompare(String(y),'ar',{numeric:true}) : String(y).localeCompare(String(x),'ar',{numeric:true}); });
+  const body = R.data[0].parentNode, anchor = R.totals.find(r => r.parentNode === body) || null;
+  R.data.forEach(r => body.insertBefore(r, anchor));
+}
+function filterTable(t, f){
+  const q = cbNorm(f.firstChild.value), R = tableRows(t); let shown = 0;
+  const qd = q.replace(/,/g,'');
+  R.data.forEach(r => { const tx = cbNorm(r.innerText), hit = !q || tx.includes(q) || tx.replace(/,/g,'').includes(qd); r.hidden = !hit; if (hit) shown++; });   // 6359 finds 6,359.78
+  t.querySelectorAll('tr.ftotal').forEach(r => r.remove());
+  R.totals.forEach(r => { r.hidden = !!q; });
+  f.lastChild.textContent = q ? `${shown} من ${R.data.length} صفاً` : '';
+  if (!q || !R.totals.length || !shown) return;
+  const src = R.totals[R.totals.length-1], tr = src.cloneNode(true); tr.classList.add('ftotal'); tr.classList.remove('stick'); tr.hidden = false;
+  [...tr.cells].forEach((c, i) => {
+    const orig = cellNum(src.cells[i].innerText);
+    if (orig === null || isNaN(orig) || src.cells[i].title) { if (!/الاجمالي/.test(c.textContent)) c.textContent = ''; return; }   // averages are not summed
+    const dec = ((src.cells[i].innerText.split('.')[1]||'').match(/\d/g)||[]).length;
+    const sm = R.data.filter(r=>!r.hidden).reduce((a,r)=>{ const v = cellNum(r.cells[i].innerText); return a + (v !== null && !isNaN(v) ? v : 0); }, 0);
+    c.textContent = sm.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  });
+  const lab = [...tr.cells].find(c => /الاجمالي/.test(c.textContent)); if (lab) lab.textContent = 'مجموع النتائج';
+  src.parentNode.insertBefore(tr, src);
+}
+function tableTools(){
+  document.querySelectorAll('#main .tablebox > table').forEach(t => {
+    const ok = sortableTable(t);
+    if (t.tHead && t.tHead.rows[0]) [...t.tHead.rows[0].cells].forEach(h => { if (h.textContent.trim()) { h.classList.toggle('sortable', ok); if (ok && !h.title) h.title = 'اضغط للترتيب'; } });
+    const box = t.parentElement, prev = box.previousElementSibling;
+    if (ok && tableRows(t).data.length >= 8 && !(prev && prev.classList.contains('tfilter'))) {
+      const f = document.createElement('div'); f.className = 'tfilter noexp';
+      f.innerHTML = '<input type="search" placeholder="بحث في هذا الجدول…" aria-label="بحث في الجدول"><span></span>';
+      box.parentNode.insertBefore(f, box);
+      f.firstChild.addEventListener('input', () => filterTable(t, f));
+    }
+  });
+}
+document.addEventListener('click', e => { const th = e.target.closest && e.target.closest('#main thead th'); if (th && !e.target.closest('button,a,input,select')) sortTable(th); });
 function alignHeads(root){
   (root||document).querySelectorAll('table').forEach(t=>{
     const hr=t.tHead&&t.tHead.rows[t.tHead.rows.length-1]; if(!hr) return;
@@ -2714,7 +2942,7 @@ function enhanceTables(root){
     box.classList.toggle('wide', box.scrollWidth > box.clientWidth + 4);
   });
 }
-new MutationObserver(()=>{ if(alignHeads._q) return; alignHeads._q=requestAnimationFrame(()=>{ alignHeads._q=0; alignHeads(document); enhanceTables(document); }); }).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{ if(alignHeads._q) return; alignHeads._q=requestAnimationFrame(()=>{ alignHeads._q=0; alignHeads(document); enhanceTables(document); try { enhanceSelects(); tableTools(); } catch(e) { console.error(e); } }); }).observe(document.body,{childList:true,subtree:true});
 function render(){
   if (!D) return;
   const v=current();
@@ -2771,6 +2999,9 @@ main.addEventListener('click', async e=>{
   if (ds.receipt2) return openOnDay(ds.day, () => { const el = document.querySelector(`[data-receipt="${ds.receipt2}"]`); const v = find(D.invoices, ds.receipt2); if (v) receiptView(v); else toast('الفاتورة غير موجودة'); });
   if (ds.krange) { const Q = state.stk; Q.range = ds.krange; const [f,to] = rangeOf(ds.krange); Q.from=f; Q.to=to; render(); return loadStock(); }
   if (ds.act==='loadStock') return loadStock();
+  if (ds.act==='freeAdd') return freeStockForm({item: ds.item||'', qty: ds.qty||'', van_no: ds.van||''});
+  if (ds.freedel) return freeStockRemove(ds.freedel, ds.label);
+  if (ds.movebatch) return movePurchaseForm(ds.movebatch, ds.to, ds.label);
   if (ds.srange) { const Q = state.sales; Q.range = ds.srange; const [f,to] = rangeOf(ds.srange); Q.from=f; Q.to=to; render(); return loadSales(); }
   if (ds.svan !== undefined) { const Q = state.sales; const v = Number(ds.svan); if (v===0) Q.vans = []; else { Q.vans = Q.vans.includes(v) ? Q.vans.filter(x=>x!==v) : [...Q.vans, v]; if (Q.vans.length===vanNos().length) Q.vans=[]; } render(); return; }
   if (ds.stype !== undefined) { state.sales.type = ds.stype; render(); return; }
