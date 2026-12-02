@@ -345,14 +345,19 @@ async function sql(text){
   return rowsOf(r);
 }
 // Big answers come back in pieces, so no reply is ever too large for the viewer.
+let replyStore = true;   // false on an older database without reply_put
 async function sqlJson(expr){
   const CH = 24000;
-  const first = await sql(`select length(t) as n, substr(t, 1, ${CH}) as c from (select (${expr})::text as t) x`);
+  // the answer is worked out once and kept under a key; the other pieces are read from there (not worked out again)
+  const key = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  let first, kept = replyStore;
+  if (kept) { try { first = await sql(`select n, c from reply_put('${key}', (${expr})::text, ${CH})`); } catch (e) { if (/reply_put/.test(String(e && e.message || e))) { replyStore = kept = false; } else throw e; } }
+  if (!kept) first = await sql(`select length(t) as n, substr(t, 1, ${CH}) as c from (select (${expr})::text as t) x`);
   if (!first.length) throw {message: 'لم يصل رد من قاعدة البيانات' + (lastShape ? ' — ' + lastShape : '')};
   const n = Number(first[0].n) || 0; let text = first[0].c || '';
   const offs = []; for (let off = CH; off < n; off += CH) offs.push(off);
   // all remaining pieces in parallel: one round trip instead of one per piece
-  const parts = await Promise.all(offs.map(off => sql(`select substr((${expr})::text, ${off + 1}, ${CH}) as c`)));
+  const parts = await Promise.all(offs.map(off => sql(kept ? `select reply_piece('${key}', ${off + 1}, ${CH}) as c` : `select substr((${expr})::text, ${off + 1}, ${CH}) as c`)));
   for (const part of parts) text += (part[0] && part[0].c) || '';
   return text ? JSON.parse(text) : null;
 }
@@ -402,17 +407,38 @@ $('#nextDay').onclick = () => { const d=new Date(state.day+'T12:00:00'); d.setDa
 
 let loading = false;
 let loadSeq = 0;
+// ---- live: every 12 seconds ask the database for its change number; when it moved, reload — but never while a form
+// is open or something is being typed (the check simply comes back later), and not while the page is in the background.
+let liveStamp = null, liveBusy = false;
+const liveTyping = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !['checkbox','radio','date','button'].includes(a.type)); };
+async function liveTick(){
+  if (liveBusy || loading || document.hidden || !D || !API.stamp || liveStamp === null) return;
+  liveBusy = true;
+  try {
+    const st = await API.stamp(); if (st == null || String(st) === liveStamp) return;
+    if (($('#modal') && $('#modal').innerHTML.trim()) || liveTyping()) return;
+    const y = window.scrollY;
+    await load();
+    const v = current();
+    if (v === 'stock' && state.stk && state.stk.data && !state.stk.loading) await loadStock();
+    else if (v === 'pnl' && state.pnl && state.pnl.data) await loadPnl();
+    window.scrollTo(0, y);
+  } catch (e) {} finally { liveBusy = false; }
+}
+setInterval(liveTick, 12000); window.__liveTick = liveTick;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) liveTick(); });
 function busy(on){ const b = $('#busy'); if (b) b.classList.toggle('on', !!on); }
 async function load(){
   const seq = ++loadSeq;
   loading = true; busy(true);
   if (!D) $('#status').textContent = 'جارٍ التحميل…'; else { const st = $('#status'); if (!st.querySelector('.spin')) st.insertAdjacentHTML('afterbegin', '<span class="spin" aria-label="جارٍ التحديث"></span>'); }
   try {
-    const [dd] = await Promise.all([API.day(state.day), loadMeta()]);
+    const [dd, , st] = await Promise.all([API.day(state.day), loadMeta(), API.stamp ? API.stamp().catch(() => null) : null]);
     if (seq !== loadSeq) return;   // a newer load already started (date changed while this one ran)
     D = dd;
     if (!D) throw {message:'لم تصل بيانات من قاعدة البيانات.'};
-    $('#status').innerHTML = `${D.closed?'<span class="pill bad">اليوم مغلق</span>':''}<span>آخر تحديث ${new Date().toLocaleTimeString('ar-JO-u-nu-latn',{hour:'2-digit',minute:'2-digit'})}</span> <button class="icon-btn" type="button" id="reload">تحديث</button>`;
+    if (st != null) liveStamp = String(st);
+    $('#status').innerHTML = `${D.closed?'<span class="pill bad">اليوم مغلق</span>':''}${liveStamp !== null ? '<span class="pill good" id="livePill" title="الصفحة تتحدّث تلقائياً عند أي إدخال أو تعديل">● مباشر</span>' : ''}<span>آخر تحديث ${new Date().toLocaleTimeString('ar-JO-u-nu-latn',{hour:'2-digit',minute:'2-digit'})}</span> <button class="icon-btn" type="button" id="reload">تحديث</button>`;
     $('#reload').onclick = load;
     render();
   } catch(e) {
@@ -3267,6 +3293,7 @@ async function rpc(fn, args){
 }
 const tk = () => ({p_token: TOK});
 API = {
+  stamp: () => rpc('viewer_stamp', tk()),
   day: d => rpc('viewer_day', {...tk(), p_day:d}),
   report: (f, t, vs, secs, opts) => rpc('viewer_report', {...tk(), p_from:f, p_to:t, p_vans:vs&&vs.length?vs.map(Number):null, p_sections:secs, p_opts:opts||{}}),
   statement: (id, f, t) => rpc('viewer_statement', {...tk(), p_customer:Number(id), p_from:f||'2000-01-01', p_to:t}),
