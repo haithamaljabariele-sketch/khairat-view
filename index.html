@@ -411,6 +411,22 @@ let loadSeq = 0;
 // is open or something is being typed (the check simply comes back later), and not while the page is in the background.
 let liveStamp = null, liveBusy = false;
 const liveTyping = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !['checkbox','radio','date','button'].includes(a.type)); };
+// The period screens keep their own data. After every load (a save, the «تحديث» button, the live check) the ones that
+// are filled are read again, so an edit never looks as if it was not saved.
+async function reloadPeriods(seq){
+  const jobs = [], t = state.trf, e = state.exp, b = state.bank, v = current();
+  if (t && t.data) jobs.push(API.report(t.from, t.to, [], ['transfers'], {}).then(d => { if (d) t.data = d; }));
+  if (e && e.data) jobs.push(API.report(e.from, e.to, [], ['expenses'], {}).then(d => { if (d) e.data = d; }));
+  if (b && b.data) jobs.push(API.report(b.from, b.to, state.bankVan && state.bankVan !== 'all' ? [Number(state.bankVan)] : [], ['cash'], {}).then(d => { if (d) b.data = d; }));
+  try {
+    if (jobs.length) await Promise.all(jobs);
+    if (seq !== loadSeq) return;
+    const calm = !($('#modal') && $('#modal').innerHTML.trim()) && !liveTyping();
+    if (jobs.length && calm) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (calm && v === 'stock' && state.stk && state.stk.data && !state.stk.loading) await loadStock();
+    else if (calm && v === 'pnl' && state.pnl && state.pnl.data) await loadPnl();
+  } catch (e2) {}
+}
 async function liveTick(){
   if (liveBusy || loading || document.hidden || !D || !API.stamp || liveStamp === null) return;
   liveBusy = true;
@@ -419,9 +435,6 @@ async function liveTick(){
     if (($('#modal') && $('#modal').innerHTML.trim()) || liveTyping()) return;
     const y = window.scrollY;
     await load();
-    const v = current();
-    if (v === 'stock' && state.stk && state.stk.data && !state.stk.loading) await loadStock();
-    else if (v === 'pnl' && state.pnl && state.pnl.data) await loadPnl();
     window.scrollTo(0, y);
   } catch (e) {} finally { liveBusy = false; }
 }
@@ -441,6 +454,7 @@ async function load(){
     $('#status').innerHTML = `${D.closed?'<span class="pill bad">اليوم مغلق</span>':''}${liveStamp !== null ? '<span class="pill good" id="livePill" title="الصفحة تتحدّث تلقائياً عند أي إدخال أو تعديل">● مباشر</span>' : ''}<span>آخر تحديث ${new Date().toLocaleTimeString('ar-JO-u-nu-latn',{hour:'2-digit',minute:'2-digit'})}</span> <button class="icon-btn" type="button" id="reload">تحديث</button>`;
     $('#reload').onclick = load;
     render();
+    reloadPeriods(seq);
   } catch(e) {
     $('#status').textContent = '';
     main.innerHTML = `<div class="banner bad">${esc(connectionMessage(e))}<div style="margin-top:10px"><button class="btn sec" type="button" id="retry">أعد المحاولة</button></div></div>`;
