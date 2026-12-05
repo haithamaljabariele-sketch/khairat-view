@@ -1013,6 +1013,11 @@ function viewBank(){
   const deps = (D.deposits||[]).filter(d=>(state.showDeleted || !d.deleted) && vanOk(d.van_no));
   const bk = state.bank || {};
   const waiting = (D.cheques||[]).filter(c=>!c.deposit_id && c.status!=='مرتجع' && c.received_on >= (D.bank_start||'2000-01-01') && vanOk(c.van_no));
+  // cheques whose due date has come (on or before the day shown): the ones not yet in a deposit, and the ones due exactly that day
+  const lateBy = c => Math.round((new Date(state.day+'T12:00:00') - new Date(c.due_on+'T12:00:00'))/86400000);
+  const dueChq = (D.cheques||[]).filter(c=>c.status!=='مرتجع' && c.due_on && c.due_on <= state.day && c.received_on >= (D.bank_start||'2000-01-01') && vanOk(c.van_no) && (!c.deposit_id || c.due_on === state.day))
+    .sort((a,b)=>String(a.due_on).localeCompare(String(b.due_on)));
+  const dueOpen = dueChq.filter(c=>!c.deposit_id);
   const before = state.day < (D.bank_start||'');
   const cards = (D.bank||[]).filter(b=>vanOk(b.van_no));
   const seg = `<div class="seg" role="group" aria-label="السيارة"><button type="button" data-bankvan="all" aria-pressed="${bv==='all'}">السيارتان معاً</button>${vanNos().map(x=>`<button type="button" data-bankvan="${x}" aria-pressed="${String(bv)===String(x)}">${esc(vanName(x))}</button>`).join('')}</div>`;
@@ -1030,6 +1035,10 @@ function viewBank(){
       ${depTable('tDepCash', deps.filter(d=>d.kind==='cash'), 'إيداعات نقدية')}
       ${depTable('tDepChq', deps.filter(d=>d.kind==='cheque'), 'إيداعات شيكات')}
       ${depTable('tDep', deps, 'كل الإيداعات (نقد وشيكات)')}
+    </div>
+    <div>
+      <div class="sec-head"><div><h3>شيكات حان موعد تحصيلها</h3><p>شيكات تاريخ استحقاقها ${esc(dmy(state.day))} أو قبله ولم تُودع في البنك بعد، مع شيكات تستحق في هذا اليوم نفسه.</p></div><span class="controls">${dueChq.length?copyBtn('tChqDue'):''}</span></div>
+      ${dueChq.length?`<div class="tablebox"><table id="tChqDue"><thead><tr><th>العميل</th><th>السيارة</th><th>رقم الشيك</th><th class="n">المبلغ</th><th>الاستلام</th><th>الاستحقاق</th><th>منذ</th><th>الإيداع</th></tr></thead><tbody>${dueChq.map(c=>`<tr><td>${esc(c.customer_name)}</td><td>${c.van_no?vanPill(c.van_no):''}</td><td>${esc(c.cheque_no)}</td><td class="n">${jd(c.amount)}</td><td>${dmy(c.received_on)}</td><td>${dmy(c.due_on)}</td><td>${lateBy(c)>0?`<span class="pill bad">منذ ${lateBy(c)} يوم</span>`:'<span class="pill warn">اليوم</span>'}</td><td>${c.deposit_id?`<span class="pill good">أُودع${c.deposited_on?' '+dmy(c.deposited_on):''}</span>`:'<span class="pill bad">لم يُودع</span>'}</td></tr>`).join('')}<tr class="total"><td colspan="3">لم يُودع · ${dueOpen.length} شيك</td><td class="n">${jd(sum(dueOpen,'amount'))}</td><td colspan="4"></td></tr></tbody></table></div>`:'<div class="panel empty">لا شيكات مستحقة غير مودعة حتى هذا اليوم.</div>'}
     </div>
     <div>
       <div class="sec-head"><div><h3>شيكات بانتظار الإيداع</h3><p>استُلمت ولم تُربط بإيداع بعد.</p></div></div>
