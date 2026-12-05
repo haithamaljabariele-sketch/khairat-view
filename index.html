@@ -1047,8 +1047,15 @@ function bankTables(X){
   const dk = d => ({...d, kind_name:DEP_KIND[d.kind], photo:d.source==='excel_import'?'من الإكسل':d.has_photo?'✔':'بلا صورة'});
   const depCols = [['day','التاريخ','date'],['van_no','السيارة','van'],['kind_name','النوع','text'],['amount','المبلغ','jd'],['bank','البنك','text'],['reference','رقم الإيصال','text'],['photo','الصورة','text'],['note','ملاحظة','text']];
   const depAct = d => d.id ? repActs('dep', d.id, d.day, 'bank_deposits', 'حذف '+(DEP_KIND[d.kind]||'إيداع')+' '+jd(d.amount)) : '';
+  // one line per bank: «صفوه» and «صفوة», «الاسلامي» and «البنك الاسلامي» are the same bank
+  const bankKey = b => cbNorm(String(b||'').replace(/^\s*(ال)?بنك\s+/, '')).replace(/^ال/, '');
+  const byBank = Object.values(deps.filter(d=>!d.deleted).reduce((m, d) => { const k = bankKey(d.bank);
+    const r = m[k] || (m[k] = {bank: k ? String(d.bank).trim() : 'غير محدد (لم يُكتب اسم البنك)', n:0, cash:0, cheque:0, total:0, _names:{}});
+    if (k) { const nm = String(d.bank).trim(); r._names[nm] = (r._names[nm]||0) + 1; r.bank = Object.entries(r._names).sort((a,b)=>b[1]-a[1])[0][0]; }
+    r.n++; r[d.kind==='cheque'?'cheque':'cash'] += num(d.amount)||0; r.total += num(d.amount)||0; return m; }, {})).sort((a,b)=>b.total-a.total);
   const tbs = [
     T('الإيداع والبنك لكل سيارة', [['name','السيارة','text'],['opening_undeposited','غير مودع أول الفترة','jd'],['cash_in','تسديدات نقدية','jd'],['cheque_in','شيكات','jd'],['cash_expenses','مصاريف نقدية','jd'],['dep_cash','إيداع نقدي','jd'],['dep_cheque','إيداع شيكات','jd'],['closing_cash','غير مودع: نقد','jd'],['closing_cheques','غير مودع: شيكات','jd'],['closing_undeposited','غير مودع آخر الفترة','jd'],['bank_in','كليك (للعلم)','jd']], X.bank, {total:true}),
+    T('الإيداعات حسب البنك', [['bank','البنك','text'],['n','عدد الإيداعات','int'],['cash','إيداع نقدي','jd'],['cheque','إيداع شيكات','jd'],['total','الاجمالي','jd']], byBank, {total:true, note:'مجموع ما أُودع في كل بنك خلال الفترة. اسم البنك لكل إيداع يظهر في عمود «البنك» في سجل الإيداعات بالأسفل.'}),
     T('النقد يوماً بيوم', [['day','اليوم','date'],['van_no','السيارة','van'],['cash_in','تسديدات نقدية','jd'],['cash_expenses','مصاريف نقدية','jd'],['dep_cash','إيداع نقدي','jd'],['undeposited_cash','غير مودع: نقد','jd']], days.filter(d=>num(d.cash_in)||num(d.cash_expenses)||num(d.dep_cash)), {total:true, totalSkip:['undeposited_cash']}),
     T('الشيكات يوماً بيوم', [['day','اليوم','date'],['van_no','السيارة','van'],['cheque_in','شيكات مستلمة','jd'],['dep_cheque','إيداع شيكات','jd'],['undeposited_cheques','غير مودع: شيكات','jd']], days.filter(d=>num(d.cheque_in)||num(d.dep_cheque)), {total:true, totalSkip:['undeposited_cheques']}),
     T('النقد والشيكات معاً يوماً بيوم', [['day','اليوم','date'],['van_no','السيارة','van'],['carried','مدور من الأمس','jd'],['cash_in','تسديدات نقدية','jd'],['cheque_in','شيكات','jd'],['cash_expenses','مصاريف نقدية','jd'],['dep_cash','إيداع نقدي','jd'],['dep_cheque','إيداع شيكات','jd'],['undeposited','غير مودع','jd']], days, {total:true, totalSkip:['carried','undeposited']}),
@@ -1269,14 +1276,15 @@ async function autoTransfers(asOf){
   j = Array.isArray(j) ? j[0] : j;
   const rows = (j&&j.rows||[]).filter(r=>!r.missing), miss = (j&&j.rows||[]).filter(r=>r.missing);
   if (!rows.length) { toast('لا تحويلات ناقصة حتى ' + dmy(to)); return; }
-  const short = rows.filter(r=>r.short);
+  const short = rows.filter(r=>r.short), late = rows.filter(r=>r.late);
   const tbl = `<div class="tablebox" style="max-height:50vh;overflow:auto"><table style="font-size:.84rem"><thead><tr><th>التاريخ</th><th>الصنف</th><th>من</th><th>إلى</th><th class="n">كغم</th><th class="n">الكلفة</th><th class="n">القيمة</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr${r.short?' style="color:var(--bad)"':''}><td>${dmy(r.day)}</td><td>${esc(r.item)}</td><td>${esc(vanName(r.from_van))}</td><td>${esc(vanName(r.to_van))}</td><td class="n">${kg(r.qty)}</td><td class="n">${r.cost==null?'—':fmt(r.cost,3)}</td><td class="n">${jd(r.value)}</td></tr>`).join('')}
+    ${rows.map(r=>`<tr${r.short?' style="color:var(--bad)"':r.late?' style="color:var(--warn)"':''}><td>${dmy(r.day)}</td><td>${esc(r.item)}</td><td>${esc(vanName(r.from_van))}</td><td>${esc(vanName(r.to_van))}</td><td class="n">${kg(r.qty)}</td><td class="n">${r.cost==null?'—':fmt(r.cost,3)}</td><td class="n">${jd(r.value)}</td></tr>`).join('')}
     <tr class="total"><td colspan="4">الاجمالي · ${rows.length} تحويل</td><td class="n">${kg(sum(rows,'qty'))}</td><td class="n"></td><td class="n">${jd(sum(rows,'value'))}</td></tr>
     </tbody></table></div>`;
   openModal(`<h2>⇄ التحويلات الناقصة بين السيارات حتى ${esc(dmy(to))}</h2>
     <p class="muted" style="margin:0 0 8px;font-size:.86rem">لكل يوم باعت فيه سيارة صنفاً لم يكن عندها، يُسجَّل تحويل بتاريخ ذلك اليوم من السيارة التي كان الصنف عندها، بالكمية الناقصة فقط، وبكلفة ذلك اليوم — فتصبح كلفة البيع صحيحة في السيارتين. تظهر هذه التحويلات في «التحويلات» ويمكن حذفها كأي تحويل.</p>
     ${short.length?`<p style="margin:0 0 8px;font-size:.84rem;color:var(--bad)"><b>${short.length} تحويل بالأحمر:</b> السيارة المصدر لم يكن عندها الصنف في ذلك اليوم أيضاً (${kg(sum(short,'qty'))} كغم) — يُسجَّل التحويل منها لأنها التي تشتريه، ويبقى النقص عندها حتى تُدخل مشترياتها.</p>`:''}
+    ${late.length?`<p style="margin:0 0 8px;font-size:.84rem;color:var(--warn)"><b>${late.length} تحويل بالأصفر:</b> البضاعة دخلت السيارة الأخرى بتاريخ بعد تاريخ البيع (${kg(sum(late,'qty'))} كغم)، فيُسجَّل التحويل بتاريخ وصولها. رصيد السيارتين يتصحّح من ذلك اليوم، وتبقى السيارة البائعة بالسالب في الأيام التي قبله — لتصحيحها عدّل تاريخ التحويل الوارد أو تاريخ البيع.</p>`:''}
     ${miss.length?`<p class="muted" style="margin:0 0 8px;font-size:.82rem">${miss.length} حالة (${kg(sum(miss,'qty'))} كغم) لا يمكن تحويلها: الصنف لم تشترِه أي سيارة — تُحلّ بإدخال المشتريات.</p>`:''}
     ${tbl}`,
     async () => {
@@ -2390,7 +2398,7 @@ function pnlHtml(X){
     ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05); if (!cd.length) return '';
       return `<div style="font-weight:700;margin:14px 0 6px">تفاصيل الجرد الفعلي</div>
       <div style="font-size:12px;color:#111;margin-bottom:4px">${countHeads(cd).map(esc).join('<br>')}</div>
-      <div style="font-size:11px;color:#555;margin-bottom:6px">مصدر سطر «عجز / زيادة الجرد الفعلي» أعلاه. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. الصنف الذي لم يُكتب له رقم في الجرد يُحسب صفراً، وفي اليوم التالي يبدأ كل صنف من كميته المجرودة. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.</div>
+      <div style="font-size:11px;color:#555;margin-bottom:6px">مصدر سطر «عجز / زيادة الجرد الفعلي» أعلاه. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. في الجرد المستورد من الإكسل: الصنف الذي لم يُكتب له رقم يُحسب صفراً ويبدأ اليوم التالي من الكمية المجرودة. الجرد المُدخل من اللوحة أو التطبيق يسجّل الفرق فقط ولا يغيّر رصيد اليوم التالي. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.</div>
       <table style="font-size:12px"><thead><tr>${['تاريخ الجرد','السيارة','الصنف','الدفتري كغم','الفعلي كغم','الفرق كغم','قيمة الفرق','المصدر','تاريخ الإدخال'].map(TH).join('')}</tr></thead><tbody>
       ${dif.map(c=>`<tr>${TD(dmy(c.day))}${TD(esc(vanName(c.van_no)))}${TD(esc(c.item))}${TD(kg(c.book),1)}${TD(kg(c.counted),1)}${TD(kg(c.diff),1,num(c.diff)>0?'color:#b4372f':'')}${TD(jd(c.diff_value),1,num(c.diff_value)>0?'color:#b4372f':'')}${TD(esc(c.source||''))}${TD(countStamp(c.entered_at))}</tr>`).join('')}
       <tr>${TD('<b>الاجمالي</b>')}${TD('')}${TD('')}${TD('')}${TD('')}${TD('<b>'+kg(sum(dif,'diff'))+'</b>',1)}${TD('<b>'+jd(sum(dif,'diff_value'))+'</b>',1)}${TD('')}${TD('')}</tr></tbody></table>`; })()}
@@ -2679,7 +2687,7 @@ function viewStock(){
     ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05);
       if (!cd.length) return '<p class="note" style="margin:0">لم يُدخل جرد فعلي في هذه الفترة، فلا يوجد فرق جرد.</p>';
       return renderTable(T('تفاصيل الجرد الفعلي', [['cday','تاريخ الجرد','text'],['van_no','السيارة','van'],['item','الصنف','text'],['book','الدفتري','kg'],['counted','الفعلي','kg'],['diff','الفرق (+ نقص)','kg'],['state','الحالة','text'],['diff_value','قيمة الفرق','jd'],['source','المصدر','text'],['entered','تاريخ الإدخال','text']],
-        dif.map(c => ({...c, cday: dmy(c.day), entered: countStamp(c.entered_at), state: num(c.diff) > 0 ? 'نقص' : 'زيادة'})), {total:true, totalSkip:['book','counted'], flip:['diff','diff_value'], note:`${countHeads(cd).join(' — ')}. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. الصنف الذي لم يُكتب له رقم في الجرد يُحسب صفراً، وفي اليوم التالي يبدأ كل صنف من كميته المجرودة. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.`}), 715, ''); })()}
+        dif.map(c => ({...c, cday: dmy(c.day), entered: countStamp(c.entered_at), state: num(c.diff) > 0 ? 'نقص' : 'زيادة'})), {total:true, totalSkip:['book','counted'], flip:['diff','diff_value'], note:`${countHeads(cd).join(' — ')}. الفرق = الدفتري − الفعلي: الموجب نقص والسالب زيادة، والقيمة بكلفة يوم الجرد. في الجرد المستورد من الإكسل: الصنف الذي لم يُكتب له رقم يُحسب صفراً ويبدأ اليوم التالي من الكمية المجرودة. الجرد المُدخل من اللوحة أو التطبيق يسجّل الفرق فقط ولا يغيّر رصيد اليوم التالي. جُرد ${cd.length} صنف${cd.length>dif.length?`، منها ${cd.length-dif.length} مطابق للدفتر لا يظهر هنا`:''}.`}), 715, ''); })()}
     ${renderTable(T('التحويلات لكل فرع / مكان', [['name','المكان','text'],['qty_in','وارد منه كغم','kg'],['cost_in','قيمة الوارد','jd'],['qty_out','صادر إليه كغم','kg'],['cost_out','قيمة الصادر','jd']], X.transfers_by_place, {total:true}), 720, '')}
   </section>`;
 }
