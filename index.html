@@ -1100,10 +1100,34 @@ async function bankDetail(van, kind){
   }
   const m = $('#modal');
   m.innerHTML = `<div class="overlay" role="dialog" aria-modal="true"><div class="sheet" style="max-width:860px"><h2>${title}</h2>${body}
-    <div class="sheet-foot"><span class="grow"></span><button type="button" class="btn sec" id="mcancel">إغلاق</button></div></div></div>`;
+    <div class="sheet-foot"><span class="grow"></span><span style="display:inline-flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-bdfmt="xlsx">تنزيل Excel</button><button type="button" class="btn" data-bdfmt="html">للطباعة / PDF</button><button type="button" class="btn sec" data-bdfmt="png">صورة</button><button type="button" class="btn sec" id="mcancel">إغلاق</button></span></div></div></div>`;
   const close = () => { m.innerHTML = ''; };
   $('#mcancel').onclick = close;
+  m.querySelectorAll('[data-bdfmt]').forEach(b => b.onclick = () => bankDetailDoc(van, kind, j, b.dataset.bdfmt));
   m.querySelector('.overlay').addEventListener('click', e => { if (e.target.classList.contains('overlay')) close(); });
+}
+// the same lines as a document with the company header: Excel, printable page (PDF from the print window), picture
+function bankDetailDoc(van, kind, j, fmtKind){
+  const title = kind==='cash' ? 'غير مودع: نقد' : 'غير مودع: شيكات';
+  const info = [['السيارة', vanName(van)], ['حتى تاريخ', dmy(state.day)], [title, jd(j.total)]];
+  let doc;
+  if (kind === 'cheque') {
+    const rows = (j.rows||[]).map(r => ({received_on:dmy(r.received_on), voucher:r.voucher||'', name:r.customer_name||'', cheque_no:r.cheque_no||'', due_on:dmy(r.due_on), status:(r.status||'')+(r.deposited_on?' (أُودع '+dmy(r.deposited_on)+')':''), amount:num(r.amount)}));
+    doc = {title, info, cols:[['received_on','الاستلام','date'],['voucher','السند','text'],['name','العميل','text'],['cheque_no','رقم الشيك','text'],['due_on','الاستحقاق','date'],['status','الحالة','text'],['amount','المبلغ','jd']],
+      rows, total:{name:`الاجمالي · ${rows.length} شيك`, amount:num(j.total)}, note:''};
+  } else {
+    const col = j.collections||[], dep = j.deposits||[], ex = j.expenses||[];
+    const rows = [...(num(j.carried) ? [{day:dmy(j.since), what:'مدور من قبل'+(num(j.carried)<0?' (مودع أكثر)':''), name:'', cin:num(j.carried), cout:null}] : []),
+      ...[...col.map(c=>({day:c.day, t:'col', c})), ...dep.map(d=>({day:d.day, t:'dep', d})), ...ex.map(e=>({day:e.day, t:'ex', e}))].sort((a,b)=>String(a.day).localeCompare(String(b.day))).map(x =>
+        x.t==='col' ? {day:dmy(x.day), what:x.c.number?'سند '+x.c.number:x.c.invoice_number?'تسديد فاتورة '+x.c.invoice_number:(x.c.method||''), name:x.c.customer_name||'', cin:num(x.c.amount), cout:null}
+        : x.t==='dep' ? {day:dmy(x.day), what:'إيداع نقدي'+(x.d.reference?' · '+x.d.reference:''), name:x.d.bank||'', cin:null, cout:num(x.d.amount)}
+        : {day:dmy(x.day), what:'مصروف نقدي', name:x.e.category||'', cin:null, cout:num(x.e.amount)})];
+    doc = {title, info, cols:[['day','التاريخ','date'],['what','البيان','text'],['name','العميل / البنك','text'],['cin','قبض نقدي','jd'],['cout','إيداع / مصروف','jd']],
+      rows, total:{what:`${col.length} سند قبض · ${dep.length} إيداع`, cin:sum(col,'amount')+(num(j.carried)||0), cout:sum(dep,'amount')+sum(ex,'amount')},
+      note:`القبض ناقص الإيداع والمصروف منذ ${dmy(j.since)} = ${jd(j.total)} غير مودع.`};
+  }
+  const name = `${title.replace(':','')} ${vanName(van)} ${state.day}`;
+  return fmtKind === 'png' ? docSavePng(doc, name) : fmtKind === 'xlsx' ? docSaveXlsx(doc, name) : docSaveHtml(doc, name);
 }
 
 // ================================================================ expenses
