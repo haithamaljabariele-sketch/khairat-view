@@ -2705,7 +2705,7 @@ function viewStock(){
     </div>
     ${unsettledPanel((X.summary||{}).unsettled, {ok:true})}
     ${stockExtras(Q)}
-    <div class="grid2">
+    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
       <div class="panel"><div class="sec-head" style="margin:0 0 8px"><h3>معادلة المخزون للفترة</h3></div>
         <div class="tablebox"><table><thead><tr><th>البيان</th><th class="n">كغم</th><th class="n">د.ا</th><th class="n">للكيلو</th></tr></thead><tbody>
           ${flow('مخزون أول الفترة', op)}${flow('+ المشتريات', pu)}${flow('+ الوارد من الفروع', ti)}${flow('− الصادر للفروع', to)}${flow('− كلفة المباع', so)}
@@ -2713,7 +2713,7 @@ function viewStock(){
           ${Math.abs(reval)>=0.5?`<tr><td title="تغيّر متوسط الكلفة خلال الفترة ومخزون الأصناف السالبة">± فرق إعادة التقييم</td><td class="n"></td><td class="n${ncls(reval)}">${jd(reval)}</td><td></td></tr>`:''}
           <tr class="total"><td>= مخزون آخر الفترة</td><td class="n${ncls(cl.q)}">${kg(cl.q)}</td><td class="n${ncls(cl.v)}">${jd(cl.v)}</td><td class="n">${num(cl.q)?fmt(cl.v/cl.q,3):'—'}</td></tr>
         </tbody></table></div></div>
-      <div class="panel">${renderTable(T('حسب الشركة', [['company','الشركة','text'],['purchased','مشتريات كغم','kg'],['purchased_value','مشتريات د.ا','jd'],['buy_price','سعر الشراء','n3'],['transfer_out','صادر كغم','kg'],['out_value','صادر د.ا','jd'],['sold','المباع كغم','kg'],['cogs','كلفة المباع','jd'],['closing_qty','آخر الفترة كغم','kg'],['closing_value','آخر الفترة د.ا','jd'],['avg_cost','متوسط كلفة الكيلو','n4']], byComp, {total:true, ratio:{buy_price:['purchased_value','purchased'], avg_cost:['closing_value','closing_qty']}, note:'متوسط كلفة الكيلو = قيمة آخر الفترة ÷ كمية آخر الفترة (الكمية × المتوسط = القيمة). ⚠ = في الشركة صنف بيع ولم يُشترَ أبداً، قُيّم تقديرياً بمتوسط كلفة شركته.'}), 701, '')}</div>
+      <div class="panel">${renderTable(T('حسب الشركة', [['company','الشركة','text'],['opening_qty','أول الفترة كغم','kg'],['opening_value','أول الفترة د.ا','jd'],['purchased','مشتريات كغم','kg'],['purchased_value','مشتريات د.ا','jd'],['buy_price','سعر الشراء','n3'],['transfer_in','وارد كغم','kg'],['in_value','وارد د.ا','jd'],['transfer_out','صادر كغم','kg'],['out_value','صادر د.ا','jd'],['sold','المباع كغم','kg'],['cogs','كلفة المباع','jd'],['closing_qty','آخر الفترة كغم','kg'],['closing_value','آخر الفترة د.ا','jd'],['avg_cost','متوسط كلفة الكيلو','n4']], byComp, {total:true, ratio:{buy_price:['purchased_value','purchased'], avg_cost:['closing_value','closing_qty']}, note:'أول الفترة + المشتريات + الوارد من الفروع − الصادر − المباع = آخر الفترة (قبل فروق الجرد). متوسط كلفة الكيلو = قيمة آخر الفترة ÷ كمية آخر الفترة. ⚠ = في الشركة صنف بيع ولم يُشترَ أبداً، قُيّم تقديرياً بمتوسط كلفة شركته.'}), 701, '')}</div>
     </div>
     ${renderTable(T('حسب الصنف', itemCols, rows, {total:true, flip:['count_adj'], ratio:{buy_price:['purchased_value','purchased'], closing_cost:['closing_value','closing_qty']}, note: hasAdj ? 'أول الفترة + المشتريات + الوارد − الصادر − المباع − فرق الجرد = آخر الفترة. فرق الجرد يظهر فقط للصنف الذي عُدّل رصيده بجرد فعلي داخل الفترة: الموجب نقص شُطب من الدفتر، والسالب زيادة أُضيفت إليه.' : ''}), 702, '')}
     <div class="grid2">${vanT.map((tb,i)=>`<div style="min-width:0">${renderTable(tb, 710+i, '')}</div>`).join('')}</div>
