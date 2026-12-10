@@ -158,11 +158,13 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 .px .rc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .px .rc svg{width:18px;height:18px;flex:none;color:var(--a-wine)}
 .px .rc:hover{border-color:var(--a-wine)}
+.logt tr.xtot td{border-top:1px solid currentColor;border-bottom:3px double currentColor}
+.logt .n small{font-size:.72em}
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 8</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
-  <nav class="tabs" id="tabs"><a href="#tree"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="9" y="2.5" width="8" height="5.5" fill="#f2c94c" stroke="#8a6a12"/><rect x="2" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="9.5" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="17" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><path d="M13 8v5M5.5 17.5V13h15v4.500M13 13v4.500" fill="none" stroke="#444"/></svg><span>شجرة الحسابات</span></a><a href="#entries"><span>السندات</span></a><a href="#log"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="2.500" width="16" height="21" fill="#fff" stroke="#6b7482"/><path d="M8 7.500h10M8 11h10M8 14.500h10M8 18h6" stroke="#1b2f5e" fill="none"/><circle cx="19" cy="19" r="4.500" fill="#1f8f48" stroke="#17733a"/><path d="M19 16.500V19l1.800 1.200" stroke="#fff" fill="none"/></svg><span>سجل التتبع</span></a></nav>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 9</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <nav class="tabs" id="tabs"><a href="#tree"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="9" y="2.5" width="8" height="5.5" fill="#f2c94c" stroke="#8a6a12"/><rect x="2" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="9.5" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="17" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><path d="M13 8v5M5.5 17.5V13h15v4.500M13 13v4.500" fill="none" stroke="#444"/></svg><span>شجرة الحسابات</span></a><a href="#entries"><span>السندات</span></a><a href="#ledger"><span>دفتر الأستاذ</span></a><a href="#trial"><span>ميزان المراجعة</span></a><a href="#log"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="2.500" width="16" height="21" fill="#fff" stroke="#6b7482"/><path d="M8 7.500h10M8 11h10M8 14.500h10M8 18h6" stroke="#1b2f5e" fill="none"/><circle cx="19" cy="19" r="4.500" fill="#1f8f48" stroke="#17733a"/><path d="M19 16.500V19l1.800 1.200" stroke="#fff" fill="none"/></svg><span>سجل التتبع</span></a></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
 <div id="modal"></div>
@@ -199,6 +201,8 @@ const API = {
   post: id => rpc('acw_post', {p_token: TOKEN, p_id: Number(id)}),
   reject: (id, note) => rpc('acw_reject', {p_token: TOKEN, p_id: Number(id), p_note: note}),
   reverse: id => rpc('acw_reverse', {p_token: TOKEN, p_id: Number(id)}),
+  ledger: (a, f, t) => rpc('acw_ledger', {p_token: TOKEN, p_account: Number(a), p_from: f || null, p_to: t || null}),
+  trial: (f, t) => rpc('acw_trial', {p_token: TOKEN, p_from: f, p_to: t}),
   log: (acc, before) => rpc('acw_audit_list', {p_token: TOKEN, p_limit: 200, p_account: acc || null, p_before: before || null}),
 };
 function showWho(){ $('#who').textContent = ME ? ME.name : ''; $('#logout').hidden = !TOKEN; $('#tabs').hidden = !TOKEN; }
@@ -296,7 +300,7 @@ function cardHtml(){
     ${a.isNew ? '' : `<div class="tot"><div><small>مدين</small><b>${jd(a.td)}</b></div><div><small>دائن</small><b>${jd(a.tc)}</b></div><div><small>الرصيد</small><b>${balText(a) || '0.000'}</b></div></div>`}
     <div class="err" id="accErr" hidden></div>
     <div class="controls" style="margin-top:14px"><button class="btn" type="submit" id="accSave">حفظ</button>
-      ${a.isNew ? '<button class="btn sec" type="button" data-act="cancelNew">إلغاء</button>' : `<button class="btn sec" type="button" data-act="newChild">حساب فرعي تحته</button><button class="btn sec" type="button" data-act="newSibling">حساب بجانبه</button><button class="btn sec" type="button" data-act="accLog">سجل هذا الحساب</button>`}</div>
+      ${a.isNew ? '<button class="btn sec" type="button" data-act="cancelNew">إلغاء</button>' : `<button class="btn sec" type="button" data-act="newChild">حساب فرعي تحته</button><button class="btn sec" type="button" data-act="newSibling">حساب بجانبه</button><button class="btn sec" type="button" data-act="accLedger">دفتر الأستاذ</button><button class="btn sec" type="button" data-act="accLog">سجل هذا الحساب</button>`}</div>
   </form>`;
 }
 function viewTree(){
@@ -442,28 +446,71 @@ const RIC = {tree: RSV('<rect x="7" y="2.500" width="6" height="4"/><rect x="2" 
   users: RSV('<circle cx="10" cy="7" r="3"/><path d="M4 17c.6-3 3-4.500 6-4.500s5.400 1.500 6 4.500"/>'),
   acc: RSV('<path d="M4 3h12v14H4z"/><path d="M10 3v14M4 7h12"/>'),
   newEntry: RSV('<path d="M4 3h12v14H4z"/><path d="M10 7v6M7 10h6"/>')};
-const VIEWN = {entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
+const VIEWN = {ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
 function recent(k, t, ic){ const r = store.get('ac_recent', []).filter(x => x.k !== k); r.unshift({k, t, ic}); store.set('ac_recent', r.slice(0, 5)); }
 function recentHtml(){ const r = store.get('ac_recent', []); return r.length ? `<div class="recent" aria-label="آخر ما استُعمل">${r.map(x => `<button type="button" class="rc" data-rc="${esc(x.k)}" title="${esc(x.t)}">${RIC[x.ic] || ''}<span>${esc(x.t)}</span></button>`).join('')}</div>` : ''; }
 let lastView = null;
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('[data-rc]'); if (!t) return; const [kind, id] = t.dataset.rc.split(':');
+  if (kind === 'led') return;
   if (kind === 'view') { location.hash = id; return; }
   if (kind === 'acc') { const a = S.byId.get(Number(id)); if (!a) return toast('الحساب غير موجود'); S.sel = a.id; S.draft = null; let x = a; while (x && x.parent_id) { S.open.add(x.parent_id); x = S.byId.get(x.parent_id); } if (current() === 'tree') render(); else location.hash = 'tree'; return; }
   if (kind === 'act' && id === 'newEntry') { E.form = {id: '', day: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), memo: '', lines: [{}, {}]}; if (current() === 'entries') { render(); formTotals(); } else location.hash = 'entries'; }
 });
 
-const current = () => { const x = location.hash.slice(1); return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
+// ================================================================ ledger and trial balance
+const X = {views: {}, loads: {}};
+const xToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const L = {acc: store.get('ac_led_acc', null), from: xToday().slice(0, 8) + '01', to: xToday(), data: null, tb: null, tf: xToday().slice(0, 8) + '01', tt: xToday()};
+const bal = v => num(v) === 0 ? '' : `${jd(Math.abs(num(v)))} <small class="muted">${num(v) > 0 ? 'مدين' : 'دائن'}</small>`;
+const accLabel = a => a ? a.code + ' ' + a.name : '';
+X.loads.ledger = async () => { L.data = L.acc && S.byId.get(L.acc) ? await API.ledger(L.acc, L.from, L.to) : null; };
+X.loads.trial = async () => { L.tb = await API.trial(L.tf, L.tt); };
+X.views.ledger = () => {
+  const d = L.data, a = S.byId.get(L.acc); let run = d ? num(d.opening) : 0, td = 0, tc = 0;
+  const many = d && d.rows.some(r => r.code !== d.account.code);
+  return `<div class="panel"><div class="sec-head"><div><h2>دفتر الأستاذ</h2></div>
+    <span class="controls"><input id="lAcc" list="lAccs" value="${esc(accLabel(a))}" placeholder="الحساب" autocomplete="off" style="min-width:260px"><datalist id="lAccs">${S.acc.map(x => `<option value="${esc(accLabel(x))}">`).join('')}</datalist>
+    <input type="date" id="lFrom" value="${L.from}" aria-label="من"><input type="date" id="lTo" value="${L.to}" aria-label="إلى"></span></div>
+    ${!d ? '<div class="empty">اختر حساباً.</div>' : `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>التاريخ</th><th>القيد</th><th>البيان</th>${many ? '<th>الحساب</th>' : ''}<th class="n">مدين</th><th class="n">دائن</th><th class="n">الرصيد</th></tr></thead><tbody>
+      <tr><td></td><td></td><td>رصيد سابق</td>${many ? '<td></td>' : ''}<td></td><td></td><td class="n">${bal(run)}</td></tr>
+      ${d.rows.map(r => { run += num(r.debit) - num(r.credit); td += num(r.debit); tc += num(r.credit); return `<tr><td style="white-space:nowrap">${esc(String(r.day).split('-').reverse().join('/'))}</td><td>${esc(r.number)}</td><td>${esc(r.memo || '')}</td>${many ? `<td>${esc(r.code + ' ' + r.name)}</td>` : ''}<td class="n">${num(r.debit) ? jd(r.debit) : ''}</td><td class="n">${num(r.credit) ? jd(r.credit) : ''}</td><td class="n">${bal(run)}</td></tr>`; }).join('')}
+      <tr class="xtot"><td></td><td></td><td><b>المجموع</b></td>${many ? '<td></td>' : ''}<td class="n"><b>${jd(td)}</b></td><td class="n"><b>${jd(tc)}</b></td><td class="n"><b>${bal(run)}</b></td></tr></tbody></table></div>`}</div>`;
+};
+X.views.trial = () => {
+  const d = L.tb; if (!d) return '<div class="panel empty">…</div>';
+  let o = 0, c = 0;
+  return `<div class="panel"><div class="sec-head"><div><h2>ميزان المراجعة</h2></div>
+    <span class="controls">${num(d.drafts) ? `<a href="#entries" class="muted">${d.drafts} سند غير مرحّل</a>` : ''}<input type="date" id="tFrom" value="${L.tf}" aria-label="من"><input type="date" id="tTo" value="${L.tt}" aria-label="إلى"></span></div>
+    ${d.rows.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الرمز</th><th>الحساب</th><th class="n">رصيد سابق</th><th class="n">مدين</th><th class="n">دائن</th><th class="n">الرصيد</th></tr></thead><tbody>
+      ${d.rows.map(r => { o += num(r.opening); c += num(r.closing); return `<tr data-led="${esc(r.code)}" style="cursor:pointer"><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n">${bal(r.opening)}</td><td class="n">${num(r.debit) ? jd(r.debit) : ''}</td><td class="n">${num(r.credit) ? jd(r.credit) : ''}</td><td class="n">${bal(r.closing)}</td></tr>`; }).join('')}
+      <tr class="xtot"><td></td><td><b>المجموع</b></td><td class="n">${bal(o)}</td><td class="n"><b>${jd(d.debit)}</b></td><td class="n"><b>${jd(d.credit)}</b></td><td class="n">${bal(c)}</td></tr></tbody></table></div>` : '<div class="empty">لا قيود مرحّلة في هذه الفترة.</div>'}</div>`;
+};
+async function xReload(){ try { $('#status').textContent = 'جارٍ التحميل…'; await X.loads[current()](); } catch(ex) { toast(cleanError(ex)); } $('#status').textContent = ''; render(); }
+function openLedger(id){ L.acc = id; store.set('ac_led_acc', id); const a = S.byId.get(id); if (a) recent('led:' + id, 'أستاذ ' + a.name, 'acc'); if (current() === 'ledger') xReload(); else location.hash = 'ledger'; }
+document.addEventListener('change', e => {
+  const t = e.target, v = current();
+  if (t.id === 'lAcc') { const a = S.acc.find(x => accLabel(x) === t.value.trim()) || S.acc.find(x => x.code === t.value.trim()); if (!a) return toast('الحساب غير موجود'); return openLedger(a.id); }
+  if (t.id === 'lFrom' || t.id === 'lTo') { L[t.id === 'lFrom' ? 'from' : 'to'] = t.value; return xReload(); }
+  if (t.id === 'tFrom' || t.id === 'tTo') { L[t.id === 'tFrom' ? 'tf' : 'tt'] = t.value; return xReload(); }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-led],[data-rc^="led:"],[data-act="accLedger"]'); if (!t) return;
+  if (t.dataset.act === 'accLedger') return openLedger(S.sel);
+  if (t.dataset.rc) return openLedger(Number(t.dataset.rc.slice(4)));
+  const a = S.acc.find(x => x.code === t.dataset.led); if (a) { L.from = L.tf; L.to = L.tt; openLedger(a.id); }
+});
+const current = () => { const x = location.hash.slice(1); if (X.views[x]) return x; return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
 function render(){
   if (typeof TOKEN !== 'undefined' && !TOKEN) return;   // signed out on the website: the login form stays
   document.querySelectorAll('#tabs a').forEach(x => x.getAttribute('href') === '#' + current() ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   if (lastView !== current()) { lastView = current(); recent('view:' + lastView, VIEWN[lastView], lastView); }
-  $('#main').innerHTML = recentHtml() + (current() === 'log' ? viewLog() : current() === 'entries' ? viewEntries() : current() === 'users' ? viewUsers() : viewTree());
+  $('#main').innerHTML = recentHtml() + (X.views[current()] ? X.views[current()]() : current() === 'log' ? viewLog() : current() === 'entries' ? viewEntries() : current() === 'users' ? viewUsers() : viewTree());
 }
 function fail(ex){ $('#main').innerHTML = `<div class="panel" style="border-color:#b4372f"><p>${esc(connectionMessage(ex))}</p><div class="controls"><button class="btn sec" type="button" data-act="retry">أعد المحاولة</button></div></div>`; }
 async function loadTree(){ const r = await API.tree(S.to); index(r.accounts); }
 async function loadLog(more){ const before = more && S.log.length ? S.log[S.log.length - 1].id : null; const r = await API.log(S.logFor, before); S.log = more ? S.log.concat(r || []) : (r || []); }
-async function load(){ try { $('#status').textContent = 'جارٍ التحميل…'; await loadTree(); if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'users') await loadUsers(); $('#status').textContent = ''; render(); } catch(ex) { $('#status').textContent = ''; if (ex && ex.ended) return; fail(ex); } }
+async function load(){ try { $('#status').textContent = 'جارٍ التحميل…'; await loadTree(); if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'users') await loadUsers(); if (X.loads[current()]) await X.loads[current()](); $('#status').textContent = ''; render(); } catch(ex) { $('#status').textContent = ''; if (ex && ex.ended) return; fail(ex); } }
 
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('[data-tog],[data-hz],[data-act],[data-acc],[data-user],[data-dev]'); if (!t || !t.closest('#main')) return;
@@ -511,7 +558,7 @@ document.addEventListener('submit', async e => {
     toast('حُفظ الحساب'); render();
   } catch(ex) { err.textContent = cleanError(ex); err.hidden = false; btn.disabled = false; btn.textContent = 'حفظ'; }
 });
-addEventListener('hashchange', async () => { try { if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'tree' && S.stale) { S.stale = false; await loadTree(); } if (current() === 'users') await loadUsers(); } catch(ex) { toast(cleanError(ex)); } render(); });
+addEventListener('hashchange', async () => { try { if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'tree' && S.stale) { S.stale = false; await loadTree(); } if (current() === 'users') await loadUsers(); if (X.loads[current()]) await X.loads[current()](); } catch(ex) { toast(cleanError(ex)); } render(); });
 document.body.classList.add('px'); $('#brandLogo').src = LOGO;
 boot();
 
