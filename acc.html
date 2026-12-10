@@ -137,11 +137,32 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 .px .titlebar #logout{background:none;border-color:rgba(255,255,255,.35);color:#fff;padding:3px 10px;font-size:12px}
 .px .titlebar #logout:hover{background:rgba(255,255,255,.12)}
 .px [hidden]{display:none!important}
+.px .seg{display:inline-flex;border:1px solid var(--a-line);border-radius:4px;overflow:hidden;background:var(--a-paper)}
+.px .seg button{border:0;background:none;padding:6px 12px;font:inherit;font-size:13px;color:var(--a-soft);cursor:pointer;border-inline-end:1px solid var(--a-line)}
+.px .seg button:last-child{border:0}
+.px .seg button[aria-pressed="true"]{background:var(--a-wine);color:#fff}
+.px td.n,.px th.n{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+.px .erow{cursor:pointer}
+.px .erow:hover td{background:var(--a-desk)}
+.px .acts{white-space:nowrap;text-align:left}
+.px .acts .btn{padding:3px 10px;margin-inline-start:4px}
+.px .elines>td{background:var(--a-desk);padding:6px 12px 10px}
+.px .elines .logt td{border-bottom:1px dotted var(--a-line);padding:4px 8px}
+.px .eform{border:1px solid var(--a-line);border-radius:4px;padding:12px;margin:0 0 14px;background:var(--a-desk)}
+.px .elt td{padding:3px 4px;border:0}
+.px .elt input{width:100%}
+.px .elt .el-d,.px .elt .el-c{width:120px;text-align:left}
+.px .elt tfoot td{border-top:1px solid var(--a-ink);padding-top:6px;font-weight:600}
+.px .recent{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.px .rc{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--a-line);background:var(--a-paper);border-radius:4px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--a-ink);max-width:230px}
+.px .rc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px .rc svg{width:18px;height:18px;flex:none;color:var(--a-wine)}
+.px .rc:hover{border-color:var(--a-wine)}
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 5</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
-  <nav class="tabs" id="tabs"><a href="#tree"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="9" y="2.5" width="8" height="5.5" fill="#f2c94c" stroke="#8a6a12"/><rect x="2" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="9.5" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="17" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><path d="M13 8v5M5.5 17.5V13h15v4.500M13 13v4.500" fill="none" stroke="#444"/></svg><span>شجرة الحسابات</span></a><a href="#log"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="2.500" width="16" height="21" fill="#fff" stroke="#6b7482"/><path d="M8 7.500h10M8 11h10M8 14.500h10M8 18h6" stroke="#1b2f5e" fill="none"/><circle cx="19" cy="19" r="4.500" fill="#1f8f48" stroke="#17733a"/><path d="M19 16.500V19l1.800 1.200" stroke="#fff" fill="none"/></svg><span>سجل التتبع</span></a></nav>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 8</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <nav class="tabs" id="tabs"><a href="#tree"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="9" y="2.5" width="8" height="5.5" fill="#f2c94c" stroke="#8a6a12"/><rect x="2" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="9.5" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="17" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><path d="M13 8v5M5.5 17.5V13h15v4.500M13 13v4.500" fill="none" stroke="#444"/></svg><span>شجرة الحسابات</span></a><a href="#entries"><span>السندات</span></a><a href="#log"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="2.500" width="16" height="21" fill="#fff" stroke="#6b7482"/><path d="M8 7.500h10M8 11h10M8 14.500h10M8 18h6" stroke="#1b2f5e" fill="none"/><circle cx="19" cy="19" r="4.500" fill="#1f8f48" stroke="#17733a"/><path d="M19 16.500V19l1.800 1.200" stroke="#fff" fill="none"/></svg><span>سجل التتبع</span></a></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
 <div id="modal"></div>
@@ -173,6 +194,11 @@ async function rpc(fn, args){
 const API = {
   tree: to => rpc('acw_tree', {p_token: TOKEN, p_to: to || null}),
   save: p => rpc('acw_save_account', {p_token: TOKEN, p}),
+  entries: (st, f, t) => rpc('acw_entries', {p_token: TOKEN, p_status: st, p_from: f || null, p_to: t || null}),
+  saveEntry: p => rpc('acw_save_entry', {p_token: TOKEN, p}),
+  post: id => rpc('acw_post', {p_token: TOKEN, p_id: Number(id)}),
+  reject: (id, note) => rpc('acw_reject', {p_token: TOKEN, p_id: Number(id), p_note: note}),
+  reverse: id => rpc('acw_reverse', {p_token: TOKEN, p_id: Number(id)}),
   log: (acc, before) => rpc('acw_audit_list', {p_token: TOKEN, p_limit: 200, p_account: acc || null, p_before: before || null}),
 };
 function showWho(){ $('#who').textContent = ME ? ME.name : ''; $('#logout').hidden = !TOKEN; $('#tabs').hidden = !TOKEN; }
@@ -208,7 +234,7 @@ const FIELD = {username:'اسم الدخول', role:'الدور', approved:'مو
 const num = v => Number(v) || 0;
 const jd = v => (Math.round(num(v) * 1000) / 1000).toLocaleString('en-US', {minimumFractionDigits:3, maximumFractionDigits:3});
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e) { return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} } };
-const S = { acc: [], byId: new Map(), kids: new Map(), sel: null, q: '', to: '', open: new Set(store.get('ac_open', [])), hz: new Set(store.get('ac_hidezero', [])), hzAll: store.get('ac_hidezero_all', false), draft: null, log: [], logFor: null, opened: store.get('ac_open', null) !== null };
+const S = { acc: [], byId: new Map(), kids: new Map(), sel: null, q: '', to: '', open: new Set(store.get('ac_open', [])), hz: new Set(), hzAll: store.get('ac_hidezero_all', false), draft: null, log: [], logFor: null, opened: store.get('ac_open', null) !== null };
 
 function index(list){
   S.acc = list || []; S.byId = new Map(S.acc.map(a => [a.id, a])); S.kids = new Map();
@@ -243,7 +269,6 @@ function treeHtml(){
     ${kids ? `<button type="button" class="car" data-tog="${a.id}" aria-label="${S.open.has(a.id) ? 'طيّ' : 'فتح'}">${S.open.has(a.id) || S.q ? '▼' : '◀'}</button>` : '<span class="car"></span>'}
     <span class="tico">${kids ? ICO.folder : ICO.doc}</span><span class="tcode">${esc(a.code)}</span><span class="tname" title="${esc(a.name)}">${esc(a.name)}</span>
     ${a.party_kind ? `<span class="tfrom">التفصيل من ${PARTY[a.party_kind]}</span>` : ''}
-    ${kids ? `<button type="button" class="tz${S.hz.has(a.id) ? ' on' : ''}" data-hz="${a.id}" title="إخفاء أو إظهار الحسابات التي رصيدها صفر ولا حركة عليها داخل هذا الفرع">${S.hz.has(a.id) ? `الصفرية مخفية${hidden ? ' (' + hidden + ')' : ''}` : 'إخفاء الصفرية'}</button>` : ''}
     <span class="tbal">${balText(a)}</span></div>`).join('');
 }
 const blank = parent => ({id: '', code: '', name: '', parent_id: parent ? parent.id : '', kind: parent ? parent.kind : 'asset', closing: parent ? parent.closing : 'balance', party_kind: '', note: '', active: true, td: 0, tc: 0, tm: 0, isNew: true});
@@ -330,16 +355,115 @@ function viewUsers(){
     <div id="card">${userCard()}</div></div>`;
 }
 async function loadUsers(){ S.users = await API.users(); }
-const current = () => { const x = location.hash.slice(1); return x === 'log' ? 'log' : (x === 'users' && API.users ? 'users' : 'tree'); };
+// ================================================================ entries: inbox of prepared entries, manual entry, posted list
+const SRC = {manual:'سند قيد', shift:'وردية كاشير', purchase:'مشتريات فرع', expense:'مصروف فرع', delivery:'تسليم نقد', reversal:'قيد عكسي', opening:'افتتاحي', van_sales:'مبيعات جملة', van_coll:'تحصيلات', van_dep:'إيداع بنكي'};
+const ETAB = {draft:'صندوق الوارد', posted:'مرحّلة', rejected:'مرفوضة'};
+const dmy = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '';
+const E = {tab:'draft', list:[], waiting:0, open:new Set(), form:null, from:'', to:'', rej:null, sure:false};
+async function loadEntries(){ if (!S.acc.length) await loadTree(); const r = await API.entries(E.tab, E.from || null, E.to || null); E.list = (r && r.entries) || []; E.waiting = (r && r.waiting) || 0; }
+const accText = a => a.code + ' ' + a.name;
+function entryForm(){
+  const f = E.form, L = f.lines;
+  return `<form id="entryForm" class="eform" novalidate><datalist id="accList">${S.acc.filter(a => a.postable && a.active).map(a => `<option value="${esc(accText(a))}">`).join('')}</datalist>
+    <div class="card-grid"><div class="field"><label for="e_day">التاريخ</label><input type="date" id="e_day" name="day" value="${esc(f.day)}"></div>
+      <div class="field wide"><label for="e_memo">البيان</label><input id="e_memo" name="memo" value="${esc(f.memo || '')}" autocomplete="off"></div></div>
+    <table class="logt elt"><thead><tr><th>الحساب</th><th>البيان</th><th>مدين</th><th>دائن</th><th></th></tr></thead><tbody>
+      ${L.map((l, i) => `<tr data-li="${i}"><td><input class="el-acc" list="accList" value="${esc(l.acc || '')}" placeholder="رمز أو اسم الحساب" autocomplete="off"></td><td><input class="el-memo" value="${esc(l.memo || '')}" autocomplete="off"></td><td><input class="el-d" inputmode="decimal" dir="ltr" value="${l.debit || ''}"></td><td><input class="el-c" inputmode="decimal" dir="ltr" value="${l.credit || ''}"></td><td><button type="button" class="btn sec" data-ldel="${i}" aria-label="حذف السطر">×</button></td></tr>`).join('')}
+      </tbody><tfoot><tr><td colspan="2"><button type="button" class="btn sec" data-act="lineAdd">+ سطر</button></td><td class="n" id="e_td"></td><td class="n" id="e_tc"></td><td></td></tr></tfoot></table>
+    <div class="statusline" id="e_diff"></div><div class="err" id="entryErr" hidden></div>
+    <div class="controls" style="margin-top:10px"><button class="btn" type="submit" data-post="1">حفظ وترحيل</button><button class="btn sec" type="submit">حفظ كمسودة</button><button class="btn sec" type="button" data-act="entryCancel">إلغاء</button></div></form>`;
+}
+function readForm(){
+  const f = E.form; if (!f || !$('#entryForm')) return; f.day = $('#e_day').value; f.memo = $('#e_memo').value;
+  f.lines = [...document.querySelectorAll('#entryForm tr[data-li]')].map(tr => ({acc: tr.querySelector('.el-acc').value, memo: tr.querySelector('.el-memo').value, debit: tr.querySelector('.el-d').value, credit: tr.querySelector('.el-c').value}));
+}
+function formTotals(){
+  const f = E.form; if (!f || !$('#e_td')) return; const d = f.lines.reduce((s, l) => s + num(l.debit), 0), c = f.lines.reduce((s, l) => s + num(l.credit), 0), x = Math.round((d - c) * 1000) / 1000;
+  $('#e_td').textContent = jd(d); $('#e_tc').textContent = jd(c); $('#e_diff').textContent = x === 0 ? (d ? 'القيد متوازن' : '') : 'الفرق ' + jd(Math.abs(x)) + (x > 0 ? ' ناقص في الدائن' : ' ناقص في المدين');
+}
+function entryRows(e){
+  const act = e.status === 'draft' ? `<button class="btn" type="button" data-epost="${e.id}">ترحيل</button><button class="btn sec" type="button" data-eedit="${e.id}">تعديل</button><button class="btn sec" type="button" data-erej="${e.id}">رفض</button>` : (e.status === 'posted' && e.source !== 'reversal' ? `<button class="btn sec" type="button" data-erev="${e.id}">عكس</button>` : '');
+  return `<tr class="erow" data-eopen="${e.id}"><td style="white-space:nowrap">${esc(e.number)}</td><td>${dmy(e.day)}</td><td>${SRC[e.source] || ''}</td><td>${esc(e.memo)}</td><td class="n">${jd(e.debit)}</td><td class="acts">${act}</td></tr>`
+    + (E.rej === e.id ? `<tr><td colspan="6"><form id="rejForm" class="controls"><input name="note" placeholder="سبب الرفض" style="flex:1" autocomplete="off"><button class="btn" type="submit">تأكيد الرفض</button><button type="button" class="btn sec" data-act="rejCancel">إلغاء</button></form></td></tr>` : '')
+    + (E.open.has(e.id) ? `<tr class="elines"><td colspan="6"><table class="logt"><tbody>${e.lines.map(l => `<tr><td>${esc(l.code)} ${esc(l.account)}</td><td>${esc(l.memo || '')}</td><td class="n">${num(l.debit) ? jd(l.debit) + ' مدين' : ''}</td><td class="n">${num(l.credit) ? jd(l.credit) + ' دائن' : ''}</td></tr>`).join('')}</tbody></table>${e.reject_note ? `<div class="statusline">سبب الرفض: ${esc(e.reject_note)}</div>` : ''}${e.accountant_by ? `<div class="statusline">رحّله ${esc(e.accountant_by)}</div>` : ''}</td></tr>` : '');
+}
+function viewEntries(){
+  return `<div class="panel"><div class="sec-head"><div><h2>السندات</h2></div><span class="controls"><button class="btn" type="button" data-act="newEntry">+ سند قيد</button></span></div>
+    <div class="tree-tools"><span class="seg">${Object.entries(ETAB).map(([k, t]) => `<button type="button" data-etab="${k}" aria-pressed="${E.tab === k}">${t}${k === 'draft' && E.waiting ? ' (' + E.waiting + ')' : ''}</button>`).join('')}</span>
+      ${E.tab === 'draft' ? '' : `<span style="display:inline-flex;gap:6px;align-items:center"><span class="muted">من</span><input type="date" id="eFrom" value="${esc(E.from)}" aria-label="من تاريخ"><span class="muted">إلى</span><input type="date" id="eTo" value="${esc(E.to)}" aria-label="إلى تاريخ"></span>`}
+      <button class="btn sec" type="button" data-act="entReload">تحديث</button>
+      ${E.tab === 'draft' && E.list.length > 1 ? `<button class="btn sec" type="button" data-act="postAll">${E.sure ? 'تأكيد ترحيل ' + E.list.length + ' قيداً' : 'ترحيل الكل'}</button>` : ''}</div>
+    ${E.form ? entryForm() : ''}
+    ${E.list.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الرقم</th><th>التاريخ</th><th>النوع</th><th>البيان</th><th>المبلغ</th><th></th></tr></thead><tbody>${E.list.map(entryRows).join('')}</tbody></table></div>` : '<div class="empty">لا قيود هنا.</div>'}</div>`;
+}
+async function entAct(fn, okMsg){ try { await fn(); if (okMsg) toast(okMsg); await loadEntries(); S.stale = true; } catch(ex) { toast(cleanError(ex)); } render(); formTotals(); }
+document.addEventListener('click', async e => {
+  const t = e.target.closest && e.target.closest('[data-etab],[data-epost],[data-eedit],[data-erej],[data-erev],[data-ldel],[data-act],[data-eopen]'); if (!t || !t.closest('#main')) return;
+  const ds = t.dataset;
+  if (ds.etab) { E.tab = ds.etab; E.sure = false; E.rej = null; return entAct(async () => {}); }
+  if (ds.epost) return entAct(() => API.post(ds.epost), 'رُحّل القيد');
+  if (ds.erev) return entAct(() => API.reverse(ds.erev), 'أُنشئ قيد عكسي في صندوق الوارد');
+  if (ds.erej) { E.rej = Number(ds.erej); render(); const i = document.querySelector('#rejForm input'); if (i) i.focus(); return; }
+  if (ds.eedit) { const x = E.list.find(v => String(v.id) === ds.eedit); E.form = {id: x.id, day: x.day, memo: x.memo, lines: x.lines.map(l => ({acc: l.code + ' ' + l.account, memo: l.memo || '', debit: num(l.debit) || '', credit: num(l.credit) || ''}))}; render(); return formTotals(); }
+  if (ds.ldel) { readForm(); E.form.lines.splice(Number(ds.ldel), 1); if (E.form.lines.length < 2) E.form.lines.push({}); render(); return formTotals(); }
+  if (ds.act === 'newEntry') { recent('act:newEntry', 'سند قيد جديد', 'newEntry'); E.form = {id: '', day: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), memo: '', lines: [{}, {}]}; render(); formTotals(); return $('#e_memo').focus(); }
+  if (ds.act === 'lineAdd') { readForm(); E.form.lines.push({}); render(); formTotals(); const a = document.querySelectorAll('.el-acc'); return a[a.length - 1].focus(); }
+  if (ds.act === 'entryCancel') { E.form = null; return render(); }
+  if (ds.act === 'rejCancel') { E.rej = null; return render(); }
+  if (ds.act === 'entReload') return entAct(async () => {});
+  if (ds.act === 'postAll') { if (!E.sure) { E.sure = true; return render(); } E.sure = false; const ids = E.list.map(x => x.id); let ok = 0, bad = '';
+    return entAct(async () => { for (const id of ids) { try { await API.post(id); ok++; } catch(ex) { bad = cleanError(ex); } $('#status').textContent = 'رُحّل ' + ok + ' من ' + ids.length; } $('#status').textContent = ''; toast(bad ? 'رُحّل ' + ok + '، وتعذّر الباقي: ' + bad : 'رُحّلت ' + ok + ' قيداً'); }); }
+  if (ds.eopen && !e.target.closest('button,form')) { const id = Number(ds.eopen); E.open.has(id) ? E.open.delete(id) : E.open.add(id); return render(); }
+});
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#entryForm')) { readForm(); formTotals(); } });
+document.addEventListener('change', e => { if (e.target.id === 'eFrom' || e.target.id === 'eTo') { E.from = $('#eFrom').value; E.to = $('#eTo').value; entAct(async () => {}); } });
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'rejForm') { e.preventDefault(); const note = new FormData(e.target).get('note') || ''; if (!note.trim()) return toast('اكتب سبب الرفض'); const id = E.rej; E.rej = null; return entAct(() => API.reject(id, note.trim()), 'رُفض القيد'); }
+  if (e.target.id !== 'entryForm') return; e.preventDefault(); readForm();
+  const f = E.form, err = $('#entryErr'), post = !!(e.submitter && e.submitter.dataset.post), lines = [];
+  const say = m => { err.textContent = m; err.hidden = false; };
+  for (const l of f.lines) { if (!String(l.acc || '').trim() && !num(l.debit) && !num(l.credit)) continue;
+    const code = String(l.acc || '').trim().split(' ')[0], a = S.acc.find(x => x.code === code && x.postable && x.active) || S.acc.find(x => accText(x) === String(l.acc).trim());
+    if (!a) return say('حساب غير معروف: ' + (l.acc || 'سطر بلا حساب'));
+    if (!!num(l.debit) === !!num(l.credit)) return say('كل سطر إما مدين أو دائن: ' + accText(a));
+    lines.push({account_id: a.id, debit: num(l.debit), credit: num(l.credit), memo: l.memo || ''}); }
+  if (lines.length < 2) return say('القيد يحتاج سطرين على الأقل');
+  if (!f.day) return say('اختر التاريخ');
+  const d = lines.reduce((s, l) => s + l.debit, 0), c = lines.reduce((s, l) => s + l.credit, 0);
+  if (post && Math.abs(d - c) > 0.0005) return say('القيد غير متوازن، لا يُرحَّل. احفظه كمسودة أو صحّحه.');
+  entAct(async () => { const r = await API.saveEntry({id: f.id || '', day: f.day, memo: f.memo, lines}); if (post) await API.post(r.id); E.form = null; if (!post) E.tab = 'draft'; }, post ? 'حُفظ القيد ورُحّل' : 'حُفظ القيد كمسودة');
+});
+
+// ================================================================ the last five things used, along the top
+const RSV = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const RIC = {tree: RSV('<rect x="7" y="2.500" width="6" height="4"/><rect x="2" y="13.500" width="5" height="4"/><rect x="13" y="13.500" width="5" height="4"/><path d="M10 6.500v3.500M4.500 13.500V10h11v3.500"/>'),
+  entries: RSV('<path d="M5 2.500h10v15l-2.500-1.500L10 17.500 7.500 16 5 17.500z"/><path d="M8 7h4M8 10h4"/>'),
+  log: RSV('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/>'),
+  users: RSV('<circle cx="10" cy="7" r="3"/><path d="M4 17c.6-3 3-4.500 6-4.500s5.400 1.500 6 4.500"/>'),
+  acc: RSV('<path d="M4 3h12v14H4z"/><path d="M10 3v14M4 7h12"/>'),
+  newEntry: RSV('<path d="M4 3h12v14H4z"/><path d="M10 7v6M7 10h6"/>')};
+const VIEWN = {entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
+function recent(k, t, ic){ const r = store.get('ac_recent', []).filter(x => x.k !== k); r.unshift({k, t, ic}); store.set('ac_recent', r.slice(0, 5)); }
+function recentHtml(){ const r = store.get('ac_recent', []); return r.length ? `<div class="recent" aria-label="آخر ما استُعمل">${r.map(x => `<button type="button" class="rc" data-rc="${esc(x.k)}" title="${esc(x.t)}">${RIC[x.ic] || ''}<span>${esc(x.t)}</span></button>`).join('')}</div>` : ''; }
+let lastView = null;
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-rc]'); if (!t) return; const [kind, id] = t.dataset.rc.split(':');
+  if (kind === 'view') { location.hash = id; return; }
+  if (kind === 'acc') { const a = S.byId.get(Number(id)); if (!a) return toast('الحساب غير موجود'); S.sel = a.id; S.draft = null; let x = a; while (x && x.parent_id) { S.open.add(x.parent_id); x = S.byId.get(x.parent_id); } if (current() === 'tree') render(); else location.hash = 'tree'; return; }
+  if (kind === 'act' && id === 'newEntry') { E.form = {id: '', day: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), memo: '', lines: [{}, {}]}; if (current() === 'entries') { render(); formTotals(); } else location.hash = 'entries'; }
+});
+
+const current = () => { const x = location.hash.slice(1); return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
 function render(){
   if (typeof TOKEN !== 'undefined' && !TOKEN) return;   // signed out on the website: the login form stays
   document.querySelectorAll('#tabs a').forEach(x => x.getAttribute('href') === '#' + current() ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
-  $('#main').innerHTML = current() === 'log' ? viewLog() : current() === 'users' ? viewUsers() : viewTree();
+  if (lastView !== current()) { lastView = current(); recent('view:' + lastView, VIEWN[lastView], lastView); }
+  $('#main').innerHTML = recentHtml() + (current() === 'log' ? viewLog() : current() === 'entries' ? viewEntries() : current() === 'users' ? viewUsers() : viewTree());
 }
 function fail(ex){ $('#main').innerHTML = `<div class="panel" style="border-color:#b4372f"><p>${esc(connectionMessage(ex))}</p><div class="controls"><button class="btn sec" type="button" data-act="retry">أعد المحاولة</button></div></div>`; }
 async function loadTree(){ const r = await API.tree(S.to); index(r.accounts); }
 async function loadLog(more){ const before = more && S.log.length ? S.log[S.log.length - 1].id : null; const r = await API.log(S.logFor, before); S.log = more ? S.log.concat(r || []) : (r || []); }
-async function load(){ try { $('#status').textContent = 'جارٍ التحميل…'; await loadTree(); if (current() === 'log') await loadLog(); if (current() === 'users') await loadUsers(); $('#status').textContent = ''; render(); } catch(ex) { $('#status').textContent = ''; if (ex && ex.ended) return; fail(ex); } }
+async function load(){ try { $('#status').textContent = 'جارٍ التحميل…'; await loadTree(); if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'users') await loadUsers(); $('#status').textContent = ''; render(); } catch(ex) { $('#status').textContent = ''; if (ex && ex.ended) return; fail(ex); } }
 
 document.addEventListener('click', async e => {
   const t = e.target.closest && e.target.closest('[data-tog],[data-hz],[data-act],[data-acc],[data-user],[data-dev]'); if (!t || !t.closest('#main')) return;
@@ -360,7 +484,7 @@ document.addEventListener('click', async e => {
   if (ds.act === 'accLog') { S.logFor = S.sel; location.hash = 'log'; return; }
   if (ds.act === 'logAll') { S.logFor = null; try { await loadLog(); } catch(ex) { return toast(cleanError(ex)); } return render(); }
   if (ds.act === 'logReload' || ds.act === 'logMore') { try { await loadLog(ds.act === 'logMore'); } catch(ex) { return toast(cleanError(ex)); } return render(); }
-  if (ds.acc) { S.sel = Number(ds.acc); S.draft = null; $('#tree').innerHTML = treeHtml(); return $('#card').innerHTML = cardHtml(); }
+  if (ds.acc) { S.sel = Number(ds.acc); S.draft = null; const a = S.byId.get(S.sel); if (a) recent('acc:' + a.id, a.code + ' ' + a.name, 'acc'); $('#tree').innerHTML = treeHtml(); $('#card').innerHTML = cardHtml(); const rb = document.querySelector('.recent'); if (rb) rb.outerHTML = recentHtml(); return; }
 });
 document.addEventListener('input', e => { if (e.target.id === 'treeQ') { S.q = e.target.value; $('#tree').innerHTML = treeHtml(); } });
 document.addEventListener('change', async e => {
@@ -387,7 +511,7 @@ document.addEventListener('submit', async e => {
     toast('حُفظ الحساب'); render();
   } catch(ex) { err.textContent = cleanError(ex); err.hidden = false; btn.disabled = false; btn.textContent = 'حفظ'; }
 });
-addEventListener('hashchange', async () => { try { if (current() === 'log') await loadLog(); if (current() === 'users') await loadUsers(); } catch(ex) { toast(cleanError(ex)); } render(); });
+addEventListener('hashchange', async () => { try { if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'tree' && S.stale) { S.stale = false; await loadTree(); } if (current() === 'users') await loadUsers(); } catch(ex) { toast(cleanError(ex)); } render(); });
 document.body.classList.add('px'); $('#brandLogo').src = LOGO;
 boot();
 
