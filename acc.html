@@ -172,7 +172,7 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 12</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 14</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -217,6 +217,8 @@ const API = {
   ledger: (a, f, t) => rpc('acw_ledger', {p_token: TOKEN, p_account: Number(a), p_from: f || null, p_to: t || null}),
   trial: (f, t) => rpc('acw_trial', {p_token: TOKEN, p_from: f, p_to: t}),
   items: () => rpc('acw_items', {p_token: TOKEN}),
+  saveSupplier: p => rpc('acw_save_supplier', {p_token: TOKEN, p}),
+  accept: (k, id) => rpc('acw_accept', {p_token: TOKEN, p_kind: k, p_id: id}),
   log: (acc, before) => rpc('acw_audit_list', {p_token: TOKEN, p_limit: 200, p_account: acc || null, p_before: before || null}),
 };
 function showWho(){ $('#who').textContent = ME ? ME.name : ''; $('#logout').hidden = !TOKEN; $('#tabs').hidden = !TOKEN; }
@@ -463,7 +465,7 @@ const RIC = {tree: RSV('<rect x="7" y="2.500" width="6" height="4"/><rect x="2" 
   users: RSV('<circle cx="10" cy="7" r="3"/><path d="M4 17c.6-3 3-4.500 6-4.500s5.400 1.500 6 4.500"/>'),
   acc: RSV('<path d="M4 3h12v14H4z"/><path d="M10 3v14M4 7h12"/>'),
   newEntry: RSV('<path d="M4 3h12v14H4z"/><path d="M10 7v6M7 10h6"/>')};
-const VIEWN = {pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
+const VIEWN = {inbox:'بانتظار القبول', pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', supnew:'إضافة مورد', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
 function recent(k, t, ic){ const r = store.get('ac_recent', []).filter(x => x.k !== k); r.unshift({k, t, ic}); store.set('ac_recent', r.slice(0, 5)); }
 function recentHtml(){ const r = store.get('ac_recent', []); return r.length ? `<div class="recent" aria-label="آخر ما استُعمل">${r.map(x => `<button type="button" class="rc" data-rc="${esc(x.k)}" title="${esc(x.t)}">${RIC[x.ic] || ''}<span>${esc(x.t)}</span></button>`).join('')}</div>` : ''; }
 let lastView = null;
@@ -582,24 +584,55 @@ X.views.itree = () => {
 };
 X.views.suppliers = () => {
   if (!F.items) return '<div class="panel empty">…</div>';
-  const s = F.items.suppliers;
-  return `<div class="panel"><div class="sec-head"><div><h2>الموردون</h2></div></div>
-    ${s.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الشركة</th><th>الدفع</th><th>الحساب</th></tr></thead><tbody>${s.map(x => `<tr ${x.account ? `data-led="${esc(x.account)}" style="cursor:pointer${x.active ? '' : ';opacity:.5'}"` : ''}><td>${esc(x.name)}</td><td>${x.pay === 'cash' ? 'نقدي' : 'ذمم'}</td><td dir="ltr">${esc(x.account || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا شركات بعد. تُضاف من لوحة نقطة البيع.</div>'}</div>`;
+  const s = F.items.suppliers, u = F.sup;
+  return `<div class="panel"><div class="sec-head"><div><h2>الموردون</h2></div><span class="controls"><button class="btn" type="button" data-sup="new">إضافة مورد</button></span></div>
+    ${u ? `<form id="supForm" novalidate style="margin-bottom:14px"><div class="card-grid"><div class="field wide"><label for="su_name">اسم الشركة</label><input id="su_name" name="name" value="${esc(u.name || '')}" autocomplete="off"></div>
+      <div class="field"><label for="su_pay">الدفع</label><select id="su_pay" name="pay"><option value="credit" ${u.pay !== 'cash' ? 'selected' : ''}>ذمم</option><option value="cash" ${u.pay === 'cash' ? 'selected' : ''}>نقدي</option></select></div>
+      ${u.id ? `<label class="toggle"><input type="checkbox" name="active" ${u.active === false ? '' : 'checked'}> فعّالة</label>` : ''}</div><div class="err" id="supErr" hidden></div>
+      <div class="controls" style="margin-top:12px"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-sup="cancel">إلغاء</button></div></form>` : ''}
+    ${s.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الشركة</th><th>الدفع</th><th>الحساب</th><th></th></tr></thead><tbody>${s.map(x => `<tr${x.active ? '' : ' style="opacity:.5"'}><td>${esc(x.name)}</td><td>${x.pay === 'cash' ? 'نقدي' : 'ذمم'}</td><td dir="ltr">${esc(x.account || '')}</td><td class="acts">${x.account ? `<button class="btn sec" type="button" data-led="${esc(x.account)}">كشف الحساب</button>` : ''}<button class="btn sec" type="button" data-sup="${x.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا شركات بعد.</div>'}</div>`;
 };
+X.views.supnew = () => { if (!F.sup) F.sup = {pay: 'credit', active: true}; return X.views.suppliers(); };
+X.loads.supnew = X.loads.suppliers;
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-sup]'); if (!t || !['suppliers', 'supnew'].includes(current())) return; const v = t.dataset.sup;
+  F.sup = v === 'cancel' ? null : v === 'new' ? {pay: 'credit', active: true} : {...F.items.suppliers.find(x => String(x.id) === v)};
+  if (v === 'cancel' && current() === 'supnew') { location.hash = 'suppliers'; return; } render(); const i = $('#su_name'); if (i) i.focus(); });
+document.addEventListener('submit', async e => { if (e.target.id !== 'supForm') return; e.preventDefault(); const fd = new FormData(e.target), er = $('#supErr');
+  const p = {id: F.sup.id || '', name: (fd.get('name') || '').trim(), pay: fd.get('pay'), active: F.sup.id ? fd.get('active') === 'on' : true};
+  if (!p.name) { er.textContent = 'اكتب اسم الشركة.'; er.hidden = false; return; }
+  try { F.items = await API.saveSupplier(p); F.sup = null; S.stale = true; toast('حُفظت الشركة'); if (current() === 'supnew') location.hash = 'suppliers'; else render(); } catch(ex) { er.textContent = cleanError(ex); er.hidden = false; } });
 document.addEventListener('change', e => { const t = e.target;
   if (t.id === 'pFrom' || t.id === 'pTo') { F[t.id === 'pFrom' ? 'from' : 'to'] = t.value; if (F.from && F.to && F.from <= F.to) xReload(); return; }
   if (t.id === 'bAt' && t.value) { F.at = t.value; xReload(); } });
 document.addEventListener('input', e => { if (e.target.id === 'iQ') { F.q = e.target.value; const p = e.target.selectionStart; render(); const i = $('#iQ'); i.focus(); i.setSelectionRange(p, p); } });
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-ig]'); if (!t || !['items', 'itree'].includes(current())) return; F.g = Number(t.dataset.ig) || null; if (current() === 'items') render(); else location.hash = 'items'; });
 // a statement line opens its ledger for the statement's own period
-document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-led]'); if (!t) return; if (current() === 'pl') { L.tf = F.from; L.tt = F.to; } else if (current() === 'bs') { L.tf = xToday().slice(0, 4) + '-01-01'; L.tt = F.at; } else if (current() === 'suppliers') { L.tf = xToday().slice(0, 4) + '-01-01'; L.tt = xToday(); } }, true);
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-led]'); if (!t) return; if (current() === 'pl') { L.tf = F.from; L.tt = F.to; } else if (current() === 'bs') { L.tf = xToday().slice(0, 4) + '-01-01'; L.tt = F.at; } else if (['suppliers', 'supnew'].includes(current())) { L.tf = xToday().slice(0, 4) + '-01-01'; L.tt = xToday(); } }, true);
+// ================================================================ what other systems added, waiting to be accepted into the books
+X.loads.inbox = async () => { F.items = await API.items(); };
+X.views.inbox = () => {
+  if (!F.items) return '<div class="panel empty">…</div>';
+  const p = F.items.pending || {products: [], suppliers: [], entries: 0}, when = v => v ? fmtAt(v) : '';
+  const none = !p.products.length && !p.suppliers.length && !num(p.entries);
+  return `<div class="panel"><div class="sec-head"><div><h2>بانتظار القبول</h2></div></div>
+    ${none ? '<div class="empty">لا شيء بانتظار القبول.</div>' : ''}
+    ${num(p.entries) ? `<div class="controls" style="margin-bottom:14px"><b>سندات غير مرحّلة: ${p.entries}</b><a class="btn sec" href="#entries">فتح السندات</a></div>` : ''}
+    ${p.suppliers.length ? `<div class="sec-head"><div><h2>شركات (${p.suppliers.length})</h2></div><span class="controls"><button class="btn sec" type="button" data-acc-all="supplier">قبول الكل</button></span></div>
+      <div style="overflow-x:auto"><table class="logt"><thead><tr><th>الشركة</th><th>الدفع</th><th>أضافها</th><th>مشتريات تنتظر</th><th></th></tr></thead><tbody>${p.suppliers.map(s => `<tr><td>${esc(s.name)}</td><td>${s.pay === 'cash' ? 'نقدي' : 'ذمم'}</td><td>${esc(s.by || '')}</td><td>${num(s.waiting) || ''}</td><td class="acts"><button class="btn" type="button" data-accept="supplier:${s.id}">قبول</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${p.products.length ? `<div class="sec-head" style="margin-top:16px"><div><h2>أصناف (${p.products.length})</h2></div><span class="controls"><button class="btn sec" type="button" data-acc-all="product">قبول الكل</button></span></div>
+      <div style="overflow-x:auto"><table class="logt"><thead><tr><th>الصنف</th><th>المجموعة</th><th>الوحدة</th><th class="n">السعر</th><th>أضافه</th><th></th></tr></thead><tbody>${p.products.map(x => `<tr><td>${esc(x.name)}</td><td class="muted">${esc(gPath(x.group_id))}</td><td>${UNITN[x.unit] || esc(x.unit)}</td><td class="n">${jd(x.price)}</td><td>${esc(x.by || '')}</td><td class="acts"><button class="btn" type="button" data-accept="product:${x.id}">قبول</button></td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+};
+document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-accept],[data-acc-all]'); if (!t || current() !== 'inbox') return;
+  const [kind, id] = t.dataset.accept ? t.dataset.accept.split(':') : [t.dataset.accAll, null]; t.disabled = true;
+  try { F.items = await API.accept(kind, id ? Number(id) : null); S.stale = true; toast(id ? 'قُبل' : 'قُبل الكل'); } catch(ex) { toast(cleanError(ex)); } render(); });
 const current = () => { const x = location.hash.slice(1); if (X.views[x]) return x; return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
 // ================================================================ the menu: headers and what sits under each
 const MENU = [
+  ['الوارد', [['بانتظار القبول', 'inbox']]],
   ['الحسابات', [['شجرة الحسابات', 'tree'], ['مراكز الكلفة'], ['دفتر الأستاذ', 'ledger'], ['ميزان المراجعة', 'trial'], ['الموازنة'], ['الأرباح والخسائر', 'pl'], ['الميزانية', 'bs']]],
   ['فواتير', [['بحث فاتورة'], ['فواتير مشتريات'], ['فواتير مبيعات']]],
   ['العملاء', [['كشف حساب عميل'], ['إضافة عميل']]],
-  ['الموردون', [['كشف حساب مورد', 'suppliers'], ['إضافة مورد']]],
+  ['الموردون', [['كشف حساب مورد', 'suppliers'], ['إضافة مورد', 'supnew']]],
   ['المستودعات', [['الأصناف', 'items'], ['شجرة الأصناف', 'itree'], ['الجرد'], ['التحويلات']]],
   ['سندات', [['سند قيد', 'entries'], ['سند صرف شيك'], ['سند قبض'], ['سند دفع']]],
   ['البنوك', [['الحسابات البنكية'], ['الشيكات'], ['التسوية البنكية']]],
