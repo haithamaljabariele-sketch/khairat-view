@@ -158,13 +158,22 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 .px .rc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .px .rc svg{width:18px;height:18px;flex:none;color:var(--a-wine)}
 .px .rc:hover{border-color:var(--a-wine)}
+.px nav.tabs details{border-top:1px solid rgba(255,255,255,.07)}
+.px nav.tabs summary{cursor:pointer;padding:8px 10px;color:#fff;font-size:13.5px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.px nav.tabs summary::-webkit-details-marker{display:none}
+.px nav.tabs summary::after{content:'+';opacity:.45;font-weight:400}
+.px nav.tabs details[open]>summary::after{content:'−'}
+.px nav.tabs details a,.px nav.tabs .soon{display:block;padding:6px 20px 6px 10px;font-size:13px;font-weight:400;border-radius:4px}
+.px nav.tabs .soon{color:var(--a-rail-ink);opacity:.38;cursor:default}
+.px nav.tabs details[open]{padding-bottom:6px}
+@media (max-width:900px){.px nav.tabs{overflow-x:auto;gap:0;align-items:center}.px nav.tabs details{border:0;flex:none;white-space:nowrap}.px nav.tabs details[open]{background:rgba(255,255,255,.06);border-radius:4px;padding:0}.px nav.tabs summary{display:inline-flex;gap:8px;vertical-align:middle}.px nav.tabs details a,.px nav.tabs .soon{display:inline-block;vertical-align:middle;padding:6px 10px}}
 .logt tr.xtot td{border-top:1px solid currentColor;border-bottom:3px double currentColor}
 .logt .n small{font-size:.72em}
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 9</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
-  <nav class="tabs" id="tabs"><a href="#tree"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="9" y="2.5" width="8" height="5.5" fill="#f2c94c" stroke="#8a6a12"/><rect x="2" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="9.5" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="17" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><path d="M13 8v5M5.5 17.5V13h15v4.500M13 13v4.500" fill="none" stroke="#444"/></svg><span>شجرة الحسابات</span></a><a href="#entries"><span>السندات</span></a><a href="#ledger"><span>دفتر الأستاذ</span></a><a href="#trial"><span>ميزان المراجعة</span></a><a href="#log"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="2.500" width="16" height="21" fill="#fff" stroke="#6b7482"/><path d="M8 7.500h10M8 11h10M8 14.500h10M8 18h6" stroke="#1b2f5e" fill="none"/><circle cx="19" cy="19" r="4.500" fill="#1f8f48" stroke="#17733a"/><path d="M19 16.500V19l1.800 1.200" stroke="#fff" fill="none"/></svg><span>سجل التتبع</span></a></nav>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 10</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
 <div id="modal"></div>
@@ -501,9 +510,39 @@ document.addEventListener('click', e => {
   const a = S.acc.find(x => x.code === t.dataset.led); if (a) { L.from = L.tf; L.to = L.tt; openLedger(a.id); }
 });
 const current = () => { const x = location.hash.slice(1); if (X.views[x]) return x; return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
+// ================================================================ the menu: headers and what sits under each
+const MENU = [
+  ['الحسابات', [['شجرة الحسابات', 'tree'], ['مراكز الكلفة'], ['دفتر الأستاذ', 'ledger'], ['ميزان المراجعة', 'trial'], ['الموازنة'], ['الأرباح والخسائر'], ['الميزانية']]],
+  ['فواتير', [['بحث فاتورة'], ['فواتير مشتريات'], ['فواتير مبيعات']]],
+  ['العملاء', [['كشف حساب عميل'], ['إضافة عميل']]],
+  ['الموردون', [['كشف حساب مورد'], ['إضافة مورد']]],
+  ['المستودعات', [['الأصناف'], ['شجرة الأصناف'], ['الجرد'], ['التحويلات']]],
+  ['سندات', [['سند قيد', 'entries'], ['سند صرف شيك'], ['سند قبض'], ['سند دفع']]],
+  ['البنوك', [['الحسابات البنكية'], ['الشيكات'], ['التسوية البنكية']]],
+  ['الأصول الثابتة', [['سجل الأصول'], ['الاستهلاك الشهري'], ['الإيجارات']]],
+  ['الضريبة', [['ضريبة المبيعات'], ['الفوترة الوطنية']]],
+  ['التقارير', [['التقارير']]],
+  ['الموارد البشرية', [['الموظفون', 'hr', 'emp'], ['الدوام', 'hr', 'att'], ['السلف', 'hr', 'adv'], ['الرواتب', 'hr', 'pay'], ['مواقع الفروع', 'hr', 'sites']]],
+  ['الإدارة', [['سجل التتبع', 'log'], ['المستخدمون والأجهزة', 'users']]],
+];
+const navLive = h => h && (h === 'tree' || h === 'entries' || h === 'log' || !!X.views[h] || (h === 'users' && !!API.users));
+function navBuild(){
+  const open = new Set(store.get('ac_nav', []));
+  $('#tabs').innerHTML = MENU.map(([g, items], i) => `<details data-g="${i}" ${open.has(i) ? 'open' : ''}><summary>${g}</summary>${items.map(([t, h, sub]) => navLive(h) ? `<a href="#${h}" ${sub ? `data-nhtab="${sub}"` : ''}>${t}</a>` : `<span class="soon">${t}</span>`).join('')}</details>`).join('');
+}
+function navMark(){
+  const c = current(), sub = typeof H !== 'undefined' ? H.tab : null;
+  document.querySelectorAll('#tabs a').forEach(x => { const on = x.getAttribute('href') === '#' + c && (!x.dataset.nhtab || x.dataset.nhtab === sub); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); if (on) x.parentElement.open = true; });
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('#tabs a[data-nhtab]'); if (!a || typeof H === 'undefined') return;
+  H.tab = a.dataset.nhtab; H.emp = null; H.sure = false; store.set('hr_tab', H.tab); if (current() === 'hr') { e.preventDefault(); render(); }
+});
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('#tabs details')) store.set('ac_nav', [...document.querySelectorAll('#tabs details[open]')].map(d => Number(d.dataset.g))); }, true);
+navBuild();
 function render(){
   if (typeof TOKEN !== 'undefined' && !TOKEN) return;   // signed out on the website: the login form stays
-  document.querySelectorAll('#tabs a').forEach(x => x.getAttribute('href') === '#' + current() ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  navMark();
   if (lastView !== current()) { lastView = current(); recent('view:' + lastView, VIEWN[lastView], lastView); }
   $('#main').innerHTML = recentHtml() + (X.views[current()] ? X.views[current()]() : current() === 'log' ? viewLog() : current() === 'entries' ? viewEntries() : current() === 'users' ? viewUsers() : viewTree());
 }
