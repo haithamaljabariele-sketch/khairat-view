@@ -172,7 +172,7 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 11</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 12</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -210,6 +210,10 @@ const API = {
   post: id => rpc('acw_post', {p_token: TOKEN, p_id: Number(id)}),
   reject: (id, note) => rpc('acw_reject', {p_token: TOKEN, p_id: Number(id), p_note: note}),
   reverse: id => rpc('acw_reverse', {p_token: TOKEN, p_id: Number(id)}),
+  setup: () => rpc('acw_setup', {p_token: TOKEN}),
+  unpost: id => rpc('acw_unpost', {p_token: TOKEN, p_id: Number(id)}),
+  delEntry: id => rpc('acw_delete_entry', {p_token: TOKEN, p_id: Number(id)}),
+  delAccount: id => rpc('acw_delete_account', {p_token: TOKEN, p_id: Number(id)}),
   ledger: (a, f, t) => rpc('acw_ledger', {p_token: TOKEN, p_account: Number(a), p_from: f || null, p_to: t || null}),
   trial: (f, t) => rpc('acw_trial', {p_token: TOKEN, p_from: f, p_to: t}),
   items: () => rpc('acw_items', {p_token: TOKEN}),
@@ -310,7 +314,7 @@ function cardHtml(){
     ${a.isNew ? '' : `<div class="tot"><div><small>مدين</small><b>${jd(a.td)}</b></div><div><small>دائن</small><b>${jd(a.tc)}</b></div><div><small>الرصيد</small><b>${balText(a) || '0.000'}</b></div></div>`}
     <div class="err" id="accErr" hidden></div>
     <div class="controls" style="margin-top:14px"><button class="btn" type="submit" id="accSave">حفظ</button>
-      ${a.isNew ? '<button class="btn sec" type="button" data-act="cancelNew">إلغاء</button>' : `<button class="btn sec" type="button" data-act="newChild">حساب فرعي تحته</button><button class="btn sec" type="button" data-act="newSibling">حساب بجانبه</button><button class="btn sec" type="button" data-act="accLedger">دفتر الأستاذ</button><button class="btn sec" type="button" data-act="accLog">سجل هذا الحساب</button>`}</div>
+      ${a.isNew ? '<button class="btn sec" type="button" data-act="cancelNew">إلغاء</button>' : `<button class="btn sec" type="button" data-act="newChild">حساب فرعي تحته</button><button class="btn sec" type="button" data-act="newSibling">حساب بجانبه</button><button class="btn sec" type="button" data-act="accLedger">دفتر الأستاذ</button><button class="btn sec" type="button" data-act="accLog">سجل هذا الحساب</button>${S.setup ? `<button class="btn sec" type="button" data-act="accDel">${S.delAcc === a.id ? 'تأكيد الحذف' : 'حذف'}</button>` : ''}`}</div>
   </form>`;
 }
 function viewTree(){
@@ -396,8 +400,9 @@ function formTotals(){
   $('#e_td').textContent = jd(d); $('#e_tc').textContent = jd(c); $('#e_diff').textContent = x === 0 ? (d ? 'القيد متوازن' : '') : 'الفرق ' + jd(Math.abs(x)) + (x > 0 ? ' ناقص في الدائن' : ' ناقص في المدين');
 }
 function entryRows(e){
-  const act = e.status === 'draft' ? `<button class="btn" type="button" data-epost="${e.id}">ترحيل</button><button class="btn sec" type="button" data-eedit="${e.id}">تعديل</button><button class="btn sec" type="button" data-erej="${e.id}">رفض</button>` : (e.status === 'posted' && e.source !== 'reversal' ? `<button class="btn sec" type="button" data-erev="${e.id}">عكس</button>` : '');
-  return `<tr class="erow" data-eopen="${e.id}"><td style="white-space:nowrap">${esc(e.number)}</td><td>${dmy(e.day)}</td><td>${SRC[e.source] || ''}</td><td>${esc(e.memo)}</td><td class="n">${jd(e.debit)}</td><td class="acts">${act}</td></tr>`
+  const act = e.status === 'draft' ? `<button class="btn" type="button" data-epost="${e.id}">ترحيل</button><button class="btn sec" type="button" data-eedit="${e.id}">تعديل</button><button class="btn sec" type="button" data-erej="${e.id}">رفض</button>` : (e.status === 'posted' && e.source !== 'reversal' ? `<button class="btn sec" type="button" data-erev="${e.id}">عكس</button>` : '')
+  const fix = S.setup ? `${e.status !== 'draft' ? `<button class="btn sec" type="button" data-eun="${e.id}">إرجاع لمسودة</button>` : ''}<button class="btn sec" type="button" data-edel="${e.id}">${E.del === e.id ? 'تأكيد الحذف' : 'حذف'}</button>` : '';
+  return `<tr class="erow" data-eopen="${e.id}"><td style="white-space:nowrap">${esc(e.number)}</td><td>${dmy(e.day)}</td><td>${SRC[e.source] || ''}</td><td>${esc(e.memo)}</td><td class="n">${jd(e.debit)}</td><td class="acts">${act}${fix}</td></tr>`
     + (E.rej === e.id ? `<tr><td colspan="6"><form id="rejForm" class="controls"><input name="note" placeholder="سبب الرفض" style="flex:1" autocomplete="off"><button class="btn" type="submit">تأكيد الرفض</button><button type="button" class="btn sec" data-act="rejCancel">إلغاء</button></form></td></tr>` : '')
     + (E.open.has(e.id) ? `<tr class="elines"><td colspan="6"><table class="logt"><tbody>${e.lines.map(l => `<tr><td>${esc(l.code)} ${esc(l.account)}</td><td>${esc(l.memo || '')}</td><td class="n">${num(l.debit) ? jd(l.debit) + ' مدين' : ''}</td><td class="n">${num(l.credit) ? jd(l.credit) + ' دائن' : ''}</td></tr>`).join('')}</tbody></table>${e.reject_note ? `<div class="statusline">سبب الرفض: ${esc(e.reject_note)}</div>` : ''}${e.accountant_by ? `<div class="statusline">رحّله ${esc(e.accountant_by)}</div>` : ''}</td></tr>` : '');
 }
@@ -412,11 +417,13 @@ function viewEntries(){
 }
 async function entAct(fn, okMsg){ try { await fn(); if (okMsg) toast(okMsg); await loadEntries(); S.stale = true; } catch(ex) { toast(cleanError(ex)); } render(); formTotals(); }
 document.addEventListener('click', async e => {
-  const t = e.target.closest && e.target.closest('[data-etab],[data-epost],[data-eedit],[data-erej],[data-erev],[data-ldel],[data-act],[data-eopen]'); if (!t || !t.closest('#main')) return;
+  const t = e.target.closest && e.target.closest('[data-etab],[data-epost],[data-eedit],[data-erej],[data-erev],[data-eun],[data-edel],[data-ldel],[data-act],[data-eopen]'); if (!t || !t.closest('#main')) return;
   const ds = t.dataset;
   if (ds.etab) { E.tab = ds.etab; E.sure = false; E.rej = null; return entAct(async () => {}); }
   if (ds.epost) return entAct(() => API.post(ds.epost), 'رُحّل القيد');
   if (ds.erev) return entAct(() => API.reverse(ds.erev), 'أُنشئ قيد عكسي في صندوق الوارد');
+  if (ds.eun) return entAct(() => API.unpost(ds.eun), 'أُرجع القيد مسودة');
+  if (ds.edel) { if (E.del !== Number(ds.edel)) { E.del = Number(ds.edel); return render(); } E.del = null; S.stale = true; return entAct(() => API.delEntry(ds.edel), 'حُذف القيد'); }
   if (ds.erej) { E.rej = Number(ds.erej); render(); const i = document.querySelector('#rejForm input'); if (i) i.focus(); return; }
   if (ds.eedit) { const x = E.list.find(v => String(v.id) === ds.eedit); E.form = {id: x.id, day: x.day, memo: x.memo, lines: x.lines.map(l => ({acc: l.code + ' ' + l.account, memo: l.memo || '', debit: num(l.debit) || '', credit: num(l.credit) || ''}))}; render(); return formTotals(); }
   if (ds.ldel) { readForm(); E.form.lines.splice(Number(ds.ldel), 1); if (E.form.lines.length < 2) E.form.lines.push({}); render(); return formTotals(); }
@@ -624,7 +631,7 @@ function render(){
   $('#main').innerHTML = recentHtml() + (X.views[current()] ? X.views[current()]() : current() === 'log' ? viewLog() : current() === 'entries' ? viewEntries() : current() === 'users' ? viewUsers() : viewTree());
 }
 function fail(ex){ $('#main').innerHTML = `<div class="panel" style="border-color:#b4372f"><p>${esc(connectionMessage(ex))}</p><div class="controls"><button class="btn sec" type="button" data-act="retry">أعد المحاولة</button></div></div>`; }
-async function loadTree(){ const r = await API.tree(S.to); index(r.accounts); }
+async function loadTree(){ const r = await API.tree(S.to); index(r.accounts); if (S.setup === undefined) { try { S.setup = !!(await API.setup()).open; } catch(e) { S.setup = false; } } }
 async function loadLog(more){ const before = more && S.log.length ? S.log[S.log.length - 1].id : null; const r = await API.log(S.logFor, before); S.log = more ? S.log.concat(r || []) : (r || []); }
 async function load(){ try { $('#status').textContent = 'جارٍ التحميل…'; await loadTree(); if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'users') await loadUsers(); if (X.loads[current()]) await X.loads[current()](); $('#status').textContent = ''; render(); } catch(ex) { $('#status').textContent = ''; if (ex && ex.ended) return; fail(ex); } }
 
@@ -645,6 +652,7 @@ document.addEventListener('click', async e => {
   if (ds.act === 'newChild' || ds.act === 'newSibling') { const a = S.byId.get(S.sel); const p = ds.act === 'newChild' ? a : S.byId.get(a.parent_id); S.draft = blank(p || null); if (p) S.draft.code = nextCode(p); $('#card').innerHTML = cardHtml(); return $('#a_name').focus(); }
   if (ds.act === 'cancelNew') { S.draft = null; return $('#card').innerHTML = cardHtml(); }
   if (ds.act === 'accLog') { S.logFor = S.sel; location.hash = 'log'; return; }
+  if (ds.act === 'accDel') { if (S.delAcc !== S.sel) { S.delAcc = S.sel; return $('#card').innerHTML = cardHtml(); } S.delAcc = null; try { const r = await API.delAccount(S.sel); index(r.accounts); S.sel = null; toast('حُذف الحساب'); render(); } catch(ex) { toast(cleanError(ex)); $('#card').innerHTML = cardHtml(); } return; }
   if (ds.act === 'logAll') { S.logFor = null; try { await loadLog(); } catch(ex) { return toast(cleanError(ex)); } return render(); }
   if (ds.act === 'logReload' || ds.act === 'logMore') { try { await loadLog(ds.act === 'logMore'); } catch(ex) { return toast(cleanError(ex)); } return render(); }
   if (ds.acc) { S.sel = Number(ds.acc); S.draft = null; const a = S.byId.get(S.sel); if (a) recent('acc:' + a.id, a.code + ' ' + a.name, 'acc'); $('#tree').innerHTML = treeHtml(); $('#card').innerHTML = cardHtml(); const rb = document.querySelector('.recent'); if (rb) rb.outerHTML = recentHtml(); return; }
