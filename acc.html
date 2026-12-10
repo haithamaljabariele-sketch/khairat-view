@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>محاسبة خيرات العز</title>
+<link rel="icon" href="../khairat-pos/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f5f6f7;--surface:#fff;--sunk:#f5f6f7;--line:#dfe2e6;--ink:#1c1f24;--muted:#5d6570}
+*{box-sizing:border-box}body{margin:0}h1,h2,h3{margin:0}
+input,select,button,textarea{font:inherit;color:inherit}
+input,select,textarea{border:1px solid var(--line);padding:6px 8px;background:#fff;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}.field input,.field select{width:100%}
+.toggle{display:inline-flex;align-items:center;gap:6px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{cursor:pointer}.btn:disabled{opacity:.6;cursor:default}
+.empty{padding:22px;color:var(--muted);text-align:center}
+.err{margin-top:10px;padding:8px 10px;background:#fbe7e5;color:#8f231c;border-radius:4px;font-size:13px}
+.muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse}th,td{text-align:start}
+.toast{position:fixed;bottom:18px;inset-inline-start:18px;padding:9px 14px;z-index:99}
+/* ---- date control: replaces the browser's date box on every date field */
+input[type=date][data-dp]{display:none!important}
+.dp{display:inline-flex;align-items:stretch;direction:rtl;vertical-align:middle;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden;max-width:100%}
+.field .dp,td .dp{display:flex;width:100%;background:var(--bg);border-radius:7px}
+.dp:focus-within{border-color:#f7d417;box-shadow:0 0 0 2px #f7d417}
+.dp.dp-bad{border-color:#b4372f;box-shadow:0 0 0 2px #b4372f}
+.dp .dp-t{flex:1 1 auto;width:10.5ch!important;min-width:9ch!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;text-align:center;padding:6px 2px!important;margin:0!important;outline:0!important;box-shadow:none!important}
+.dp .dp-b{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.62rem;line-height:1;padding:0 7px;margin:0;cursor:pointer;display:inline-flex;align-items:center}
+.dp .dp-b:hover:not(:disabled){background:rgba(53,101,192,.14);color:var(--ink)}
+.dp .dp-b:disabled{opacity:.35;cursor:default}
+.dp .dp-c{border-inline-start:1px solid var(--line)}
+.dp .dp-c svg{width:15px;height:15px;display:block}
+#dayInput + .dp [data-dps="-1"],#dayInput + .dp [data-dps="1"]{display:none}
+.dp-pop{position:fixed;z-index:2147483000;width:256px;direction:rtl;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(10,20,45,.28);padding:10px;font-size:.86rem}
+.dp-pop button{font:inherit;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:6px;margin:0}
+.dp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dp-h b{font-weight:600}
+.dp-h button{padding:6px 10px;font-size:.7rem;color:var(--muted)}
+.dp-h button:hover,.dp-g button:hover:not(:disabled),.dp-f button:hover{background:rgba(53,101,192,.16)}
+.dp-w,.dp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp-w i{font-style:normal;font-size:.72rem;color:var(--muted);padding:2px 0}
+.dp-g button{padding:6px 0;font-variant-numeric:tabular-nums}
+.dp-g button.td{box-shadow:inset 0 0 0 2px #f7d417}
+.dp-g button.on{background:#1b2f5e;color:#fff}
+.dp-g button:disabled{opacity:.3;cursor:default}
+.dp-f{display:flex;gap:6px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.dp-f button{flex:1;padding:6px 4px;background:rgba(53,101,192,.1)}
+/* ---- accounting page */
+.acc-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.acc-grid{grid-template-columns:1fr}}
+.tree-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tree-tools input[type=search]{flex:1 1 180px;min-width:0}
+.tree{max-height:calc(100vh - 250px);min-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.trow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid var(--line);cursor:pointer;font-size:.88rem}
+.trow:hover{background:rgba(247,212,23,.16)}
+.trow.sel{background:rgba(53,101,192,.14);box-shadow:inset 3px 0 0 #3565c0}
+.trow.grp .tname{font-weight:600}
+.trow.off .tname,.trow.off .tcode{color:var(--muted);text-decoration:line-through}
+.trow .car{flex:0 0 18px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:.62rem;padding:2px 0}
+.trow .tcode{flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--muted);direction:ltr;font-size:.8rem}
+.trow .tname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .tbal{flex:0 0 auto;font-variant-numeric:tabular-nums;direction:ltr;font-size:.82rem}
+.trow .tz{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;font:inherit;font-size:.7rem;padding:1px 8px;cursor:pointer;white-space:nowrap}
+.trow .tz.on{background:#f7d417;border-color:#f7d417;color:#131a2b}
+.trow .tag{flex:0 0 auto;font-size:.68rem;border-radius:999px;padding:1px 7px;background:rgba(31,143,72,.14);color:#17733a}
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card-grid .wide{grid-column:1/-1}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tot div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--sunk)}
+.tot small{display:block;color:var(--muted);font-size:.72rem}
+.tot b{font-variant-numeric:tabular-nums;direction:ltr;display:block;text-align:start}
+.logt td{vertical-align:top;font-size:.84rem}
+.chg{display:block;line-height:1.7}
+.chg s{color:var(--muted)}
+/* ---- accounting has its own look: graphite side rail, white workspace, burgundy ink for what matters,
+   ledger rules for balances. Plain sans, hairlines, small radius. No explanations. */
+:root{--a-rail:#23272e;--a-rail-ink:#c9ced6;--a-desk:#f5f6f7;--a-paper:#ffffff;--a-line:#dfe2e6;--a-ink:#1c1f24;--a-soft:#5d6570;--a-wine:#7a1f2b;--a-wine-soft:#f7eaec;--a-rule:#e2b9bf}
+body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif}
+.px h1,.px h2,.px h3,.px .btn,.px nav.tabs a{font-family:inherit}
+.px .wrap{max-width:none;margin:0;padding:0;display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;background:linear-gradient(to left,var(--a-rail) 200px,transparent 200px)}
+.px .titlebar{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px 16px 14px;color:#fff}
+.px .titlebar img{background:#fff;border-radius:50%;width:38px;height:38px}
+.px .titlebar b{font-size:15px;font-weight:600;line-height:1.35}
+.px .titlebar .sub{color:var(--a-rail-ink);font-size:12px}
+.px .titlebar .status-bar{color:#f1c7cd;font-size:12px;min-height:1em}
+.px nav.tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:2px;background:none;margin:0;padding:6px 8px;border:0;box-shadow:none;overflow:visible;position:static;align-self:start}
+.px nav.tabs a{display:block;padding:8px 10px;color:var(--a-rail-ink);font-size:13.5px;font-weight:500;border-radius:4px;border:0;background:none;box-shadow:none;text-decoration:none}
+.px nav.tabs a svg{display:none}
+.px nav.tabs a:hover{background:rgba(255,255,255,.08);color:#fff}
+.px nav.tabs a[aria-current="page"]{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset -3px 0 0 #d9707e}
+.px main{grid-column:2;grid-row:1 / span 2;padding:18px 20px 40px;max-width:1500px;min-width:0}
+.px .panel{background:var(--a-paper);border:1px solid var(--a-line);border-radius:4px;box-shadow:none;padding:14px 16px;margin:0}
+.px .sec-head{margin:0 0 10px;padding:0;background:none;border:0}
+.px .sec-head h2{font-size:15px;font-weight:600;margin:0}
+.px .sec-head p{display:none}
+.px .acc-grid{gap:14px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.px .tree-tools{gap:8px;margin:0 0 10px}
+.px input,.px select,.px textarea,.px .dp{border-radius:4px!important;border-color:var(--a-line)!important;background:var(--a-paper)!important;box-shadow:none;font-size:13.5px!important}
+.px input:focus,.px select:focus{outline:2px solid var(--a-wine);outline-offset:-1px}
+.px .dp:focus-within{border-color:var(--a-wine)!important;box-shadow:none;outline:2px solid var(--a-wine);outline-offset:-1px}
+.px .btn{border-radius:4px;border:1px solid var(--a-line);background:var(--a-paper);color:var(--a-ink);box-shadow:none;font-size:13px;font-weight:500;padding:6px 14px;transform:none}
+.px .btn:hover{border-color:var(--a-soft);background:var(--a-desk)}
+.px .btn:active{transform:none;box-shadow:none}
+.px .btn[type=submit]{background:var(--a-wine);border-color:var(--a-wine);color:#fff}
+.px .btn[type=submit]:hover{background:#651823}
+.px .tree{border:1px solid var(--a-line);border-radius:4px;max-height:calc(100vh - 190px);background:var(--a-paper)}
+.px .trow{min-height:30px;padding:0 10px;border-bottom:1px solid #f0f1f3;gap:6px;font-size:13.5px}
+.px .trow:hover{background:var(--a-desk)}
+.px .trow.sel{background:var(--a-wine-soft);box-shadow:inset -3px 0 0 var(--a-wine);outline:0}
+.px .trow.grp .tname{font-weight:600}
+.px .trow .tico{display:none}
+.px .trow .car{font-size:10px;color:var(--a-soft)}
+.px .trow .tcode{color:var(--a-soft);font-size:12.5px}
+.px .trow .tfrom{flex:0 0 auto;color:var(--a-soft);font-size:12.5px}
+.px .trow .tz{border:0;background:none;color:var(--a-soft);font-size:12.5px;padding:0 4px;text-decoration:underline;border-radius:0}
+.px .trow .tz.on{color:var(--a-wine);background:none;font-weight:600}
+.px .trow .tbal{min-width:134px;align-self:stretch;display:flex;align-items:center;justify-content:flex-end;border-inline-start:1px solid var(--a-rule);padding-inline-start:10px;font-size:13px}
+.px .statusline{padding:8px 2px 0;font-size:12.5px;color:var(--a-soft)}
+.px .card-grid{gap:10px 14px}
+.px .field label{font-size:12.5px;color:var(--a-soft)}
+.px .toggle{font-size:13px}
+.px .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:16px;border-top:1px solid var(--a-ink)}
+.px .tot div{border:0;border-radius:0;background:none;padding:8px 0 6px;border-bottom:3px double var(--a-ink)}
+.px .tot small{color:var(--a-soft);font-size:12.5px}
+.px .tot b{font-size:15px;font-weight:600}
+.px .tot div:nth-child(3) b{color:var(--a-wine)}
+.px .logt th{background:none!important;color:var(--a-soft)!important;border:0;border-bottom:1px solid var(--a-ink);padding:6px 8px;font-weight:500;font-size:12.5px;position:static}
+.px .logt td{border:0;border-bottom:1px solid var(--a-line);padding:7px 8px;font-size:13px}
+.px .toast{border-radius:4px;background:var(--a-rail);color:#fff;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.px .dp-pop{border-radius:4px;border-color:var(--a-line)}
+.px .dp-g button.on{background:var(--a-wine)} .px .dp-g button.td{box-shadow:inset 0 0 0 2px var(--a-wine)}
+.px .dp .dp-b:hover:not(:disabled),.px .dp-h button:hover,.px .dp-g button:hover:not(:disabled),.px .dp-f button:hover{background:var(--a-wine-soft)}
+.px .dp-f button{background:var(--a-desk)}
+@media (max-width:900px){.px .wrap{display:block;background:var(--a-desk)}.px .titlebar{flex-direction:row;align-items:center;background:var(--a-rail);padding:10px 12px}.px .titlebar img{width:28px;height:28px}.px nav.tabs{flex-direction:row;background:var(--a-rail);padding:0 8px 8px}.px main{padding:12px}.px .acc-grid{grid-template-columns:1fr}.px .trow{flex-wrap:wrap;padding-block:4px}.px .trow .tname{white-space:normal;flex-basis:50%}.px .trow .tbal{border:0;min-width:0;margin-inline-start:auto}}
+.px .titlebar #logout{background:none;border-color:rgba(255,255,255,.35);color:#fff;padding:3px 10px;font-size:12px}
+.px .titlebar #logout:hover{background:rgba(255,255,255,.12)}
+.px [hidden]{display:none!important}
+</style>
+</head><body>
+<div class="wrap" dir="rtl" lang="ar">
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 5</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <nav class="tabs" id="tabs"><a href="#tree"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="9" y="2.5" width="8" height="5.5" fill="#f2c94c" stroke="#8a6a12"/><rect x="2" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="9.5" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><rect x="17" y="17.5" width="7" height="5.5" fill="#cfe0fb" stroke="#1b2f5e"/><path d="M13 8v5M5.5 17.5V13h15v4.500M13 13v4.500" fill="none" stroke="#444"/></svg><span>شجرة الحسابات</span></a><a href="#log"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="2.500" width="16" height="21" fill="#fff" stroke="#6b7482"/><path d="M8 7.500h10M8 11h10M8 14.500h10M8 18h6" stroke="#1b2f5e" fill="none"/><circle cx="19" cy="19" r="4.500" fill="#1f8f48" stroke="#17733a"/><path d="M19 16.500V19l1.800 1.200" stroke="#fff" fill="none"/></svg><span>سجل التتبع</span></a></nav>
+  <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
+</div>
+<div id="modal"></div>
+<div class="toast" id="toast" dir="rtl" hidden></div>
+<script>
+const LOGO = '../khairat-pos/icon-192.png';
+const PROJECT = 'vyrgrxebuugqccqhgcjf';
+const SERVER = 'Supabase';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>el.hidden=true,2600); }
+// ================================================================ connection (website)
+const Config = {URL: 'https://vyrgrxebuugqccqhgcjf.supabase.co', KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc'};
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, set(k, v){ try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e) {} } };
+let TOKEN = ls.get('acw_token'), ME = null; try { ME = JSON.parse(ls.get('acw_me') || 'null'); } catch(e) {}
+function deviceId(){ let d = ls.get('acw_device'); if (!d) { const b = new Uint8Array(24); crypto.getRandomValues(b); d = Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); ls.set('acw_device', d); } return ls.get('acw_device') || ''; }
+function deviceLabel(){ const u = navigator.userAgent; const br = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'متصفح'; const os = /Windows/.test(u) ? 'Windows' : /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : ''; return br + (os ? ' · ' + os : ''); }
+const cleanError = e => String((e && e.message) || e || 'تعذّر التنفيذ').replace(/^SESSION_ENDED:\s*/, '');
+const connectionMessage = cleanError;
+function signOut(silent){ TOKEN = null; ME = null; ls.set('acw_token', null); ls.set('acw_me', null); showLogin(silent ? 'انتهت الجلسة، سجّل الدخول من جديد.' : ''); }
+async function rpc(fn, args){
+  let res;
+  try { res = await fetch(Config.URL + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:Config.KEY, Authorization:'Bearer ' + Config.KEY, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})}); }
+  catch (e) { throw {message: 'لا يوجد اتصال بالإنترنت'}; }
+  const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
+  if (!res.ok) { const msg = String((j && (j.message || j.hint)) || t || res.statusText); if (/SESSION_ENDED/.test(msg)) { signOut(true); throw {message: 'انتهت الجلسة، سجّل الدخول من جديد', ended: true}; } throw {message: msg}; }
+  return j;
+}
+const API = {
+  tree: to => rpc('acw_tree', {p_token: TOKEN, p_to: to || null}),
+  save: p => rpc('acw_save_account', {p_token: TOKEN, p}),
+  log: (acc, before) => rpc('acw_audit_list', {p_token: TOKEN, p_limit: 200, p_account: acc || null, p_before: before || null}),
+};
+function showWho(){ $('#who').textContent = ME ? ME.name : ''; $('#logout').hidden = !TOKEN; $('#tabs').hidden = !TOKEN; }
+function showLogin(msg){
+  showWho();
+  $('#main').innerHTML = `<form class="panel" id="loginForm" novalidate style="max-width:380px;margin:8vh auto 0"><div class="sec-head"><div><h2>تسجيل الدخول</h2></div></div>
+    <div class="card-grid"><div class="field wide"><label for="l_user">اسم الدخول</label><input id="l_user" name="username" dir="ltr" autocomplete="username" autocapitalize="none"></div>
+    <div class="field wide"><label for="l_pass">كلمة المرور</label><input id="l_pass" name="password" type="password" dir="ltr" autocomplete="current-password"></div></div>
+    <div class="err" id="loginErr" ${msg ? '' : 'hidden'}>${esc(msg || '')}</div>
+    <div class="controls" style="margin-top:14px"><button class="btn" type="submit" id="loginBtn">دخول</button></div></form>`;
+  const u = $('#l_user'); if (u) u.focus();
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'loginForm') return; e.preventDefault();
+  const fd = new FormData(e.target), err = $('#loginErr'), btn = $('#loginBtn'); btn.disabled = true; err.hidden = true;
+  try {
+    const r = await rpc('acw_login', {p_username: fd.get('username') || '', p_password: fd.get('password') || '', p_device: deviceId(), p_label: deviceLabel()});
+    if (r && r.error) { err.textContent = r.error; err.hidden = false; btn.disabled = false; return; }
+    TOKEN = r.token; ME = r.user; ls.set('acw_token', TOKEN); ls.set('acw_me', JSON.stringify(ME)); showWho(); load();
+  } catch(ex) { err.textContent = cleanError(ex); err.hidden = false; btn.disabled = false; }
+});
+document.addEventListener('click', async e => { if (e.target.id !== 'logout') return; const t = TOKEN; signOut(false); try { await rpc('acw_logout', {p_token: t}); } catch(ex) {} });
+function boot(){ showWho(); if (TOKEN) load(); else showLogin(''); }
+
+// ================================================================ accounting: tree, account card, tracking log
+const ICO = {folder:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.2c0-.6.4-1 1-1h3.3l1.4 1.5h6.3c.6 0 1 .4 1 1v6.9c0 .6-.4 1-1 1h-11c-.6 0-1-.4-1-1z" fill="#f2c94c" stroke="#b8891a" stroke-width=".8"/></svg>', doc:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="#fff" stroke="#6b7482" stroke-width=".8"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" fill="none" stroke="#6b7482" stroke-width=".8"/></svg>'};
+const KIND = {asset:'أصول', liability:'مطلوبات', equity:'حقوق الملكية', revenue:'إيرادات', cogs:'كلفة المبيعات', expense:'مصاريف'};
+const CLOSING = {balance:'الميزانية', pl:'الأرباح والخسائر'};
+const PARTY = {'':'بدون', customer:'العملاء', supplier:'الموردون', employee:'الموظفون'};
+const ROLE = {owner:'المالك', manager:'مدير مالي', accountant:'محاسب'};
+const fmtAt = v => new Date(v).toLocaleString('en-GB', {timeZone:'Asia/Amman', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+const FIELD = {username:'اسم الدخول', role:'الدور', approved:'موافق عليه', label:'الجهاز', ip:'العنوان', password:'كلمة المرور', code:'الرمز', name:'الاسم', parent_id:'الحساب الأب', kind:'النوع', active:'فعّال', closing:'الختامي', note:'ملاحظة', party_kind:'التفصيل من قائمة', postable:'يقبل القيود', account_id:'الحساب', debit:'مدين', credit:'دائن', memo:'البيان', day:'التاريخ', status:'الحالة', number:'الرقم'};
+const num = v => Number(v) || 0;
+const jd = v => (Math.round(num(v) * 1000) / 1000).toLocaleString('en-US', {minimumFractionDigits:3, maximumFractionDigits:3});
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e) { return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} } };
+const S = { acc: [], byId: new Map(), kids: new Map(), sel: null, q: '', to: '', open: new Set(store.get('ac_open', [])), hz: new Set(store.get('ac_hidezero', [])), hzAll: store.get('ac_hidezero_all', false), draft: null, log: [], logFor: null, opened: store.get('ac_open', null) !== null };
+
+function index(list){
+  S.acc = list || []; S.byId = new Map(S.acc.map(a => [a.id, a])); S.kids = new Map();
+  for (const a of S.acc) { const k = a.parent_id || 0; if (!S.kids.has(k)) S.kids.set(k, []); S.kids.get(k).push(a); }
+  // totals of a heading = its own movement plus everything under it
+  const roll = a => { let d = num(a.debit), c = num(a.credit), m = num(a.moves); for (const k of S.kids.get(a.id) || []) { const r = roll(k); d += r.d; c += r.c; m += r.m; } a.td = d; a.tc = c; a.tm = m; a.zero = Math.abs(d - c) < 0.0005 && m === 0; return {d, c, m}; };
+  (S.kids.get(0) || []).forEach(roll);
+  if (!S.opened) { for (const a of S.acc) if (!a.parent_id || !S.byId.get(a.parent_id).parent_id) S.open.add(a.id); S.opened = true; }
+}
+const depthOf = a => { let d = 0, x = a; while (x && x.parent_id) { x = S.byId.get(x.parent_id); d++; } return d; };
+const hidesZero = a => { let x = a; while (x && x.parent_id) { x = S.byId.get(x.parent_id); if (x && S.hz.has(x.id)) return true; } return S.hzAll; };
+const balText = a => { const b = a.td - a.tc; return Math.abs(b) < 0.0005 ? '' : jd(Math.abs(b)) + (b > 0 ? ' مدين' : ' دائن'); };
+
+function treeRows(){
+  const q = S.q.trim().toLowerCase(); const out = [];
+  const match = a => !q || a.code.startsWith(q) || a.name.toLowerCase().includes(q);
+  const anyMatch = a => match(a) || (S.kids.get(a.id) || []).some(anyMatch);
+  const walk = (a, depth) => {
+    if (q && !anyMatch(a)) return;
+    const kids = S.kids.get(a.id) || [];
+    const hidden = kids.filter(k => k.zero && (S.hz.has(a.id) || hidesZero(a) ) && !q);
+    out.push({a, depth, kids: kids.length, hidden: hidden.length});
+    if (kids.length && (q || S.open.has(a.id))) for (const k of kids) { if (hidden.includes(k)) continue; walk(k, depth + 1); }
+  };
+  for (const r of S.kids.get(0) || []) { if (S.hzAll && r.zero && !q) continue; walk(r, 0); }
+  return out;
+}
+function treeHtml(){
+  const rows = treeRows();
+  if (!rows.length) return `<div class="empty">${S.q ? 'لا حساب بهذا الاسم أو الرمز.' : 'لا حسابات ظاهرة. أوقف «إخفاء الأرصدة الصفرية» لترى الشجرة كلها.'}</div>`;
+  return rows.map(({a, depth, kids, hidden}) => `<div class="trow${kids ? ' grp' : ''}${a.id === S.sel ? ' sel' : ''}${a.active ? '' : ' off'}" data-acc="${a.id}" style="padding-inline-start:${6 + depth * 16}px">
+    ${kids ? `<button type="button" class="car" data-tog="${a.id}" aria-label="${S.open.has(a.id) ? 'طيّ' : 'فتح'}">${S.open.has(a.id) || S.q ? '▼' : '◀'}</button>` : '<span class="car"></span>'}
+    <span class="tico">${kids ? ICO.folder : ICO.doc}</span><span class="tcode">${esc(a.code)}</span><span class="tname" title="${esc(a.name)}">${esc(a.name)}</span>
+    ${a.party_kind ? `<span class="tfrom">التفصيل من ${PARTY[a.party_kind]}</span>` : ''}
+    ${kids ? `<button type="button" class="tz${S.hz.has(a.id) ? ' on' : ''}" data-hz="${a.id}" title="إخفاء أو إظهار الحسابات التي رصيدها صفر ولا حركة عليها داخل هذا الفرع">${S.hz.has(a.id) ? `الصفرية مخفية${hidden ? ' (' + hidden + ')' : ''}` : 'إخفاء الصفرية'}</button>` : ''}
+    <span class="tbal">${balText(a)}</span></div>`).join('');
+}
+const blank = parent => ({id: '', code: '', name: '', parent_id: parent ? parent.id : '', kind: parent ? parent.kind : 'asset', closing: parent ? parent.closing : 'balance', party_kind: '', note: '', active: true, td: 0, tc: 0, tm: 0, isNew: true});
+function nextCode(parent){
+  const kids = S.kids.get(parent.id) || []; if (!kids.length) return parent.code + '1';
+  const last = kids.map(k => k.code).filter(c => /^\d+$/.test(c)).sort((x, y) => x.length - y.length || (x < y ? -1 : 1)).pop();
+  if (!last) return ''; const n = String(BigInt(last) + 1n); return n.padStart(last.length, '0');
+}
+function cardHtml(){
+  const a = S.draft || S.byId.get(S.sel);
+  if (!a) return '<div class="panel empty">اضغط على حساب في الشجرة لعرض بطاقته وتعديلها.</div>';
+  const groups = S.acc.filter(x => x.id !== a.id);
+  return `<form class="panel" id="accForm" novalidate>
+    <div class="sec-head"><div><h2>${a.isNew ? 'حساب جديد' : 'بطاقة الحساب'}</h2><p>${a.isNew ? 'اكتب الرمز والاسم ثم احفظ.' : 'عدّل ثم اضغط حفظ. كل تعديل يُسجَّل في سجل التتبع.'}</p></div></div>
+    <div class="card-grid">
+      <div class="field"><label for="a_code">رمز الحساب</label><input id="a_code" name="code" value="${esc(a.code)}" dir="ltr" inputmode="numeric" autocomplete="off"></div>
+      <div class="field"><label for="a_kind">نوع الحساب</label><select id="a_kind" name="kind">${Object.entries(KIND).map(([k, t]) => `<option value="${k}" ${a.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="field wide"><label for="a_name">اسم الحساب</label><input id="a_name" name="name" value="${esc(a.name)}" autocomplete="off"></div>
+      <div class="field wide"><label for="a_parent">الحساب الأب</label><select id="a_parent" name="parent_id"><option value="">حساب رئيسي بلا أب</option>${groups.map(g => `<option value="${g.id}" ${String(a.parent_id || '') === String(g.id) ? 'selected' : ''}>${esc(g.code)} · ${esc(g.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="a_closing">الحساب الختامي</label><select id="a_closing" name="closing">${Object.entries(CLOSING).map(([k, t]) => `<option value="${k}" ${a.closing === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="field"><label for="a_party">التفصيل من قائمة</label><select id="a_party" name="party_kind">${Object.entries(PARTY).map(([k, t]) => `<option value="${k}" ${(a.party_kind || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="field wide"><label for="a_note">ملاحظة</label><input id="a_note" name="note" value="${esc(a.note || '')}" autocomplete="off"></div>
+      <label class="toggle wide"><input type="checkbox" name="active" ${a.active ? 'checked' : ''}> حساب فعّال</label>
+    </div>
+    ${a.isNew ? '' : `<div class="tot"><div><small>مدين</small><b>${jd(a.td)}</b></div><div><small>دائن</small><b>${jd(a.tc)}</b></div><div><small>الرصيد</small><b>${balText(a) || '0.000'}</b></div></div>`}
+    <div class="err" id="accErr" hidden></div>
+    <div class="controls" style="margin-top:14px"><button class="btn" type="submit" id="accSave">حفظ</button>
+      ${a.isNew ? '<button class="btn sec" type="button" data-act="cancelNew">إلغاء</button>' : `<button class="btn sec" type="button" data-act="newChild">حساب فرعي تحته</button><button class="btn sec" type="button" data-act="newSibling">حساب بجانبه</button><button class="btn sec" type="button" data-act="accLog">سجل هذا الحساب</button>`}</div>
+  </form>`;
+}
+function viewTree(){
+  const zeros = S.acc.filter(a => a.zero).length;
+  return `<div class="acc-grid"><div class="panel">
+      <div class="sec-head"><div><h2>شجرة الحسابات</h2></div></div>
+      <div class="tree-tools"><input type="search" id="treeQ" placeholder="بحث بالرمز أو الاسم" value="${esc(S.q)}" aria-label="بحث في الشجرة">
+        <label class="toggle"><input type="checkbox" id="hzAll" ${S.hzAll ? 'checked' : ''}> إخفاء كل الأرصدة الصفرية</label>
+        <span style="display:inline-flex;gap:6px;align-items:center"><span class="muted" style="font-size:.8rem">الأرصدة حتى</span><input type="date" id="treeTo" value="${esc(S.to)}" aria-label="الأرصدة حتى تاريخ"></span>
+        <button class="btn sec" type="button" data-act="openAll">فتح الكل</button><button class="btn sec" type="button" data-act="closeAll">طيّ الكل</button><button class="btn sec" type="button" data-act="newRoot">+ حساب رئيسي</button></div>
+      <div class="tree" id="tree">${treeHtml()}</div><div class="statusline">${S.acc.length} حساباً · ${zeros} منها رصيدها صفر ولا حركة عليها${S.to ? ' حتى ' + S.to.split('-').reverse().join('/') : ''}</div></div>
+    <div id="card">${cardHtml()}</div></div>`;
+}
+const ACT = {insert:'إضافة', update:'تعديل', delete:'حذف', import:'استيراد', login:'دخول', device_wait:'جهاز ينتظر الموافقة'};
+const TBL = {ac_accounts:'حساب', ac_entries:'قيد', ac_lines:'سطر قيد', ac_map:'ربط الحركات', ac_users:'مستخدم', ac_devices:'جهاز'};
+function showVal(k, v){
+  if (v === null || v === undefined || v === '') return 'فارغ';
+  if (k === 'parent_id' || k === 'account_id') { const a = S.byId.get(Number(v)); return a ? a.code + ' ' + a.name : String(v); }
+  if (k === 'role') return ROLE[v] || v; if (k === 'kind') return KIND[v] || v; if (k === 'closing') return CLOSING[v] || v; if (k === 'party_kind') return PARTY[v] || v;
+  if (v === true) return 'نعم'; if (v === false) return 'لا'; return String(v);
+}
+function changes(r){
+  const o = r.old_row || {}, n = r.new_row || {};
+  if (r.action === 'import') return esc(n.note || '') + (n.accounts ? ' · ' + n.accounts + ' حساباً' : '');
+  const ins = r.action !== 'update' && r.action !== 'delete';
+  const keys = Object.keys(FIELD).filter(k => r.action === 'update' ? JSON.stringify(o[k]) !== JSON.stringify(n[k]) : ((ins ? n : o)[k] !== undefined && (ins ? n : o)[k] !== null && (ins ? n : o)[k] !== ''));
+  return keys.map(k => r.action === 'update' ? `<span class="chg">${FIELD[k]}: <s>${esc(showVal(k, o[k]))}</s> ← <b>${esc(showVal(k, n[k]))}</b></span>` : `<span class="chg">${FIELD[k]}: ${esc(showVal(k, (ins ? n : o)[k]))}</span>`).join('') || '';
+}
+function viewLog(){
+  const a = S.logFor ? S.byId.get(S.logFor) : null;
+  return `<div class="panel"><div class="sec-head"><div><h2>سجل التتبع${a ? ': ' + esc(a.code + ' ' + a.name) : ''}</h2><p>كل إضافة وتعديل على الحسابات والقيود والربط، باسم من قام بها ووقتها. هذا السجل لا يُعدَّل ولا يُحذف.</p></div>
+      <span class="controls">${a ? '<button class="btn sec" type="button" data-act="logAll">كل الحسابات</button>' : ''}<button class="btn sec" type="button" data-act="logReload">تحديث</button></span></div>
+    ${S.log.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>على</th><th>ما تغيّر</th></tr></thead><tbody>
+      ${S.log.map(r => `<tr><td style="white-space:nowrap;direction:ltr;text-align:start">${esc(new Date(r.at).toLocaleString('en-GB', {timeZone:'Asia/Amman', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}))}</td><td>${esc(r.actor || 'النظام')}</td><td>${ACT[r.action] || esc(r.action)} ${TBL[r.table_name] || ''}</td><td>${r.account_code ? esc(r.account_code + ' ' + r.account_name) : (r.entry_number ? 'قيد ' + esc(r.entry_number) : '')}</td><td>${changes(r)}</td></tr>`).join('')}
+      </tbody></table></div>${S.log.length % 200 === 0 ? '<div class="controls" style="margin-top:10px"><button class="btn sec" type="button" data-act="logMore">أقدم</button></div>' : ''}` : '<div class="empty">لا حركات مسجلة بعد.</div>'}</div>`;
+}
+function userCard(){
+  const u = S.userDraft; if (!u) return '';
+  return `<form class="panel" id="userForm" novalidate><div class="sec-head"><div><h2>${u.id ? 'تعديل مستخدم' : 'مستخدم جديد'}</h2></div></div>
+    <div class="card-grid">
+      <div class="field wide"><label for="u_name">الاسم</label><input id="u_name" name="name" value="${esc(u.name || '')}" autocomplete="off"></div>
+      <div class="field"><label for="u_user">اسم الدخول</label><input id="u_user" name="username" value="${esc(u.username || '')}" dir="ltr" autocomplete="off"></div>
+      <div class="field"><label for="u_role">الدور</label><select id="u_role" name="role">${Object.entries(ROLE).map(([k, t]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="field wide"><label for="u_pass">كلمة المرور</label><input id="u_pass" name="password" type="password" dir="ltr" autocomplete="new-password" placeholder="${u.id ? 'اتركها فارغة لتبقى كما هي' : '8 خانات على الأقل'}"></div>
+      <label class="toggle wide"><input type="checkbox" name="active" ${u.active === false ? '' : 'checked'}> مستخدم فعّال</label>
+    </div><div class="err" id="userErr" hidden></div>
+    <div class="controls" style="margin-top:14px"><button class="btn" type="submit" id="userSave">حفظ</button><button class="btn sec" type="button" data-act="cancelUser">إلغاء</button></div></form>`;
+}
+function viewUsers(){
+  const us = S.users || [];
+  return `<div class="acc-grid"><div class="panel"><div class="sec-head"><div><h2>المستخدمون والأجهزة</h2></div><span class="controls"><button class="btn sec" type="button" data-act="newUser">+ مستخدم</button><button class="btn sec" type="button" data-act="usersReload">تحديث</button></span></div>
+    ${us.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الاسم</th><th>اسم الدخول</th><th>الدور</th><th>آخر دخول</th><th>الأجهزة</th><th></th></tr></thead><tbody>
+      ${us.map(u => `<tr><td>${esc(u.name)}${u.active ? '' : ' (موقوف)'}</td><td dir="ltr" style="text-align:start">${esc(u.username)}</td><td>${ROLE[u.role] || esc(u.role)}</td><td style="white-space:nowrap">${u.last_login ? esc(fmtAt(u.last_login)) : 'لم يدخل بعد'}</td>
+        <td>${(u.devices || []).map(d => `<span class="chg">${esc(d.label || 'جهاز')} · ${d.approved ? 'موافق عليه' : '<b>ينتظر الموافقة</b>'} <button class="btn sec" type="button" data-dev="${d.id}" data-ok="${d.approved ? 0 : 1}">${d.approved ? 'إلغاء الموافقة' : 'موافقة'}</button></span>`).join('') || 'لا أجهزة'}</td>
+        <td><button class="btn sec" type="button" data-user="${u.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا مستخدمين بعد.</div>'}</div>
+    <div id="card">${userCard()}</div></div>`;
+}
+async function loadUsers(){ S.users = await API.users(); }
+const current = () => { const x = location.hash.slice(1); return x === 'log' ? 'log' : (x === 'users' && API.users ? 'users' : 'tree'); };
+function render(){
+  if (typeof TOKEN !== 'undefined' && !TOKEN) return;   // signed out on the website: the login form stays
+  document.querySelectorAll('#tabs a').forEach(x => x.getAttribute('href') === '#' + current() ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  $('#main').innerHTML = current() === 'log' ? viewLog() : current() === 'users' ? viewUsers() : viewTree();
+}
+function fail(ex){ $('#main').innerHTML = `<div class="panel" style="border-color:#b4372f"><p>${esc(connectionMessage(ex))}</p><div class="controls"><button class="btn sec" type="button" data-act="retry">أعد المحاولة</button></div></div>`; }
+async function loadTree(){ const r = await API.tree(S.to); index(r.accounts); }
+async function loadLog(more){ const before = more && S.log.length ? S.log[S.log.length - 1].id : null; const r = await API.log(S.logFor, before); S.log = more ? S.log.concat(r || []) : (r || []); }
+async function load(){ try { $('#status').textContent = 'جارٍ التحميل…'; await loadTree(); if (current() === 'log') await loadLog(); if (current() === 'users') await loadUsers(); $('#status').textContent = ''; render(); } catch(ex) { $('#status').textContent = ''; if (ex && ex.ended) return; fail(ex); } }
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest && e.target.closest('[data-tog],[data-hz],[data-act],[data-acc],[data-user],[data-dev]'); if (!t || !t.closest('#main')) return;
+  const ds = t.dataset;
+  if (ds.act === 'newUser') { S.userDraft = {role: 'accountant', active: true}; return render(); }
+  if (ds.act === 'cancelUser') { S.userDraft = null; return render(); }
+  if (ds.act === 'usersReload') { try { await loadUsers(); } catch(ex) { return toast(cleanError(ex)); } return render(); }
+  if (ds.user) { S.userDraft = {...(S.users || []).find(u => String(u.id) === ds.user)}; return render(); }
+  if (ds.dev) { try { S.users = await API.setDevice(Number(ds.dev), ds.ok === '1'); toast(ds.ok === '1' ? 'تمت الموافقة على الجهاز' : 'أُلغيت الموافقة وأُنهيت جلساته'); } catch(ex) { return toast(cleanError(ex)); } return render(); }
+  if (ds.tog) { const id = Number(ds.tog); S.open.has(id) ? S.open.delete(id) : S.open.add(id); store.set('ac_open', [...S.open]); return $('#tree').innerHTML = treeHtml(); }
+  if (ds.hz) { const id = Number(ds.hz); S.hz.has(id) ? S.hz.delete(id) : (S.hz.add(id), S.open.add(id)); store.set('ac_hidezero', [...S.hz]); return $('#tree').innerHTML = treeHtml(); }
+  if (ds.act === 'retry') return load();
+  if (ds.act === 'openAll') { S.acc.forEach(a => S.open.add(a.id)); store.set('ac_open', [...S.open]); return $('#tree').innerHTML = treeHtml(); }
+  if (ds.act === 'closeAll') { S.open.clear(); store.set('ac_open', []); return $('#tree').innerHTML = treeHtml(); }
+  if (ds.act === 'newRoot') { S.draft = blank(null); return $('#card').innerHTML = cardHtml(); }
+  if (ds.act === 'newChild' || ds.act === 'newSibling') { const a = S.byId.get(S.sel); const p = ds.act === 'newChild' ? a : S.byId.get(a.parent_id); S.draft = blank(p || null); if (p) S.draft.code = nextCode(p); $('#card').innerHTML = cardHtml(); return $('#a_name').focus(); }
+  if (ds.act === 'cancelNew') { S.draft = null; return $('#card').innerHTML = cardHtml(); }
+  if (ds.act === 'accLog') { S.logFor = S.sel; location.hash = 'log'; return; }
+  if (ds.act === 'logAll') { S.logFor = null; try { await loadLog(); } catch(ex) { return toast(cleanError(ex)); } return render(); }
+  if (ds.act === 'logReload' || ds.act === 'logMore') { try { await loadLog(ds.act === 'logMore'); } catch(ex) { return toast(cleanError(ex)); } return render(); }
+  if (ds.acc) { S.sel = Number(ds.acc); S.draft = null; $('#tree').innerHTML = treeHtml(); return $('#card').innerHTML = cardHtml(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'treeQ') { S.q = e.target.value; $('#tree').innerHTML = treeHtml(); } });
+document.addEventListener('change', async e => {
+  if (e.target.id === 'hzAll') { S.hzAll = e.target.checked; store.set('ac_hidezero_all', S.hzAll); return $('#tree').innerHTML = treeHtml(); }
+  if (e.target.id === 'treeTo') { S.to = e.target.value; return load(); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'userForm') { e.preventDefault();
+    const fd = new FormData(e.target), err = $('#userErr'), btn = $('#userSave');
+    const p = {id: S.userDraft.id || '', name: (fd.get('name') || '').trim(), username: (fd.get('username') || '').trim(), role: fd.get('role'), password: fd.get('password') || '', active: fd.get('active') === 'on'};
+    btn.disabled = true; err.hidden = true;
+    try { S.users = await API.saveUser(p); S.userDraft = null; toast('حُفظ المستخدم'); render(); } catch(ex) { err.textContent = cleanError(ex); err.hidden = false; btn.disabled = false; }
+    return; }
+  if (e.target.id !== 'accForm') return; e.preventDefault();
+  const fd = new FormData(e.target), cur = S.draft || S.byId.get(S.sel), err = $('#accErr'), btn = $('#accSave');
+  const p = {id: cur.isNew ? '' : cur.id, code: (fd.get('code') || '').trim(), name: (fd.get('name') || '').trim(), parent_id: fd.get('parent_id') || '', kind: fd.get('kind'), closing: fd.get('closing'), party_kind: fd.get('party_kind') || '', note: fd.get('note') || '', active: fd.get('active') === 'on'};
+  if (!p.code || !p.name) { err.textContent = 'رمز الحساب واسمه مطلوبان.'; err.hidden = false; return; }
+  btn.disabled = true; btn.textContent = 'جارٍ الحفظ…'; err.hidden = true;
+  try {
+    const r = await API.save(p);
+    if (S.to) await loadTree(); else index(r.accounts);
+    const saved = S.acc.find(a => a.code === p.code); S.sel = saved ? saved.id : S.sel; S.draft = null;
+    let x = saved; while (x && x.parent_id) { S.open.add(x.parent_id); x = S.byId.get(x.parent_id); } store.set('ac_open', [...S.open]);
+    toast('حُفظ الحساب'); render();
+  } catch(ex) { err.textContent = cleanError(ex); err.hidden = false; btn.disabled = false; btn.textContent = 'حفظ'; }
+});
+addEventListener('hashchange', async () => { try { if (current() === 'log') await loadLog(); if (current() === 'users') await loadUsers(); } catch(ex) { toast(cleanError(ex)); } render(); });
+document.body.classList.add('px'); $('#brandLogo').src = LOGO;
+boot();
+
+// ================================================================ date control
+// Every <input type="date"> keeps working as before (same value, same change event) but is hidden behind our own
+// control: arrows for one day back/forward, a text box that accepts 5, 5/12, 0512, 05122026 and corrects a day that
+// does not exist (31/11 → 30/11), and a calendar to tap. An impossible date never becomes the field's value.
+(() => {
+  const pad = n => String(n).padStart(2, '0');
+  const mk = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+  const dim = (y, m) => new Date(y, m, 0).getDate();
+  const nowIso = () => { try { return new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Amman', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date()); } catch(e) { return new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10); } };
+  const parts = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? [+m[1], +m[2], +m[3]] : null; };
+  const show = s => { const p = parts(s); return p ? `${pad(p[2])}/${pad(p[1])}/${p[0]}` : ''; };
+  const shift = (s, n) => { const p = parts(s) || parts(nowIso()); const d = new Date(Date.UTC(p[0], p[1]-1, p[2]+n)); return mk(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate()); };
+  const MON = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+  const say = t => { try { toast(t); } catch(e) {} };
+
+  // what was typed → {iso, fixed} or null. Missing month/year come from the field's current date.
+  function parse(txt, base){
+    const b = parts(base) || parts(nowIso());
+    const t = String(txt || '').trim().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+    if (!t || /[^\d\s\/\-.\\،,]/.test(t)) return null;
+    let n = t.split(/[^\d]+/).filter(Boolean);
+    if (n.length === 1) { const s = n[0];
+      if (s.length <= 2) n = [s];
+      else if (s.length === 3) n = [s.slice(0,1), s.slice(1)];
+      else if (s.length === 4) n = [s.slice(0,2), s.slice(2)];
+      else if (s.length === 6 || s.length === 8) n = [s.slice(0,2), s.slice(2,4), s.slice(4)];
+      else return null; }
+    if (!n.length || n.length > 3) return null;
+    if (n.length === 3 && n[0].length === 4) n = [n[2], n[1], n[0]];
+    const d = +n[0], m = n[1] !== undefined ? +n[1] : b[1];
+    let y = n[2] !== undefined ? +n[2] : b[0];
+    if (n[2] !== undefined && n[2].length <= 2) y += 2000;
+    if (!(y >= 2000 && y <= 2100)) return null;
+    const m2 = Math.min(12, Math.max(1, m)), d2 = Math.min(dim(y, m2), Math.max(1, d));
+    return {iso: mk(y, m2, d2), fixed: m2 !== m || d2 !== d};
+  }
+
+  const CAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="1.5"/><path d="M2 6.5h12M5 2v3M11 2v3"/></svg>';
+  const vdesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const inpOf = w => { const i = w && w.previousElementSibling; return i && i.matches && i.matches('input[type=date]') ? i : null; };
+  const boxOf = inp => { const w = inp.nextElementSibling; return w && w.classList && w.classList.contains('dp') ? w : null; };
+
+  function sync(inp){
+    const w = boxOf(inp); if (!w) return;
+    const t = w.querySelector('.dp-t'); const v = vdesc.get.call(inp);
+    if (document.activeElement !== t || t.dataset.shown !== t.value) t.value = show(v);
+    t.dataset.shown = show(v); t.disabled = inp.disabled;
+    w.querySelectorAll('.dp-b').forEach(b => b.disabled = inp.disabled);
+    w.classList.remove('dp-bad');
+  }
+  function enhance(inp){
+    if (!inp._dpHook) { inp._dpHook = true;
+      Object.defineProperty(inp, 'value', {configurable:true, get(){ return vdesc.get.call(this); }, set(v){ vdesc.set.call(this, v); sync(this); }}); }
+    if (!boxOf(inp)) {
+      inp.dataset.dp = '1';
+      const w = document.createElement('span'); w.className = 'dp';
+      w.innerHTML = `<button type="button" class="dp-b" data-dps="-1" tabindex="-1" aria-label="اليوم السابق" title="اليوم السابق">▶</button><input type="text" class="dp-t" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="يوم/شهر/سنة"><button type="button" class="dp-b" data-dps="1" tabindex="-1" aria-label="اليوم التالي" title="اليوم التالي">◀</button><button type="button" class="dp-b dp-c" data-dps="cal" tabindex="-1" aria-label="فتح التقويم" title="التقويم">${CAL}</button>`;
+      inp.after(w);
+      const t = w.querySelector('.dp-t'); t.setAttribute('aria-label', inp.getAttribute('aria-label') || 'التاريخ');
+      if (inp.id) { t.id = inp.id + '_dp'; document.querySelectorAll(`label[for="${inp.id}"]`).forEach(l => l.setAttribute('for', t.id)); }
+    }
+    sync(inp);
+  }
+  // put a date into the field exactly as the browser's own box would: value, then input + change
+  function commit(inp, v, quiet){
+    if (v && inp.min && v < inp.min) { v = inp.min; if (!quiet) say('أقدم تاريخ مسموح هنا ' + show(v)); }
+    if (v && inp.max && v > inp.max) { v = inp.max; if (!quiet) say('أحدث تاريخ مسموح هنا ' + show(v)); }
+    if (vdesc.get.call(inp) === v) return sync(inp);
+    inp.value = v;
+    inp.dispatchEvent(new Event('input', {bubbles:true})); inp.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+  function commitText(w){
+    const inp = inpOf(w); if (!inp) return; const t = w.querySelector('.dp-t');
+    const raw = t.value.trim(), cur = vdesc.get.call(inp);
+    if (raw === show(cur)) return;
+    if (!raw) { t.value = show(cur); return; }          // an empty box never empties the date; «مسح» in the calendar does
+    const r = parse(raw, cur);
+    if (!r) { say('تاريخ غير صحيح: ' + raw + '، بقي التاريخ كما كان'); t.value = show(cur); w.classList.add('dp-bad'); setTimeout(() => w.classList.remove('dp-bad'), 1600); return; }
+    if (r.fixed) say('لا يوجد هذا التاريخ، عُدّل إلى ' + show(r.iso));
+    t.value = show(r.iso); t.dataset.shown = t.value;
+    commit(inp, r.iso);
+  }
+
+  // ---- calendar
+  let pop = null, cur = null;
+  function closeCal(){ if (pop) { pop.remove(); pop = null; cur = null; } }
+  function drawCal(){
+    const {inp, y, m} = cur; const lead = (new Date(Date.UTC(y, m-1, 1)).getUTCDay() + 1) % 7;   // week starts Saturday
+    const sel = vdesc.get.call(inp), td = nowIso(); let cells = '<span></span>'.repeat(lead);
+    for (let d = 1; d <= dim(y, m); d++) { const v = mk(y, m, d); const off = (inp.min && v < inp.min) || (inp.max && v > inp.max);
+      cells += `<button type="button" data-dpd="${v}" class="${v===sel?'on':''}${v===td?' td':''}"${off?' disabled':''}>${d}</button>`; }
+    pop.innerHTML = `<div class="dp-h"><button type="button" data-dpm="-1" aria-label="الشهر السابق">▶</button><b>${m} · ${MON[m-1]} ${y}</b><button type="button" data-dpm="1" aria-label="الشهر التالي">◀</button></div>
+      <div class="dp-w">${['س','ح','ن','ث','ر','خ','ج'].map(x => `<i>${x}</i>`).join('')}</div><div class="dp-g">${cells}</div>
+      <div class="dp-f"><button type="button" data-dpd="${td}">اليوم</button><button type="button" data-dpd="${shift(td,-1)}">أمس</button>${inp.id === 'dayInput' ? '' : '<button type="button" data-dpd="">مسح</button>'}</div>`;
+  }
+  function placeCal(){
+    const r = cur.box.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let top = r.bottom + 4; if (top + ph > innerHeight - 6) top = Math.max(6, r.top - ph - 4);
+    pop.style.top = top + 'px'; pop.style.left = Math.min(Math.max(6, r.right - pw), innerWidth - pw - 6) + 'px';
+  }
+  function openCal(w){
+    const inp = inpOf(w); if (!inp) return; closeCal();
+    const p = parts(vdesc.get.call(inp)) || parts(nowIso());
+    cur = {inp, box: w, y: p[0], m: p[1]}; pop = document.createElement('div'); pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'اختيار التاريخ');
+    document.body.appendChild(pop); drawCal(); placeCal();
+    pop.addEventListener('click', e => { e.stopPropagation();
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.dpm) { let m = cur.m + Number(b.dataset.dpm), y = cur.y; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } cur.m = m; cur.y = y; drawCal(); return placeCal(); }
+      if (b.dataset.dpd !== undefined) { const inp = cur.inp, v = b.dataset.dpd; closeCal(); commit(inp, v); }
+    });
+  }
+
+  // ---- one set of listeners for every control on the page (also for rows the page builds later)
+  const boxAt = el => el && el.closest ? el.closest('.dp') : null;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.dp-b'); if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    const w = boxAt(b), inp = inpOf(w); if (!inp || inp.disabled) return;
+    if (b.dataset.dps === 'cal') return pop && cur && cur.inp === inp ? closeCal() : openCal(w);
+    closeCal(); commit(inp, shift(vdesc.get.call(inp), Number(b.dataset.dps)));
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pop) { closeCal(); return; }
+    const t = e.target; if (!t.classList || !t.classList.contains('dp-t')) return;
+    const w = boxAt(t), inp = inpOf(w); if (!inp) return;
+    if (e.key === 'Enter') return commitText(w);                       // the form's own Enter handling still runs after this
+    if (e.key === 'Escape') { t.value = show(vdesc.get.call(inp)); return; }
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !t.closest('#mform tr')) {
+      e.preventDefault(); e.stopPropagation(); commitText(w);
+      const i2 = inpOf(boxAt(t)) || inp; commit(i2, shift(vdesc.get.call(i2), e.key === 'ArrowUp' ? 1 : -1));
+    }
+  }, true);
+  document.addEventListener('focusin', e => { const t = e.target; if (t.classList && t.classList.contains('dp-t')) { try { t.select(); } catch(_){} } }, true);
+  document.addEventListener('focusout', e => { const t = e.target; if (t.classList && t.classList.contains('dp-t') && t.isConnected) commitText(boxAt(t)); }, true);
+  // typing in our box is not a page event: only the hidden date field announces a change
+  ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (e.target.classList && e.target.classList.contains('dp-t')) e.stopPropagation(); }, true));
+  document.addEventListener('mousedown', e => { if (pop && !pop.contains(e.target) && !(e.target.closest && e.target.closest('.dp-c'))) closeCal(); }, true);
+  addEventListener('resize', closeCal);
+  document.addEventListener('scroll', e => { if (pop && !pop.contains(e.target)) closeCal(); }, true);
+
+  const scan = root => { if (root.nodeType !== 1) return; if (root.matches('input[type=date]')) enhance(root); root.querySelectorAll('input[type=date]').forEach(enhance); };
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.documentElement, {childList:true, subtree:true});
+  scan(document.documentElement);
+  window.DatePick = {parse, show};
+})();
+
+</script>
+</body></html>
