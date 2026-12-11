@@ -162,21 +162,28 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 .px .rc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .px .rc svg{width:18px;height:18px;flex:none;color:var(--a-wine)}
 .px .rc:hover{border-color:var(--a-wine)}
-.px nav.tabs details{border-top:1px solid rgba(255,255,255,.07)}
-.px nav.tabs summary{cursor:pointer;padding:8px 10px;color:#fff;font-size:13.5px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
-.px nav.tabs summary::-webkit-details-marker{display:none}
-.px nav.tabs summary::after{content:'+';opacity:.45;font-weight:400}
-.px nav.tabs details[open]>summary::after{content:'−'}
-.px nav.tabs details a,.px nav.tabs .soon{display:block;padding:6px 20px 6px 10px;font-size:13px;font-weight:400;border-radius:4px}
+.px nav.tabs .grp{border-top:1px solid rgba(255,255,255,.07)}
+.px nav.tabs .gh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;margin:0;border:0;border-radius:4px;background:none;color:var(--a-rail-ink);font:inherit;font-size:13.5px;font-weight:600;text-align:start;cursor:pointer;transition:color .18s ease,background-color .18s ease}
+.px nav.tabs .gh:hover{background:rgba(255,255,255,.06);color:#fff}
+.px nav.tabs .gh:focus-visible{outline:2px solid #d9707e;outline-offset:-2px}
+.px nav.tabs .grp.open>.gh{color:#fff}
+.px nav.tabs .gh svg{width:12px;height:12px;flex:none;opacity:.55;transition:transform .26s cubic-bezier(.2,.7,.2,1),opacity .18s ease}
+.px nav.tabs .grp.open>.gh svg{transform:rotate(-90deg);opacity:.9}
+.px nav.tabs .gl{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.7,.2,1)}
+.px nav.tabs .grp.open>.gl{grid-template-rows:1fr}
+.px nav.tabs .gl>div{overflow:hidden;min-height:0;opacity:0;transform:translateY(-4px);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.7,.2,1),padding .28s ease;visibility:hidden}
+.px nav.tabs .grp.open>.gl>div{opacity:1;transform:none;padding-bottom:6px;visibility:visible}
+.px nav.tabs .gl a,.px nav.tabs .soon{display:block;padding:6px 20px 6px 10px;font-size:13px;font-weight:400;border-radius:4px}
+.px nav.tabs .gl a{transition:background-color .15s ease,color .15s ease,box-shadow .2s ease}
 .px nav.tabs .soon{color:var(--a-rail-ink);opacity:.38;cursor:default}
-.px nav.tabs details[open]{padding-bottom:6px}
-@media (max-width:900px){.px nav.tabs{overflow-x:auto;gap:0;align-items:center}.px nav.tabs details{border:0;flex:none;white-space:nowrap}.px nav.tabs details[open]{background:rgba(255,255,255,.06);border-radius:4px;padding:0}.px nav.tabs summary{display:inline-flex;gap:8px;vertical-align:middle}.px nav.tabs details a,.px nav.tabs .soon{display:inline-block;vertical-align:middle;padding:6px 10px}}
+@media (prefers-reduced-motion:reduce){.px nav.tabs .gl,.px nav.tabs .gl>div,.px nav.tabs .gh svg,.px nav.tabs .gl a{transition:none}}
+@media (max-width:900px){.px nav.tabs{overflow-x:auto;gap:0;align-items:center}.px nav.tabs .grp{border:0;flex:none;display:flex;align-items:center;white-space:nowrap;border-radius:4px}.px nav.tabs .grp.open{background:rgba(255,255,255,.06)}.px nav.tabs .gh{width:auto}.px nav.tabs .gl{display:none}.px nav.tabs .grp.open>.gl{display:block}.px nav.tabs .gl>div{display:flex;padding:0!important;transform:none}.px nav.tabs .gl a,.px nav.tabs .soon{padding:6px 10px}}
 .logt tr.xtot td{border-top:1px solid currentColor;border-bottom:3px double currentColor}
 .logt .n small{font-size:.72em}
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 19</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 20</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -976,18 +983,20 @@ const MENU = [
 ];
 const navLive = h => h && (h === 'tree' || h === 'entries' || h === 'log' || !!X.views[h] || (h === 'users' && !!API.users));
 function navBuild(){
-  const open = new Set(store.get('ac_nav', []));
-  $('#tabs').innerHTML = MENU.map(([g, items], i) => `<details data-g="${i}" ${open.has(i) ? 'open' : ''}><summary>${g}</summary>${items.map(([t, h, sub]) => navLive(h) ? `<a href="#${h}" ${sub ? `data-nhtab="${sub}"` : ''}>${t}</a>` : `<span class="soon">${t}</span>`).join('')}</details>`).join('');
+  const chev = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.500 3.500" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('#tabs').innerHTML = MENU.map(([g, items], i) => `<div class="grp" data-g="${i}"><button type="button" class="gh" aria-expanded="false" aria-controls="gl${i}"><span>${g}</span>${chev}</button><div class="gl" id="gl${i}"><div>${items.map(([t, h, sub]) => navLive(h) ? `<a href="#${h}" ${sub ? `data-nhtab="${sub}"` : ''}>${t}</a>` : `<span class="soon">${t}</span>`).join('')}</div></div></div>`).join('');
 }
+// one header open at a time: opening one closes the rest
+function navOpen(i){ document.querySelectorAll('#tabs .grp').forEach(g => { const on = String(i) === g.dataset.g; g.classList.toggle('open', on); g.querySelector('.gh').setAttribute('aria-expanded', on); }); }
 function navMark(){
   const c = current(), sub = typeof H !== 'undefined' ? H.tab : null;
-  document.querySelectorAll('#tabs a').forEach(x => { const on = x.getAttribute('href') === '#' + c && (!x.dataset.nhtab || x.dataset.nhtab === sub); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); if (on) x.parentElement.open = true; });
+  document.querySelectorAll('#tabs a').forEach(x => { const on = x.getAttribute('href') === '#' + c && (!x.dataset.nhtab || x.dataset.nhtab === sub); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); if (on) navOpen(x.closest('.grp').dataset.g); });
 }
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('#tabs a[data-nhtab]'); if (!a || typeof H === 'undefined') return;
   H.tab = a.dataset.nhtab; H.emp = null; H.sure = false; store.set('hr_tab', H.tab); if (current() === 'hr') { e.preventDefault(); render(); }
 });
-document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('#tabs details')) store.set('ac_nav', [...document.querySelectorAll('#tabs details[open]')].map(d => Number(d.dataset.g))); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#tabs .gh'); if (!b) return; const g = b.parentElement; navOpen(g.classList.contains('open') ? -1 : g.dataset.g); });
 navBuild();
 function render(){
   if (typeof TOKEN !== 'undefined' && !TOKEN) return;   // signed out on the website: the login form stays
