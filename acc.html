@@ -180,6 +180,14 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 @media (max-width:900px){.px nav.tabs{overflow-x:auto;gap:0;align-items:center}.px nav.tabs .grp{border:0;flex:none;display:flex;align-items:center;white-space:nowrap;border-radius:4px}.px nav.tabs .grp.open{background:rgba(255,255,255,.06)}.px nav.tabs .gh{width:auto}.px nav.tabs .gl{display:none}.px nav.tabs .grp.open>.gl{display:block}.px nav.tabs .gl>div{display:flex;padding:0!important;transform:none}.px nav.tabs .gl a,.px nav.tabs .soon{padding:6px 10px}}
 .logt tr.xtot td{border-top:1px solid currentColor;border-bottom:3px double currentColor}
 .logt .n small{font-size:11px}
+.px .elt tr:focus-within,.px .elt tr:focus-within td,.px .logt tr:focus-within td{background:#fbf3f4!important}
+.apick{position:fixed;z-index:2147483000;direction:rtl;background:#fff;color:#1c1f24;border:1px solid #cfd4da;border-radius:6px;box-shadow:0 8px 24px rgba(20,24,32,.16);padding:4px;max-height:320px;overflow:auto;font:13.5px/1.4 "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color-scheme:light}
+.apick [role=option]{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:4px;cursor:pointer}
+.apick [role=option] .c{flex:none;min-width:74px;color:#5d6570;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.apick [role=option].on,.apick [role=option]:hover{background:#f7eaec}
+.apick [role=option].on .c{color:#7a1f2b}
+.apick .more{padding:6px 10px;color:#8a919b;font-size:12px;border-top:1px solid #eceef1;margin-top:2px}
+@media (max-width:900px){.apick{font-size:16px}.apick [role=option]{padding:11px 10px}}
 /* review pass (ui-ux-pro-max): one focus ring in the page's own colour, readable minimums, rows that track the pointer, finger-sized controls on phones */
 .px :focus-visible{outline:2px solid var(--a-wine)!important;outline-offset:2px;box-shadow:none!important}
 .px nav.tabs :focus-visible{outline-color:#e9a3ac!important;outline-offset:-2px}
@@ -213,7 +221,7 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 21</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 22</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -994,6 +1002,37 @@ async function xlsxRows(file){
     let s = t === 's' ? ss[Number(v)] : t === 'inlineStr' ? c.textContent : v; if (s === undefined || s === null) return ''; s = StParse.clean(s);
     if (t !== 's' && t !== 'inlineStr' && t !== 'str' && /^\d{5}(\.\d+)?$/.test(s) && Number(s) > 36000 && Number(s) < 60000 && i < 3) s = day(Math.floor(Number(s))); return s; }).filter(Boolean));
 }
+// ================================================================ account picker: the browser's own suggestion list is replaced by a small one under the box
+(function(){
+  let box = null, inp = null, items = [], hi = 0;
+  const norm = s => String(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const close = () => { if (box) { box.remove(); box = null; } inp = null; };
+  function adopt(el){ if (el._opts) return true; const id = el.getAttribute('list'), dl = id && document.getElementById(id); if (!dl) return false;
+    el._opts = [...dl.options].map(o => o.value); el.removeAttribute('list'); el.setAttribute('autocomplete', 'off'); el.setAttribute('role', 'combobox'); el.setAttribute('aria-autocomplete', 'list'); return true; }
+  function draw(){
+    const q = norm(inp.value).trim().split(/\s+/).filter(Boolean), all = inp._opts;
+    items = (q.length ? all.filter(v => { const n = norm(v); return q.every(w => n.includes(w)); }) : all);
+    const starts = q.length ? items.filter(v => norm(v).startsWith(q[0])) : []; items = [...starts, ...items.filter(v => !starts.includes(v))].slice(0, 9);
+    if (!items.length || (items.length === 1 && items[0] === inp.value.trim())) { if (box) { box.remove(); box = null; } return; }
+    if (!box) { box = document.createElement('div'); box.className = 'apick'; box.setAttribute('role', 'listbox'); document.body.appendChild(box);
+      box.addEventListener('mousedown', e => { const o = e.target.closest('[data-i]'); if (o) { e.preventDefault(); choose(Number(o.dataset.i)); } }); }
+    hi = Math.min(hi, items.length - 1);
+    box.innerHTML = items.map((v, i) => { const sp = v.indexOf(' '); return `<div role="option" data-i="${i}" aria-selected="${i === hi}" class="${i === hi ? 'on' : ''}"><span class="c">${esc(sp > 0 ? v.slice(0, sp) : v)}</span><span>${esc(sp > 0 ? v.slice(sp + 1) : '')}</span></div>`; }).join('') + (all.length > items.length && !q.length ? '<div class="more">اكتب رمزاً أو اسماً للبحث</div>' : '');
+    const r = inp.getBoundingClientRect(), w = Math.max(r.width, 280), below = innerHeight - r.bottom > 260 || r.top < 260;
+    box.style.width = w + 'px'; box.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+    if (below) { box.style.top = (r.bottom + 4) + 'px'; box.style.bottom = ''; } else { box.style.bottom = (innerHeight - r.top + 4) + 'px'; box.style.top = ''; }
+  }
+  function choose(i){ const el = inp, v = items[i]; if (!el || v === undefined) return; el.value = v; close(); el.dispatchEvent(new Event('input', {bubbles: true})); el.dispatchEvent(new Event('change', {bubbles: true})); }
+  document.addEventListener('focusin', e => { const t = e.target; if (t.tagName === 'INPUT' && (t._opts || t.hasAttribute('list')) && adopt(t)) { inp = t; hi = 0; draw(); } });
+  document.addEventListener('input', e => { if (e.target === inp && e.isTrusted) { hi = 0; draw(); } });
+  document.addEventListener('keydown', e => { if (e.target !== inp || !inp) return;
+    if (e.key === 'Escape') { if (box) { e.stopPropagation(); box.remove(); box = null; } return; }
+    if (!box) { if (e.key === 'ArrowDown') { hi = 0; draw(); e.preventDefault(); } return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; draw(); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { if (e.key === 'Enter') e.preventDefault(); choose(hi); } }, true);
+  document.addEventListener('focusout', e => { if (e.target === inp) setTimeout(() => { if (document.activeElement !== inp) close(); }, 120); });
+  addEventListener('scroll', e => { if (box && !box.contains(e.target)) draw(); }, true); addEventListener('resize', close);
+})();
 const current = () => { const x = location.hash.slice(1); if (X.views[x]) return x; return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
 // ================================================================ the menu: headers and what sits under each
 const MENU = [
