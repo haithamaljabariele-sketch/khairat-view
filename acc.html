@@ -179,11 +179,41 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 @media (prefers-reduced-motion:reduce){.px nav.tabs .gl,.px nav.tabs .gl>div,.px nav.tabs .gh svg,.px nav.tabs .gl a{transition:none}}
 @media (max-width:900px){.px nav.tabs{overflow-x:auto;gap:0;align-items:center}.px nav.tabs .grp{border:0;flex:none;display:flex;align-items:center;white-space:nowrap;border-radius:4px}.px nav.tabs .grp.open{background:rgba(255,255,255,.06)}.px nav.tabs .gh{width:auto}.px nav.tabs .gl{display:none}.px nav.tabs .grp.open>.gl{display:block}.px nav.tabs .gl>div{display:flex;padding:0!important;transform:none}.px nav.tabs .gl a,.px nav.tabs .soon{padding:6px 10px}}
 .logt tr.xtot td{border-top:1px solid currentColor;border-bottom:3px double currentColor}
-.logt .n small{font-size:.72em}
+.logt .n small{font-size:11px}
+/* review pass (ui-ux-pro-max): one focus ring in the page's own colour, readable minimums, rows that track the pointer, finger-sized controls on phones */
+.px :focus-visible{outline:2px solid var(--a-wine)!important;outline-offset:2px;box-shadow:none!important}
+.px nav.tabs :focus-visible{outline-color:#e9a3ac!important;outline-offset:-2px}
+.px .muted{font-size:max(11.5px,.85em)}
+.px .logt tbody tr{transition:background-color .12s ease}
+.px .logt tbody tr:hover{background:#f7f8f9}
+.px .logt tbody tr.xtot:hover,.px .elines:hover,.px .elines tr:hover{background:none}
+.px .logt tbody tr[data-led],.px .logt tbody tr[data-ucust],.px .logt tbody tr[data-hemp],.px .erow{cursor:pointer}
+.px .logt tbody tr[data-led]:hover,.px .logt tbody tr[data-ucust]:hover,.px .logt tbody tr[data-hemp]:hover,.px .erow:hover{background:var(--a-wine-soft)}
+.px input[type=checkbox]{width:17px;height:17px;accent-color:var(--a-wine);vertical-align:middle;cursor:pointer}
+.px .erow:hover td{background:var(--a-wine-soft)!important}
+.px .trow .car{min-width:26px;min-height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;border-radius:4px}
+.px .trow .car:hover{background:var(--a-wine-soft)}
+.px .dp .dp-b{font-size:11px;min-width:26px;justify-content:center}
+.px .btn{min-height:32px;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.px .btn:disabled{opacity:.5;cursor:default}
+.px a.muted{text-decoration:underline;text-underline-offset:3px;padding:6px 2px}
+.px .controls input:not([type=checkbox]):not([type=file]),.px .controls select{min-height:32px;padding:4px 8px}
+.px nav.tabs .soon{opacity:.5}
+@media (max-width:900px){
+  .px input,.px select,.px textarea,.px .dp .dp-t{font-size:16px!important;min-height:44px}
+  .px input[type=checkbox]{width:22px;height:22px;min-height:0}
+  .px .btn,.px .rc,.px nav.tabs .gh,.px nav.tabs .gl a,.px nav.tabs .soon{min-height:44px;display:inline-flex;align-items:center}
+  .px .dp .dp-b{min-width:40px;min-height:44px}
+  .px .controls input:not([type=checkbox]):not([type=file]),.px .controls select{min-height:44px}
+  .px button,.px a.muted{min-height:44px}.px a.muted{display:inline-flex;align-items:center}
+  .px .trow{min-height:44px}.px .trow .car{min-width:40px;min-height:40px}
+  .px .logt td,.px .logt th{padding-top:10px;padding-bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){.px .logt tbody tr,.px .btn{transition:none}}
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 20</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 21</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -418,7 +448,7 @@ function entryForm(){
     <div class="card-grid"><div class="field"><label for="e_day">التاريخ</label><input type="date" id="e_day" name="day" value="${esc(f.day)}"></div>
       <div class="field wide"><label for="e_memo">البيان</label><input id="e_memo" name="memo" value="${esc(f.memo || '')}" autocomplete="off"></div></div>
     <table class="logt elt"><thead><tr><th>الحساب</th><th>البيان</th><th>مركز الكلفة</th><th>مدين</th><th>دائن</th><th></th></tr></thead><tbody>
-      ${L.map((l, i) => `<tr data-li="${i}"><td><input class="el-acc" list="accList" value="${esc(l.acc || '')}" placeholder="رمز أو اسم الحساب" autocomplete="off"></td><td><input class="el-memo" value="${esc(l.memo || '')}" autocomplete="off"></td><td><select class="el-cc" aria-label="مركز الكلفة"><option value=""></option>${ccOpts(l.center)}</select></td><td><input class="el-d" inputmode="decimal" dir="ltr" value="${l.debit || ''}"></td><td><input class="el-c" inputmode="decimal" dir="ltr" value="${l.credit || ''}"></td><td><button type="button" class="btn sec" data-ldel="${i}" aria-label="حذف السطر">×</button></td></tr>`).join('')}
+      ${L.map((l, i) => `<tr data-li="${i}"><td><input class="el-acc" aria-label="الحساب" list="accList" value="${esc(l.acc || '')}" placeholder="رمز أو اسم الحساب" autocomplete="off"></td><td><input class="el-memo" aria-label="بيان السطر" value="${esc(l.memo || '')}" autocomplete="off"></td><td><select class="el-cc" aria-label="مركز الكلفة"><option value=""></option>${ccOpts(l.center)}</select></td><td><input class="el-d" aria-label="مدين" inputmode="decimal" dir="ltr" value="${l.debit || ''}"></td><td><input class="el-c" aria-label="دائن" inputmode="decimal" dir="ltr" value="${l.credit || ''}"></td><td><button type="button" class="btn sec" data-ldel="${i}" aria-label="حذف السطر">×</button></td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="3"><button type="button" class="btn sec" data-act="lineAdd">+ سطر</button></td><td class="n" id="e_td"></td><td class="n" id="e_tc"></td><td></td></tr></tfoot></table>
     <div class="statusline" id="e_diff"></div><div class="err" id="entryErr" hidden></div>
     <div class="controls" style="margin-top:10px"><button class="btn" type="submit" data-post="1">حفظ وترحيل</button><button class="btn sec" type="submit">حفظ كمسودة</button><button class="btn sec" type="button" data-act="entryCancel">إلغاء</button></div></form>`;
@@ -671,7 +701,7 @@ X.views.budget = () => {
   const y0 = Number(xToday().slice(0, 4)), years = [...new Set([y0, y0 + 1, B.year])].sort(), KH = {revenue: 'الإيرادات', cogs: 'كلفة المبيعات', expense: 'المصاريف'}; let last = '';
   const row = r => { const over = r.kind !== 'revenue' && num(r.budget_td) > 0 && num(r.actual) > num(r.budget_td), left = num(r.budget_td) - num(r.actual);
     const head = r.kind !== last ? `<tr><td colspan="7" style="padding-top:14px"><b>${KH[last = r.kind]}</b></td></tr>` : '';
-    return head + `<tr${over ? ' style="color:#b4372f"' : ''}><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n"><input class="b-y" data-bacc="${r.id}" inputmode="decimal" dir="ltr" value="${num(r.budget) || ''}" style="width:110px;text-align:left"></td><td class="n">${jd0(r.budget_td)}</td><td class="n">${jd0(r.actual)}</td><td class="n">${num(r.budget_td) ? jd0(left) : ''}</td><td class="acts"><button class="btn sec" type="button" data-bmon="${r.id}">الأشهر</button></td></tr>`
+    return head + `<tr${over ? ' style="color:#b4372f"' : ''}><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n"><input class="b-y" aria-label="موازنة السنة: ${esc(r.name)}" data-bacc="${r.id}" inputmode="decimal" dir="ltr" value="${num(r.budget) || ''}" style="width:110px;text-align:left"></td><td class="n">${jd0(r.budget_td)}</td><td class="n">${jd0(r.actual)}</td><td class="n">${num(r.budget_td) ? jd0(left) : ''}</td><td class="acts"><button class="btn sec" type="button" data-bmon="${r.id}">الأشهر</button></td></tr>`
       + (B.open === r.id ? `<tr><td colspan="7"><form id="bMonths" data-bacc="${r.id}" class="controls" style="flex-wrap:wrap">${MON.map((m, i) => `<label style="display:inline-flex;flex-direction:column;font-size:12px">${m}<input name="m${i + 1}" inputmode="decimal" dir="ltr" value="${num((r.months || {})[i + 1]) || ''}" style="width:84px;text-align:left"></label>`).join('')}<button class="btn" type="submit">حفظ الأشهر</button></form></td></tr>` : ''); };
   return `<div class="panel"><div class="sec-head"><div><h2>الموازنة</h2></div><span class="controls"><select id="bYear" aria-label="السنة">${years.map(y => `<option ${y === B.year ? 'selected' : ''}>${y}</option>`).join('')}</select>
       <select id="bMonth" aria-label="حتى شهر">${MON.map((m, i) => `<option value="${i + 1}" ${i + 1 === bMonth() ? 'selected' : ''}>حتى ${m}</option>`).join('')}</select></span></div>
@@ -797,7 +827,7 @@ X.views.customers = () => {
   const s = k => rows.reduce((x, r) => x + num(r[k]), 0), ag = ['age_0_7', 'age_8_15', 'age_16_30', 'age_31_60', 'age_60p'];
   return `<div class="panel"><div class="sec-head"><div><h2>العملاء</h2></div><span class="controls"><label class="toggle"><input type="checkbox" id="uOnly" ${U.only ? 'checked' : ''}> عليهم رصيد فقط</label>
       <select id="uVan" aria-label="السيارة"><option value="">كل السيارات</option>${U.d.vans.map(v => `<option value="${v.van_no}" ${String(v.van_no) === U.van ? 'selected' : ''}>سيارة ${v.van_no}</option>`).join('')}</select>
-      <input id="uQ" value="${esc(U.q)}" placeholder="بحث" autocomplete="off"><button class="btn" type="button" data-u="new">إضافة عميل</button></span></div>
+      <input id="uQ" aria-label="بحث عن عميل" value="${esc(U.q)}" placeholder="بحث" autocomplete="off"><button class="btn" type="button" data-u="new">إضافة عميل</button></span></div>
     ${f ? `<form id="uForm" novalidate style="margin-bottom:14px"><div class="card-grid"><div class="field wide"><label for="u_name">اسم العميل</label><input id="u_name" name="name" value="${esc(f.name || '')}" autocomplete="off"></div>
       <div class="field"><label for="u_van">السيارة</label><select id="u_van" name="van_no">${U.d.vans.map(v => `<option value="${v.van_no}" ${f.van_no === v.van_no ? 'selected' : ''}>سيارة ${v.van_no}</option>`).join('')}</select></div>
       <div class="field"><label for="u_kind">النوع</label><select id="u_kind" name="kind"><option ${f.kind === 'ذمم' ? 'selected' : ''}>ذمم</option><option ${f.kind === 'نقدي' ? 'selected' : ''}>نقدي</option></select></div>
@@ -898,7 +928,7 @@ X.views.bankrec = () => {
     ${K.tab === 'new' && L.length ? `${accOpts()}<div class="controls" style="margin-top:10px">${HAS_AI ? '<button class="btn sec" type="button" data-k="ai">اقترح الحسابات</button>' : ''}<button class="btn" type="button" data-k="make">إنشاء قيود للمحدد (${K.sel.size})</button><button class="btn sec" type="button" data-k="ignore">تجاهل المحدد</button></div>` : ''}
     ${L.length ? `<div style="overflow-x:auto;margin-top:10px"><table class="logt"><thead><tr>${K.tab === 'new' ? `<th><input type="checkbox" id="kAll" aria-label="تحديد الكل" ${K.sel.size && K.sel.size === L.length ? 'checked' : ''}></th>` : ''}<th>التاريخ</th><th>وصف الحركة</th><th class="n">منه</th><th class="n">له</th>${K.tab === 'new' ? '<th>الحساب المقابل</th><th>مركز الكلفة</th>' : '<th></th><th></th>'}</tr></thead><tbody>
       ${L.map(l => `<tr data-kl="${l.id}">${K.tab === 'new' ? `<td><input type="checkbox" data-ksel="${l.id}" ${K.sel.has(l.id) ? 'checked' : ''} aria-label="تحديد"></td>` : ''}<td style="white-space:nowrap">${vD(l.day)}</td><td style="max-width:360px">${esc(l.descr)}</td><td class="n">${num(l.out) ? jd(l.out) : ''}</td><td class="n">${num(l.inn) ? jd(l.inn) : ''}</td>
-        ${K.tab === 'new' ? `<td><input class="k-acc" list="accAll" value="${esc(l.account_id ? accTextId(l.account_id) : '')}" placeholder="الحساب" autocomplete="off" style="min-width:210px${l.by_ai ? ';border-style:dashed' : ''}"></td><td><select class="k-cc" aria-label="مركز الكلفة"><option value=""></option>${ccOpts(l.center_id)}</select></td>`
+        ${K.tab === 'new' ? `<td><input class="k-acc" aria-label="الحساب المقابل" list="accAll" value="${esc(l.account_id ? accTextId(l.account_id) : '')}" placeholder="الحساب" autocomplete="off" style="min-width:210px${l.by_ai ? ';border-style:dashed' : ''}"></td><td><select class="k-cc" aria-label="مركز الكلفة"><option value=""></option>${ccOpts(l.center_id)}</select></td>`
           : K.tab === 'matched' ? `<td>${esc(l.match || '')}</td><td class="acts"><button class="btn sec" type="button" data-kback="${l.id}">ليست هي</button></td>` : K.tab === 'entry' ? `<td>${esc(l.entry || 'القيد محذوف')}</td><td></td>` : `<td></td><td class="acts"><button class="btn sec" type="button" data-kback="${l.id}">إرجاع</button></td>`}</tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا حركات هنا.</div>'}</div>`;
 };
 async function kReload(msg){ try { await X.loads.bankrec(); if (msg) toast(msg); } catch(ex) { toast(cleanError(ex)); } K.busy = ''; render(); }
@@ -987,7 +1017,7 @@ function navBuild(){
   $('#tabs').innerHTML = MENU.map(([g, items], i) => `<div class="grp" data-g="${i}"><button type="button" class="gh" aria-expanded="false" aria-controls="gl${i}"><span>${g}</span>${chev}</button><div class="gl" id="gl${i}"><div>${items.map(([t, h, sub]) => navLive(h) ? `<a href="#${h}" ${sub ? `data-nhtab="${sub}"` : ''}>${t}</a>` : `<span class="soon">${t}</span>`).join('')}</div></div></div>`).join('');
 }
 // one header open at a time: opening one closes the rest
-function navOpen(i){ document.querySelectorAll('#tabs .grp').forEach(g => { const on = String(i) === g.dataset.g; g.classList.toggle('open', on); g.querySelector('.gh').setAttribute('aria-expanded', on); }); }
+function navOpen(i){ document.querySelectorAll('#tabs .grp').forEach(g => { const on = String(i) === g.dataset.g; g.classList.toggle('open', on); g.querySelector('.gh').setAttribute('aria-expanded', on); if (on && innerWidth <= 900) g.scrollIntoView({block: 'nearest', inline: 'center'}); }); }
 function navMark(){
   const c = current(), sub = typeof H !== 'undefined' ? H.tab : null;
   document.querySelectorAll('#tabs a').forEach(x => { const on = x.getAttribute('href') === '#' + c && (!x.dataset.nhtab || x.dataset.nhtab === sub); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); if (on) navOpen(x.closest('.grp').dataset.g); });
