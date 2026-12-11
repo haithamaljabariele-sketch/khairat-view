@@ -176,7 +176,7 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 17</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 18</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -234,6 +234,9 @@ const API = {
   saveVoucher: p => rpc('acw_save_voucher', {p_token: TOKEN, p}),
   chequeStatus: (id, st) => rpc('acw_cheque_status', {p_token: TOKEN, p_id: id, p_status: st}),
   vdef: () => rpc('acw_voucher_defaults', {p_token: TOKEN}),
+  customers: () => rpc('acw_customers', {p_token: TOKEN}),
+  custStatement: id => rpc('acw_customer_statement', {p_token: TOKEN, p_customer: id, p_from: null, p_to: null}),
+  saveCustomer: p => rpc('acw_save_customer', {p_token: TOKEN, p}),
   log: (acc, before) => rpc('acw_audit_list', {p_token: TOKEN, p_limit: 200, p_account: acc || null, p_before: before || null}),
 };
 function showWho(){ $('#who').textContent = ME ? ME.name : ''; $('#logout').hidden = !TOKEN; $('#tabs').hidden = !TOKEN; }
@@ -480,7 +483,7 @@ const RIC = {tree: RSV('<rect x="7" y="2.500" width="6" height="4"/><rect x="2" 
   users: RSV('<circle cx="10" cy="7" r="3"/><path d="M4 17c.6-3 3-4.500 6-4.500s5.400 1.500 6 4.500"/>'),
   acc: RSV('<path d="M4 3h12v14H4z"/><path d="M10 3v14M4 7h12"/>'),
   newEntry: RSV('<path d="M4 3h12v14H4z"/><path d="M10 7v6M7 10h6"/>')};
-const VIEWN = {vreceipt:'سند قبض', vpayment:'سند دفع', vcheque:'سند صرف شيك', recurring:'قيود دورية', recdep:'الاستهلاك الشهري', recrent:'الإيجارات', cheques:'الشيكات', centers:'مراكز الكلفة', budget:'الموازنة', inbox:'بانتظار القبول', pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', supnew:'إضافة مورد', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
+const VIEWN = {customers:'العملاء', custnew:'إضافة عميل', vreceipt:'سند قبض', vpayment:'سند دفع', vcheque:'سند صرف شيك', recurring:'قيود دورية', recdep:'الاستهلاك الشهري', recrent:'الإيجارات', cheques:'الشيكات', centers:'مراكز الكلفة', budget:'الموازنة', inbox:'بانتظار القبول', pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', supnew:'إضافة مورد', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
 function recent(k, t, ic){ const r = store.get('ac_recent', []).filter(x => x.k !== k); r.unshift({k, t, ic}); store.set('ac_recent', r.slice(0, 5)); }
 function recentHtml(){ const r = store.get('ac_recent', []); return r.length ? `<div class="recent" aria-label="آخر ما استُعمل">${r.map(x => `<button type="button" class="rc" data-rc="${esc(x.k)}" title="${esc(x.t)}">${RIC[x.ic] || ''}<span>${esc(x.t)}</span></button>`).join('')}</div>` : ''; }
 let lastView = null;
@@ -771,13 +774,55 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'rForm') re
   const p = {id: R.form.id || '', name: fd.get('name').trim(), kind: fd.get('kind'), first_month: fd.get('first_month'), months: fd.get('months') || '', day: 0, active: R.form.id ? fd.get('active') === 'on' : true,
     lines: [{account_id: dr.id, debit: amt, credit: 0, center_id: fd.get('center_id') || ''}, {account_id: cr.id, debit: 0, credit: amt}]};
   try { R.list = await API.saveRecurring(p); R.form = null; S.stale = true; toast('حُفظ القيد الدوري'); render(); } catch(ex) { bad(cleanError(ex)); } });
+// ================================================================ customers: balances, ages of the debt, statement. The list itself lives in the wholesale system.
+const U = {d: null, q: '', van: '', only: true, form: null, st: null, from: '', to: ''};
+X.loads.customers = X.loads.custnew = async () => { U.d = await API.customers(); U.st = null; };
+X.views.custnew = () => { if (!U.form) U.form = {kind: 'ذمم'}; return X.views.customers(); };
+X.views.customers = () => {
+  if (!U.d) return '<div class="panel empty">…</div>';
+  if (U.st) return custStatement();
+  const f = U.form, q = U.q.trim(), rows = U.d.rows.filter(r => (!U.van || String(r.van_no) === U.van) && (!q || r.name.includes(q) || String(r.number) === q) && (!U.only || Math.abs(num(r.total_due)) > 0.0005));
+  const s = k => rows.reduce((x, r) => x + num(r[k]), 0), ag = ['age_0_7', 'age_8_15', 'age_16_30', 'age_31_60', 'age_60p'];
+  return `<div class="panel"><div class="sec-head"><div><h2>العملاء</h2></div><span class="controls"><label class="toggle"><input type="checkbox" id="uOnly" ${U.only ? 'checked' : ''}> عليهم رصيد فقط</label>
+      <select id="uVan" aria-label="السيارة"><option value="">كل السيارات</option>${U.d.vans.map(v => `<option value="${v.van_no}" ${String(v.van_no) === U.van ? 'selected' : ''}>سيارة ${v.van_no}</option>`).join('')}</select>
+      <input id="uQ" value="${esc(U.q)}" placeholder="بحث" autocomplete="off"><button class="btn" type="button" data-u="new">إضافة عميل</button></span></div>
+    ${f ? `<form id="uForm" novalidate style="margin-bottom:14px"><div class="card-grid"><div class="field wide"><label for="u_name">اسم العميل</label><input id="u_name" name="name" value="${esc(f.name || '')}" autocomplete="off"></div>
+      <div class="field"><label for="u_van">السيارة</label><select id="u_van" name="van_no">${U.d.vans.map(v => `<option value="${v.van_no}" ${f.van_no === v.van_no ? 'selected' : ''}>سيارة ${v.van_no}</option>`).join('')}</select></div>
+      <div class="field"><label for="u_kind">النوع</label><select id="u_kind" name="kind"><option ${f.kind === 'ذمم' ? 'selected' : ''}>ذمم</option><option ${f.kind === 'نقدي' ? 'selected' : ''}>نقدي</option></select></div>
+      <div class="field"><label for="u_limit">سقف الذمة</label><input id="u_limit" name="credit_limit" inputmode="decimal" dir="ltr" value="${f.credit_limit ?? ''}"></div>
+      <div class="field"><label for="u_phone">الهاتف</label><input id="u_phone" name="phone" dir="ltr" value="${esc(f.phone || '')}" autocomplete="off"></div></div>
+      <div class="err" id="uErr" hidden></div><div class="controls" style="margin-top:12px"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-u="cancel">إلغاء</button></div></form>` : ''}
+    ${rows.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>العميل</th><th>سيارة</th><th class="n">الرصيد</th><th class="n">شيكات معلّقة</th><th class="n">المستحق</th><th class="n">السقف</th><th class="n">0–7</th><th class="n">8–15</th><th class="n">16–30</th><th class="n">31–60</th><th class="n">+60</th><th>آخر تسديد</th></tr></thead><tbody>
+      ${rows.map(r => `<tr data-ucust="${r.customer_id}" style="cursor:pointer${r.active ? '' : ';opacity:.5'}"><td>${esc(r.name)}</td><td>${r.van_no}</td><td class="n">${jd0(r.closing)}</td><td class="n">${jd0(r.cheques_pending)}</td><td class="n"><b>${jd0(r.total_due)}</b></td><td class="n"${num(r.over_limit) > 0 ? ' style="color:#b4372f"' : ''}>${r.credit_limit == null ? '' : jd0(r.credit_limit) || '0'}</td>${ag.map(k => `<td class="n"${k === 'age_60p' && num(r[k]) > 0 ? ' style="color:#b4372f"' : ''}>${jd0(r[k])}</td>`).join('')}<td>${r.last_payment ? vD(r.last_payment) : ''}</td></tr>`).join('')}
+      <tr class="xtot"><td><b>المجموع (${rows.length})</b></td><td></td><td class="n"><b>${jd0(s('closing'))}</b></td><td class="n"><b>${jd0(s('cheques_pending'))}</b></td><td class="n"><b>${jd0(s('total_due'))}</b></td><td></td>${ag.map(k => `<td class="n"><b>${jd0(s(k))}</b></td>`).join('')}<td></td></tr></tbody></table></div>` : '<div class="empty">لا عملاء.</div>'}</div>`;
+};
+function custStatement(){
+  const st = U.st, c = st.customer, all = st.rows || []; let run = 0, td = 0, tc = 0;
+  for (const r of all) if (U.from && r.day < U.from) run += num(r.debit) - num(r.credit);
+  const open = run, rows = all.filter(r => (!U.from || r.day >= U.from) && (!U.to || r.day <= U.to));
+  return `<div class="panel"><div class="sec-head"><div><h2>كشف حساب: ${esc(c.name)} · سيارة ${c.van_no}</h2></div><span class="controls"><input type="date" id="usFrom" value="${U.from}" aria-label="من"><input type="date" id="usTo" value="${U.to}" aria-label="إلى"><button class="btn sec" type="button" data-u="edit">تعديل العميل</button><button class="btn sec" type="button" data-u="back">رجوع</button></span></div>
+    <div style="overflow-x:auto"><table class="logt"><thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th class="n">مدين</th><th class="n">دائن</th><th class="n">الرصيد</th></tr></thead><tbody>
+    <tr><td></td><td></td><td>رصيد سابق</td><td></td><td></td><td class="n">${bal(open)}</td></tr>
+    ${rows.map(r => { run += num(r.debit) - num(r.credit); td += num(r.debit); tc += num(r.credit); return `<tr><td style="white-space:nowrap">${vD(r.day)}</td><td>${esc(r.kind || '')}</td><td>${esc(r.ref || '')}</td><td class="n">${num(r.debit) ? jd(r.debit) : ''}</td><td class="n">${num(r.credit) ? jd(r.credit) : ''}</td><td class="n">${bal(run)}</td></tr>`; }).join('')}
+    <tr class="xtot"><td></td><td></td><td><b>المجموع</b></td><td class="n"><b>${jd(td)}</b></td><td class="n"><b>${jd(tc)}</b></td><td class="n"><b>${bal(run)}</b></td></tr></tbody></table></div></div>`;
+}
+document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-u],[data-ucust]'); if (!t || !['customers', 'custnew'].includes(current())) return;
+  if (t.dataset.ucust) { try { $('#status').textContent = '…'; U.st = await API.custStatement(Number(t.dataset.ucust)); U.from = ''; U.to = ''; } catch(ex) { toast(cleanError(ex)); } $('#status').textContent = ''; return render(); }
+  const v = t.dataset.u; if (v === 'back') U.st = null; else if (v === 'new') U.form = {kind: 'ذمم'}; else if (v === 'edit') { U.form = {...U.st.customer}; U.st = null; }
+  else if (v === 'cancel') { U.form = null; if (current() === 'custnew') { location.hash = 'customers'; return; } } render(); const i = $('#u_name'); if (i) i.focus(); });
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'uOnly') { U.only = t.checked; render(); } else if (t.id === 'uVan') { U.van = t.value; render(); } else if (t.id === 'usFrom' || t.id === 'usTo') { U[t.id === 'usFrom' ? 'from' : 'to'] = t.value; render(); } });
+document.addEventListener('input', e => { if (e.target.id === 'uQ') { U.q = e.target.value; const p = e.target.selectionStart; render(); const i = $('#uQ'); i.focus(); i.setSelectionRange(p, p); } });
+document.addEventListener('submit', async e => { if (e.target.id !== 'uForm') return; e.preventDefault(); const fd = new FormData(e.target), er = $('#uErr');
+  const p = {id: U.form.id || '', name: (fd.get('name') || '').trim(), van_no: Number(fd.get('van_no')), kind: fd.get('kind'), credit_limit: String(fd.get('credit_limit') || '').replace(',', '.').trim(), phone: (fd.get('phone') || '').trim()};
+  if (!p.name) { er.textContent = 'اكتب اسم العميل.'; er.hidden = false; return; }
+  try { U.d = await API.saveCustomer(p); U.form = null; toast('حُفظ العميل'); if (current() === 'custnew') location.hash = 'customers'; else render(); } catch(ex) { er.textContent = cleanError(ex); er.hidden = false; } });
 const current = () => { const x = location.hash.slice(1); if (X.views[x]) return x; return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
 // ================================================================ the menu: headers and what sits under each
 const MENU = [
   ['الوارد', [['بانتظار القبول', 'inbox']]],
   ['الحسابات', [['شجرة الحسابات', 'tree'], ['مراكز الكلفة', 'centers'], ['دفتر الأستاذ', 'ledger'], ['ميزان المراجعة', 'trial'], ['الموازنة', 'budget'], ['الأرباح والخسائر', 'pl'], ['الميزانية', 'bs']]],
   ['فواتير', [['بحث فاتورة'], ['فواتير مشتريات'], ['فواتير مبيعات']]],
-  ['العملاء', [['كشف حساب عميل'], ['إضافة عميل']]],
+  ['العملاء', [['كشف حساب عميل', 'customers'], ['إضافة عميل', 'custnew']]],
   ['الموردون', [['كشف حساب مورد', 'suppliers'], ['إضافة مورد', 'supnew']]],
   ['المستودعات', [['الأصناف', 'items'], ['شجرة الأصناف', 'itree'], ['الجرد'], ['التحويلات']]],
   ['سندات', [['سند قيد', 'entries'], ['سند صرف شيك', 'vcheque'], ['سند قبض', 'vreceipt'], ['سند دفع', 'vpayment'], ['قيود دورية', 'recurring']]],
