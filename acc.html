@@ -180,6 +180,49 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 @media (max-width:900px){.px nav.tabs{overflow-x:auto;gap:0;align-items:center}.px nav.tabs .grp{border:0;flex:none;display:flex;align-items:center;white-space:nowrap;border-radius:4px}.px nav.tabs .grp.open{background:rgba(255,255,255,.06)}.px nav.tabs .gh{width:auto}.px nav.tabs .gl{display:none}.px nav.tabs .grp.open>.gl{display:block}.px nav.tabs .gl>div{display:flex;padding:0!important;transform:none}.px nav.tabs .gl a,.px nav.tabs .soon{padding:6px 10px}}
 .logt tr.xtot td{border-top:1px solid currentColor;border-bottom:3px double currentColor}
 .logt .n small{font-size:11px}
+.px{--s1:#257de0;--s2:#f47230;--crit:#c7302f;--e:cubic-bezier(.2,0,0,1)}
+.px .recent{gap:10px;margin:0 0 16px}
+.px .rc{gap:10px;padding:12px 16px;font-size:15px;font-weight:500;min-height:52px;min-width:150px;max-width:260px;flex:1 1 150px;border-radius:6px;transition:border-color .15s var(--e),background .15s var(--e)}
+.px .rc svg{width:24px;height:24px}
+.px .rc:hover{background:var(--a-wine-soft)}
+.px .home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.px .home .todo,.px .home .hsales{grid-column:1/-1}
+.px .home .panel{padding:16px 18px}
+.px .home .sec-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.px .home .sec-head h2{font-size:16px}
+.px .home .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.px .todo{display:flex;gap:10px;flex-wrap:wrap}
+.px .todo a{flex:1 1 170px;display:flex;align-items:baseline;gap:8px;padding:12px 16px;background:var(--a-paper);border:1px solid var(--a-line);border-inline-start:3px solid var(--a-wine);border-radius:4px;color:var(--a-ink);text-decoration:none;font-size:14px}
+.px .todo a b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--a-wine)}
+.px .todo a:hover{background:var(--a-wine-soft)}
+.px .lg{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--a-soft)}
+.px .lg i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.px .lg b{color:var(--a-ink);font-variant-numeric:tabular-nums}
+.px .chart{position:relative;direction:ltr}
+.px .chart svg{display:block;touch-action:pan-y}
+.px .chart .gr{stroke:var(--a-line);stroke-width:1}
+.px .chart .ax{fill:var(--a-soft);font-size:12px;font-variant-numeric:tabular-nums}
+.px .chart .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.px .chart .s1{stroke:var(--s1)}.px .chart .s2{stroke:var(--s2)}
+.px .chart .pt{stroke:#fff;stroke-width:2}.px .chart .pt.s1{fill:var(--s1)}.px .chart .pt.s2{fill:var(--s2)}
+.px .chart .cx{stroke:var(--a-soft);stroke-width:1;stroke-dasharray:3 3}
+.px .tip,.tip.float{position:absolute;z-index:5;direction:rtl;background:#23272e;color:#fff;border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.6;pointer-events:none;white-space:nowrap;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+.tip.float{position:fixed;z-index:2147483000;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif}
+.px .tip[hidden],.tip.float[hidden]{display:none}
+.px .tip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-inline-end:6px;vertical-align:middle}
+.px .hb{display:grid;gap:10px}
+.px .hb-r{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;align-items:center;gap:10px;font-size:14px}
+.px .hb-r[data-led]{cursor:pointer}
+.px .hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px .hb-f{color:var(--crit);font-weight:600;font-size:12px}
+.px .hb-t{height:12px;display:flex}
+.px .hb-t i{display:block;height:100%;background:var(--s1);border-radius:4px 0 0 4px;transform-origin:right center}
+.px .hb-t i.crit{background:var(--crit)}
+.px .hb-v{font-variant-numeric:tabular-nums;font-weight:600;min-width:56px;text-align:end}
+@keyframes hmDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes hmGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:no-preference){.px .chart .ln.draw{stroke-dasharray:1;animation:hmDraw .4s var(--e) both}.px .chart .ln.s2.draw{animation-delay:.08s}.px .hb-t i{animation:hmGrow .4s var(--e) both;animation-delay:calc(var(--i)*40ms)}}
+@media (max-width:900px){.px .home{grid-template-columns:minmax(0,1fr)}.px .rc{flex:1 1 calc(50% - 10px);min-width:0;font-size:16px}.px .hb-r{font-size:15px}}
 .px .elt tr:focus-within,.px .elt tr:focus-within td,.px .logt tr:focus-within td{background:#fbf3f4!important}
 .apick{position:fixed;z-index:2147483000;direction:rtl;background:#fff;color:#1c1f24;border:1px solid #cfd4da;border-radius:6px;box-shadow:0 8px 24px rgba(20,24,32,.16);padding:4px;max-height:320px;overflow:auto;font:13.5px/1.4 "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color-scheme:light}
 .apick [role=option]{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:4px;cursor:pointer}
@@ -221,7 +264,7 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 22</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 23</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -263,6 +306,7 @@ const API = {
   unpost: id => rpc('acw_unpost', {p_token: TOKEN, p_id: Number(id)}),
   delEntry: id => rpc('acw_delete_entry', {p_token: TOKEN, p_id: Number(id)}),
   delAccount: id => rpc('acw_delete_account', {p_token: TOKEN, p_id: Number(id)}),
+  home: () => rpc('acw_home', {p_token: TOKEN}),
   ledger: (a, f, t) => rpc('acw_ledger', {p_token: TOKEN, p_account: Number(a), p_from: f || null, p_to: t || null}),
   trial: (f, t) => rpc('acw_trial', {p_token: TOKEN, p_from: f, p_to: t}),
   items: () => rpc('acw_items', {p_token: TOKEN}),
@@ -527,13 +571,13 @@ document.addEventListener('submit', async e => {
 
 // ================================================================ the last five things used, along the top
 const RSV = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const RIC = {tree: RSV('<rect x="7" y="2.500" width="6" height="4"/><rect x="2" y="13.500" width="5" height="4"/><rect x="13" y="13.500" width="5" height="4"/><path d="M10 6.500v3.500M4.500 13.500V10h11v3.500"/>'),
+const RIC = {home: RSV('<path d="M3 9.500 10 3.500l7 6V17h-4.500v-4.500h-5V17H3z"/>'), tree: RSV('<rect x="7" y="2.500" width="6" height="4"/><rect x="2" y="13.500" width="5" height="4"/><rect x="13" y="13.500" width="5" height="4"/><path d="M10 6.500v3.500M4.500 13.500V10h11v3.500"/>'),
   entries: RSV('<path d="M5 2.500h10v15l-2.500-1.500L10 17.500 7.500 16 5 17.500z"/><path d="M8 7h4M8 10h4"/>'),
   log: RSV('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/>'),
   users: RSV('<circle cx="10" cy="7" r="3"/><path d="M4 17c.6-3 3-4.500 6-4.500s5.400 1.500 6 4.500"/>'),
   acc: RSV('<path d="M4 3h12v14H4z"/><path d="M10 3v14M4 7h12"/>'),
   newEntry: RSV('<path d="M4 3h12v14H4z"/><path d="M10 7v6M7 10h6"/>')};
-const VIEWN = {banks:'الحسابات البنكية', bankrec:'التسوية البنكية', customers:'العملاء', custnew:'إضافة عميل', vreceipt:'سند قبض', vpayment:'سند دفع', vcheque:'سند صرف شيك', recurring:'قيود دورية', recdep:'الاستهلاك الشهري', recrent:'الإيجارات', cheques:'الشيكات', centers:'مراكز الكلفة', budget:'الموازنة', inbox:'بانتظار القبول', pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', supnew:'إضافة مورد', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
+const VIEWN = {home:'الرئيسية', banks:'الحسابات البنكية', bankrec:'التسوية البنكية', customers:'العملاء', custnew:'إضافة عميل', vreceipt:'سند قبض', vpayment:'سند دفع', vcheque:'سند صرف شيك', recurring:'قيود دورية', recdep:'الاستهلاك الشهري', recrent:'الإيجارات', cheques:'الشيكات', centers:'مراكز الكلفة', budget:'الموازنة', inbox:'بانتظار القبول', pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', supnew:'إضافة مورد', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
 function recent(k, t, ic){ const r = store.get('ac_recent', []).filter(x => x.k !== k); r.unshift({k, t, ic}); store.set('ac_recent', r.slice(0, 5)); }
 function recentHtml(){ const r = store.get('ac_recent', []); return r.length ? `<div class="recent" aria-label="آخر ما استُعمل">${r.map(x => `<button type="button" class="rc" data-rc="${esc(x.k)}" title="${esc(x.t)}">${RIC[x.ic] || ''}<span>${esc(x.t)}</span></button>`).join('')}</div>` : ''; }
 let lastView = null;
@@ -1033,9 +1077,58 @@ async function xlsxRows(file){
   document.addEventListener('focusout', e => { if (e.target === inp) setTimeout(() => { if (document.activeElement !== inp) close(); }, 120); });
   addEventListener('scroll', e => { if (box && !box.contains(e.target)) draw(); }, true); addEventListener('resize', close);
 })();
-const current = () => { const x = location.hash.slice(1); if (X.views[x]) return x; return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : 'tree'); };
+// ================================================================ home: what needs doing today, and four pictures of the business
+const HM = {d: null, table: false, played: false};
+X.loads.home = async () => { HM.d = await API.home(); };
+const n0 = v => Math.round(num(v)).toLocaleString('en-US'), dM = v => String(v).slice(8, 10) + '/' + String(v).slice(5, 7);
+function hBars(rows, opt = {}){   // one measure over a short list: thin bars from the label side, the value written at each bar's end
+  const max = Math.max(1, ...rows.map(r => Math.abs(num(r.v)))), tot = rows.reduce((s, r) => s + Math.abs(num(r.v)), 0) || 1;
+  return `<div class="hb">${rows.map((r, i) => `<div class="hb-r" data-tip="${esc(r.name)}: ${jd(r.v)}${opt.share ? ' (' + (Math.abs(num(r.v)) / tot * 100).toFixed(0) + '%)' : ''}"${r.code ? ` data-led="${esc(r.code)}"` : ''}><span class="hb-l">${esc(r.name)}${r.flag ? ` <small class="hb-f">${esc(r.flag)}</small>` : ''}</span><span class="hb-t"><i class="${r.flag ? 'crit' : ''}" style="width:${Math.max(1.5, Math.abs(num(r.v)) / max * 100)}%;--i:${i}"></i></span><span class="hb-v">${n0(r.v)}</span></div>`).join('')}</div>`;
+}
+X.views.home = () => {
+  const d = HM.d; if (!d) return '<div class="panel empty">…</div>';
+  const t = d.todo, a = d.ages, todo = [[t.drafts, 'سند غير مرحّل', 'entries'], [t.pending, 'بانتظار القبول', 'inbox'], [t.cheques, 'شيك يستحق خلال أسبوع', 'cheques'], [t.bank, 'حركة بنكية جديدة', 'bankrec']].filter(x => num(x[0]) > 0);
+  const tb = d.sales.reduce((s, x) => s + num(x.b), 0), tw = d.sales.reduce((s, x) => s + num(x.w), 0), days = d.sales.filter(x => num(x.b) || num(x.w));
+  return `<div class="home">
+    ${todo.length ? `<div class="todo" aria-label="يحتاج منك اليوم">${todo.map(x => `<a href="#${x[2]}"><b>${x[0]}</b> ${x[1]}</a>`).join('')}</div>` : ''}
+    <section class="panel hsales"><div class="sec-head"><div><h2>المبيعات اليومية، آخر 30 يوماً</h2></div><span class="controls"><span class="lg"><i style="background:var(--s1)"></i>الفروع <b>${n0(tb)}</b></span><span class="lg"><i style="background:var(--s2)"></i>الجملة <b>${n0(tw)}</b></span><button class="btn sec" type="button" data-hm="table" aria-pressed="${HM.table}">${HM.table ? 'رسم' : 'جدول'}</button></span></div>
+      ${HM.table ? `<div style="overflow-x:auto;max-height:300px"><table class="logt"><thead><tr><th>اليوم</th><th class="n">الفروع</th><th class="n">الجملة</th><th class="n">المجموع</th></tr></thead><tbody>${days.map(x => `<tr><td>${vD(x.day)}</td><td class="n">${jd0(x.b)}</td><td class="n">${jd0(x.w)}</td><td class="n"><b>${jd(num(x.b) + num(x.w))}</b></td></tr>`).join('') || '<tr><td colspan="4" class="empty">لا مبيعات في هذه الفترة.</td></tr>'}</tbody></table></div>` : '<div class="chart" id="hmChart" role="img" aria-label="مبيعات الفروع والجملة يوماً بيوم"></div>'}
+      ${d.sales_unposted ? '<p class="muted" style="margin:6px 0 0">تشمل سندات لم تُرحَّل بعد.</p>' : ''}</section>
+    <section class="panel"><div class="sec-head"><div><h2>أعمار ذمم العملاء</h2></div><span class="controls"><a class="muted" href="#customers">${n0(a.due)} مستحق${num(a.over) ? ' · ' + a.over + ' فوق السقف' : ''}</a></span></div>
+      ${hBars([{name: 'حتى 7 أيام', v: a.a1}, {name: '8 إلى 15', v: a.a2}, {name: '16 إلى 30', v: a.a3}, {name: '31 إلى 60', v: a.a4}, {name: 'أكثر من 60', v: a.a5, flag: num(a.a5) > 0 ? 'متأخر' : ''}], {share: true})}</section>
+    <section class="panel"><div class="sec-head"><div><h2>النقد والبنوك والشيكات</h2></div></div>${d.money.length ? hBars(d.money.map(m => ({name: m.name, v: m.bal, code: m.code}))) : '<div class="empty">لا أرصدة بعد.</div>'}</section>
+    <section class="panel"><div class="sec-head"><div><h2>أكبر الذمم</h2></div><span class="controls"><a class="muted" href="#customers">كل العملاء</a></span></div>
+      ${d.top.length ? `<table class="logt"><thead><tr><th>العميل</th><th>سيارة</th><th class="n">المستحق</th><th class="n">أقدم من 60 يوماً</th></tr></thead><tbody>${d.top.map(c => `<tr><td>${esc(c.name)}</td><td>${c.van}</td><td class="n"><b>${jd(c.due)}</b></td><td class="n"${num(c.old) > 0 ? ' style="color:var(--crit)"' : ''}>${jd0(c.old)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">لا ذمم.</div>'}</section>
+    <section class="panel"><div class="sec-head"><div><h2>أعلى المصاريف والمشتريات هذا الشهر</h2></div></div>${d.expenses.length ? hBars(d.expenses.map(m => ({name: m.name, v: m.amt, code: m.code})), {share: true}) : '<div class="empty">لا مصاريف مسجلة هذا الشهر.</div>'}</section>
+  </div>`;
+};
+// the line chart is drawn at the box's real width so its text never shrinks; hovering shows one day's figures
+function hmDraw(){
+  const el = $('#hmChart'), d = HM.d; if (!el || !d) return; const W = Math.max(300, el.clientWidth), H = W < 520 ? 210 : 250, pl = 8, pr = 50, pt = 12, pb = 26, S = d.sales, n = S.length;
+  const max = Math.max(1, ...S.map(x => Math.max(num(x.b), num(x.w)))), step = [1, 2, 2.5, 5, 10].map(m => m * Math.pow(10, Math.floor(Math.log10(max / 3)))).find(s => max / s <= 4) || max, top = Math.ceil(max / step) * step;
+  const X0 = i => pl + (W - pl - pr) * i / (n - 1), Y0 = v => pt + (H - pt - pb) * (1 - num(v) / top), path = k => S.map((x, i) => (i ? 'L' : 'M') + X0(i).toFixed(1) + ' ' + Y0(x[k]).toFixed(1)).join('');
+  let g = ''; for (let v = 0; v <= top + 1e-9; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y0(v)}" y2="${Y0(v)}" class="gr"/><text x="${W - pr + 6}" y="${Y0(v) + 4}" class="ax">${n0(v)}</text>`;
+  const every = W < 520 ? 7 : 5; let xl = ''; S.forEach((x, i) => { if ((n - 1 - i) % every === 0) xl += `<text x="${X0(i)}" y="${H - 6}" class="ax" text-anchor="middle">${dM(x.day)}</text>`; });
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" direction="ltr">${g}${xl}<path d="${path('b')}" class="ln s1${HM.played ? '' : ' draw'}" pathLength="1"/><path d="${path('w')}" class="ln s2${HM.played ? '' : ' draw'}" pathLength="1"/>
+    <line class="cx" y1="${pt}" y2="${H - pb}" hidden/><circle class="pt s1" r="4.5" hidden/><circle class="pt s2" r="4.500" hidden/><rect x="${pl}" y="${pt}" width="${W - pl - pr}" height="${H - pt - pb}" fill="transparent" class="hit"/></svg><div class="tip" hidden></div>`;
+  HM.played = true;
+  const svg = el.firstChild, tip = el.querySelector('.tip'), cx = svg.querySelector('.cx'), p1 = svg.querySelector('.pt.s1'), p2 = svg.querySelector('.pt.s2');
+  const show = e => { const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - pl) / ((W - pl - pr) / (n - 1))))), x = S[i];
+    cx.setAttribute('x1', X0(i)); cx.setAttribute('x2', X0(i)); p1.setAttribute('cx', X0(i)); p1.setAttribute('cy', Y0(x.b)); p2.setAttribute('cx', X0(i)); p2.setAttribute('cy', Y0(x.w)); [cx, p1, p2].forEach(o => o.removeAttribute('hidden'));
+    tip.innerHTML = `<b>${vD(x.day)}</b><span><i style="background:var(--s1)"></i>الفروع ${jd(x.b)}</span><span><i style="background:var(--s2)"></i>الجملة ${jd(x.w)}</span><span>المجموع ${jd(num(x.b) + num(x.w))}</span>`; tip.hidden = false;
+    const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(W - tw, X0(i) + (X0(i) > W / 2 ? -tw - 12 : 12))) + 'px'; tip.style.top = pt + 'px'; };
+  const hide = () => { [cx, p1, p2].forEach(o => o.setAttribute('hidden', '')); tip.hidden = true; };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show); svg.addEventListener('pointerleave', hide);
+}
+addEventListener('resize', () => { if (current() === 'home') hmDraw(); });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-hm]'); if (!t || current() !== 'home') return; HM.table = !HM.table; render(); });
+// bar tooltip: the exact figure follows the pointer
+{ let tp = null; document.addEventListener('pointermove', e => { const r = e.target.closest && e.target.closest('.hb-r'); if (!r) { if (tp) tp.hidden = true; return; } if (!tp) { tp = document.createElement('div'); tp.className = 'tip float'; document.body.appendChild(tp); }
+    tp.textContent = r.dataset.tip; tp.hidden = false; tp.style.left = Math.min(innerWidth - tp.offsetWidth - 8, e.clientX + 14) + 'px'; tp.style.top = (e.clientY + 16) + 'px'; }); }
+const current = () => { const x = location.hash.slice(1); if (X.views[x]) return x; return x === 'log' ? 'log' : x === 'entries' ? 'entries' : (x === 'users' && API.users ? 'users' : x === 'tree' ? 'tree' : 'home'); };
 // ================================================================ the menu: headers and what sits under each
 const MENU = [
+  ['الرئيسية', [['لوحة المتابعة', 'home']]],
   ['الوارد', [['بانتظار القبول', 'inbox']]],
   ['الحسابات', [['شجرة الحسابات', 'tree'], ['مراكز الكلفة', 'centers'], ['دفتر الأستاذ', 'ledger'], ['ميزان المراجعة', 'trial'], ['الموازنة', 'budget'], ['الأرباح والخسائر', 'pl'], ['الميزانية', 'bs']]],
   ['فواتير', [['بحث فاتورة'], ['فواتير مشتريات'], ['فواتير مبيعات']]],
@@ -1072,6 +1165,7 @@ function render(){
   navMark();
   if (lastView !== current()) { lastView = current(); recent('view:' + lastView, VIEWN[lastView], lastView); }
   $('#main').innerHTML = recentHtml() + (X.views[current()] ? X.views[current()]() : current() === 'log' ? viewLog() : current() === 'entries' ? viewEntries() : current() === 'users' ? viewUsers() : viewTree());
+  if (current() === 'home') hmDraw();
 }
 function fail(ex){ $('#main').innerHTML = `<div class="panel" style="border-color:#b4372f"><p>${esc(connectionMessage(ex))}</p><div class="controls"><button class="btn sec" type="button" data-act="retry">أعد المحاولة</button></div></div>`; }
 async function loadTree(){ const r = await API.tree(S.to); index(r.accounts); if (!S.centers) { try { S.centers = await API.centers(); } catch(e) { S.centers = []; } } if (S.setup === undefined) { try { S.setup = !!(await API.setup()).open; } catch(e) { S.setup = false; } } }
