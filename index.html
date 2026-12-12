@@ -240,10 +240,12 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
   tr.click td{transition:background-color var(--t1) var(--e)}
   .icon-btn:active,.ghost:active,.chip button:active{transform:scale(.96)}
   #main.kx-in{animation:kxIn var(--t2) var(--e) both}
+  .sheet.kx-stay{animation:kxStay var(--t2) var(--e)}
   .sheet{animation:rise var(--t2) var(--e)}.overlay{animation:fadein var(--t1) var(--e)}
   .toast:not([hidden]){animation:kxToast var(--t2) var(--e) both}
 }
 @keyframes kxIn{from{opacity:0;transform:translateY(6px)}}
+@keyframes kxStay{40%{transform:scale(1.015);box-shadow:0 0 0 4px var(--sun)}}
 @keyframes kxToast{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @media (max-width:900px){
   input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important;min-height:44px}
@@ -330,7 +332,7 @@ const today = iso(new Date(Date.now() - new Date().getTimezoneOffset()*60000));
 const METHODS = ['نقدي','تسديد ذمم سابقة','تحويل بنكي (كليك)','شيك'];
 const RECEIPTS = ['نقدي','ذمم'];
 
-function toast(t){ const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>el.hidden=true,2600); }
+function toast(t){ toast.n = (toast.n || 0) + 1; const el=$('#toast'); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>el.hidden=true,2600); }
 window.copyTable = function(id){
   const t=document.getElementById(id); if(!t) return;
   const text=[...t.rows].filter(r=>!r.classList.contains('foot-heads') && !r.hidden).map(r=>[...r.cells].filter(c=>!c.classList.contains('noexp')).map(c=>c.innerText.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
@@ -528,17 +530,21 @@ function openModal(html, onSubmit){
     <div class="err" id="merr" hidden></div>
     <div class="sheet-foot"><span class="grow muted" id="mnote"></span><span style="display:inline-flex;gap:8px"><button type="button" class="btn sec" id="mcancel">إلغاء</button><button type="submit" class="btn" id="msave">حفظ</button></span></div>
   </form></div>`;
-  const close = () => { m.innerHTML = ''; };
-  $('#mcancel').onclick = close;
-  m.querySelector('.overlay').addEventListener('click', e => { if (e.target.classList.contains('overlay')) close(); });
-  document.addEventListener('keydown', function k(e){ if(e.key==='Escape'){ close(); document.removeEventListener('keydown',k);} });
+  let dirty = false; const ovl = m.querySelector('.overlay');
+  const close = () => { m.innerHTML = ''; document.removeEventListener('keydown', onKey); };
+  // an entry box closes only by its own buttons; after typing, leaving asks once
+  const leave = () => { const c = $('#mcancel'); if (!c || !ovl.isConnected) return; if (dirty && !c.dataset.sure) { c.dataset.sure = 1; c.textContent = 'تجاهل ما كتبته؟'; c.classList.add('danger'); setTimeout(() => { if (c.isConnected) { delete c.dataset.sure; c.textContent = 'إلغاء'; c.classList.remove('danger'); } }, 4000); return; } close(); };
+  const onKey = e => { if (!ovl.isConnected) { document.removeEventListener('keydown', onKey); return; } if (e.key === 'Escape') leave(); };
+  $('#mcancel').onclick = leave; document.addEventListener('keydown', onKey);
+  $('#mform').addEventListener('input', () => { dirty = true; }); $('#mform').addEventListener('change', () => { dirty = true; });
+  ovl.addEventListener('mousedown', e => { if (e.target === ovl) { const sh = m.querySelector('.sheet'); sh.classList.remove('kx-stay'); void sh.offsetWidth; sh.classList.add('kx-stay'); } });
   $('#mform').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = $('#msave'), err = $('#merr');
     err.hidden = true; btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
     try {
-      const msg = await onSubmit(new FormData($('#mform')), $('#mform'));
-      close(); if (msg) toast(msg); load(); if (after) after();
+      const t0 = toast.n || 0, msg = await onSubmit(new FormData($('#mform')), $('#mform'));
+      close(); if (msg) toast(msg); else if ((toast.n || 0) === t0) toast('تم الحفظ'); load(); if (after) after();
     } catch(ex) {
       err.textContent = ex && ex.code && !/tool_error/.test(ex.code) ? connectionMessage(ex) : cleanError(ex);
       err.hidden = false; btn.disabled = false; btn.textContent = 'حفظ';
