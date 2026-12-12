@@ -1011,7 +1011,7 @@ function statementRows(st){
   const rows = (st.rows||[]).map((s,i)=>{ run += (num(s.debit)||0)-(num(s.credit)||0); return {...s, i:i+1, bal:run}; });
   return {opening: op || 0, rows, closing: run};
 }
-function statementHtml(st){
+function statementHtml(st, live, detail = state.stmtDetail){
   const cu = st.customer || {}; const r = statementRows(st);
   const d = (s) => s ? s.split('-').reverse().join('/') : '';
   return `<div class="stmt-doc" style="background:#fff;color:#111;padding:22px;border-radius:8px;border:1px solid #ccc;font-family:Tahoma,Arial,sans-serif">
@@ -1019,26 +1019,27 @@ function statementHtml(st){
       <img src="${LOGO}" alt="شعار خيرات العز" style="width:70px;height:72px">
       <div><div style="font-size:18px;font-weight:700">شركة خيرات العز للدواجن والمجمدات</div><div style="font-size:12px">لتجارة وتوزيع الدجاج الطازج والمجمد</div><div style="font-size:11px;color:#555">هاتف الادارة: 0793056660 | العنوان: تلاع العلي، سوق السلطان</div></div>
     </div>
-    <div style="text-align:center;font-size:17px;font-weight:700;margin:12px 0">كـشـف حـسـاب عـمـيـل</div>
+    <div style="text-align:center;font-size:17px;font-weight:700;margin:12px 0">كـشـف حـسـاب عـمـيـل${detail ? ' — مفصّل' : ''}</div>
     <table style="font-size:12px;margin-bottom:10px"><tbody>
       <tr><td style="background:#eef2f0;color:#111;font-weight:600">اسم العميل</td><td style="color:#111"><b>${esc(cu.name||'')}</b></td><td style="background:#eef2f0;color:#111;font-weight:600">السيارة</td><td style="color:#111">${esc(vanName(cu.van_no))}</td><td style="background:#eef2f0;color:#111;font-weight:600">من تاريخ</td><td style="color:#111">${d(st.from)}</td><td style="background:#eef2f0;color:#111;font-weight:600">إلى تاريخ</td><td style="color:#111">${d(st.to)}</td></tr>
       <tr><td style="background:#eef2f0;color:#111;font-weight:600">رقم العميل</td><td style="color:#111">${esc(cu.number??'')}</td><td style="background:#eef2f0;color:#111;font-weight:600">نوع العميل</td><td style="color:#111">${esc(cu.kind||'')}</td><td style="background:#eef2f0;color:#111;font-weight:600">تاريخ الطباعة</td><td style="color:#111">${d(today)}</td><td style="background:#eef2f0;color:#111;font-weight:600">عدد الحركات</td><td style="color:#111">${r.rows.length}</td></tr>
     </tbody></table>
     <table style="font-size:12px"><thead><tr>${['م','التاريخ','نوع الحركة','البيان / رقم الفاتورة','مدين','دائن','الرصيد'].map(h=>`<th style="background:#1b2f5e;color:#fff;position:static">${h}</th>`).join('')}</tr></thead><tbody>
       <tr><td colspan="6" style="color:#111;font-weight:600">الرصيد السابق المدور كما في ${d(st.from)} (قبل تحصيل الشيكات)</td><td class="n" style="color:#111;font-weight:600">${jd(r.opening)}</td></tr>
-      ${r.rows.map(x=>`<tr><td style="color:#111">${x.i}</td><td style="color:#111">${d(x.day)}</td><td style="color:#111">${esc(x.kind)}</td><td style="color:#111">${esc(x.ref)}</td><td class="n" style="color:#111">${num(x.debit)?jd(x.debit):''}</td><td class="n" style="color:#111">${num(x.credit)?jd(x.credit):''}</td><td class="n" style="color:${x.bal<0?'#b4372f':'#111'}">${jd(x.bal)}</td></tr>`).join('')}
+      ${r.rows.map(x=>`<tr><td style="color:#111">${x.i}</td><td style="color:#111">${d(x.day)}</td><td style="color:#111">${esc(x.kind)}</td><td style="color:#111">${esc(x.ref)}</td><td class="n" style="color:#111">${num(x.debit)?jd(x.debit):''}</td><td class="n" style="color:#111">${num(x.credit)?jd(x.credit):''}</td><td class="n" style="color:${x.bal<0?'#b4372f':'#111'}">${jd(x.bal)}</td></tr>${detail ? (x.lines && x.lines.length ? `<tr><td style="border-top:0"></td><td colspan="6" style="padding:2px 6px 8px;border-top:0"><table style="font-size:11px;width:auto;min-width:60%"><thead><tr>${['الصنف','الكمية','السعر','الإجمالي'].map(h=>`<th style="background:#eef2f0;color:#111;position:static;font-weight:600">${h}</th>`).join('')}</tr></thead><tbody>${x.lines.map(l=>`<tr><td style="color:#111">${esc(l.item)}${num(l.crates)?` <span style="color:#666">(${l.crates} سلة)</span>`:''}</td><td class="n" style="color:#111">${fmt(l.qty,3)}</td><td class="n" style="color:#111">${fmt(l.price,3)}</td><td class="n" style="color:#111">${jd(l.total)}</td></tr>`).join('')}</tbody></table>${x.note?`<div style="font-size:11px;color:#444;margin-top:3px">نوع الفاتورة: ${esc(x.note)}</div>`:''}</td></tr>` : x.kind!=='فاتورة بيع' && x.note && x.note!==x.ref ? `<tr><td style="border-top:0"></td><td colspan="6" style="font-size:11px;color:#444;padding:2px 6px 6px;border-top:0">ملاحظة: ${esc(x.note)}</td></tr>` : '') : ''}`).join('')}
       <tr><td colspan="4" style="background:#eef2f0;color:#111;font-weight:700">المجموع</td><td class="n" style="background:#eef2f0;color:#111;font-weight:700">${jd(sum(r.rows,'debit'))}</td><td class="n" style="background:#eef2f0;color:#111;font-weight:700">${jd(sum(r.rows,'credit'))}</td><td class="n" style="background:#eef2f0;color:#111;font-weight:700">${jd(r.closing)}</td></tr>
     </tbody></table>
     ${num(cu.cheques_pending)?`<p style="font-size:12px;margin:8px 0 0">منها شيكات لم تُحصّل بعد: <b>${jd(cu.cheques_pending)}</b> · الذمة بعد تحصيلها: <b>${jd(r.closing - (num(cu.cheques_pending)||0))}</b></p>`:''}
     <p style="font-size:13px;margin:10px 0 0">الرصيد المستحق كما في ${d(st.to)}: <b>${jd(r.closing)} د.ا</b></p>
   </div>`;
 }
+try { state.stmtDetail = localStorage.getItem('kv_stmt_detail') === '1'; } catch(e) {}
 async function exportStatement(){
   const st = state.stmt; if (!st) return;
   const dl = await window.claude?.use?.('downloads'); if (!dl) { toast('التنزيل غير متاح في هذه الشاشة'); return; }
   const cu = st.customer || {};
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب ${esc(cu.name||'')}</title><style>body{margin:18px;font-family:Tahoma,Arial,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:right}td.n,th.n{text-align:left;direction:ltr}@media print{body{margin:8mm}}</style></head><body>${statementHtml(st)}<p style="font-size:11px;color:#777">اختر طباعة (Ctrl+P) للطباعة أو الحفظ PDF.</p><script>(${alignHeads.toString()})(document);(${enhanceTables.toString()})(document)<\/script></body></html>`;
-  try { await dl.save({filename:`كشف حساب ${cu.name||''} ${st.from} - ${st.to}.html`, data:html}); } catch(e){ if (e && e.code!=='declined') toast('تعذّر التنزيل: '+(e.message||e.code)); }
+  try { await dl.save({filename:`كشف حساب ${state.stmtDetail?'مفصل ':''}${cu.name||''} ${st.from} - ${st.to}.html`, data:html}); } catch(e){ if (e && e.code!=='declined') toast('تعذّر التنزيل: '+(e.message||e.code)); }
 }
 
 // ================================================================ the bank (الايداع والبنك)
@@ -2083,7 +2084,7 @@ function viewDebts(){
       ${small.map(r=>`<tr class="click" data-cust="${r.customer_id}"><td class="n">${r.number}</td><td>${esc(r.name)}</td><td class="n"><b>${jd(r.total_due)}</b></td><td>${r.last_sale||'—'}</td><td>${r.last_payment||'—'}</td><td class="n">${r.idle}</td><td class="noexp keep"><button type="button" class="icon-btn" data-editcust="${r.customer_id}">تعديل</button></td></tr>`).join('')}
       <tr class="total"><td></td><td>الاجمالي · ${small.length} عميل</td><td class="n">${jd(sum(small,'total_due'))}</td><td></td><td></td><td></td><td class="noexp"></td></tr>
       </tbody></table></div>`; })()}
-    ${cu?`<div><div class="sec-head"><div><h2>كشف حساب: ${esc(cu.name)}</h2><p>اختر الفترة. الرصيد الافتتاحي محسوب من كل ما قبلها.</p></div><span class="controls"><span class="toggle">من <input type="date" id="stFrom" value="${esc(st.from)}"></span><span class="toggle">إلى <input type="date" id="stTo" value="${esc(st.to)}"></span><button class="btn" type="button" data-act="stPrint">تنزيل للطباعة / PDF</button></span></div>
+    ${cu?`<div><div class="sec-head"><div><h2>كشف حساب: ${esc(cu.name)}</h2><p>اختر الفترة. الرصيد الافتتاحي محسوب من كل ما قبلها.</p></div><span class="controls"><span class="toggle">من <input type="date" id="stFrom" value="${esc(st.from)}"></span><span class="toggle">إلى <input type="date" id="stTo" value="${esc(st.to)}"></span><span class="toggle" role="group" aria-label="نوع الكشف"><button class="btn${state.stmtDetail?' sec':''}" type="button" data-act="stGen" aria-pressed="${!state.stmtDetail}">كشف عام</button><button class="btn${state.stmtDetail?'':' sec'}" type="button" data-act="stDet" aria-pressed="${!!state.stmtDetail}">كشف مفصّل</button></span><button class="btn" type="button" data-act="stPrint">تنزيل للطباعة / PDF</button></span></div>
       <div style="overflow-x:auto">${statementHtml(st)}</div></div>`:'<p class="note">اضغط على أي عميل لعرض كشف حسابه بين تاريخين، مع شعار الشركة، وتنزيله للطباعة. «نقدي» = التطبيق لا يسمح له إلا بفاتورة نقدية.</p>'}
   </section>`;
 }
@@ -3234,6 +3235,7 @@ main.addEventListener('click', async e=>{
   if (ds.upload) return photoForm(ds.upload, ds.ref, ds.pday || state.day, ds.pvan, ds.title);
   if (ds.photo) return photoViewer(ds.photo, ds.ref, ds.title, ds.pday || state.day, ds.pvan);
   if (ds.receipt) return receiptView(find(D.invoices, ds.receipt));
+  if (ds.act==='stGen' || ds.act==='stDet') { state.stmtDetail = ds.act==='stDet'; try { localStorage.setItem('kv_stmt_detail', state.stmtDetail ? '1' : ''); } catch(e) {} return render(); }
   if (ds.act==='stPrint') return exportStatement();
   if (ds.act==='loadBank') {
     const f=$('#bFrom').value, to=$('#bTo').value; state.bank={from:f,to:to};

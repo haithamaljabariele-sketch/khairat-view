@@ -264,7 +264,7 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
 </style>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 23</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 24</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -894,13 +894,14 @@ function custStatement(){
   const st = U.st, c = st.customer, all = st.rows || []; let run = 0, td = 0, tc = 0;
   for (const r of all) if (U.from && r.day < U.from) run += num(r.debit) - num(r.credit);
   const open = run, rows = all.filter(r => (!U.from || r.day >= U.from) && (!U.to || r.day <= U.to));
-  return `<div class="panel"><div class="sec-head"><div><h2>كشف حساب: ${esc(c.name)} · سيارة ${c.van_no}</h2></div><span class="controls"><input type="date" id="usFrom" value="${U.from}" aria-label="من"><input type="date" id="usTo" value="${U.to}" aria-label="إلى"><button class="btn sec" type="button" data-u="edit">تعديل العميل</button><button class="btn sec" type="button" data-u="back">رجوع</button></span></div>
+  return `<div class="panel"><div class="sec-head"><div><h2>كشف حساب: ${esc(c.name)} · سيارة ${c.van_no}</h2></div><span class="controls"><input type="date" id="usFrom" value="${U.from}" aria-label="من"><input type="date" id="usTo" value="${U.to}" aria-label="إلى"><button class="btn${U.det ? ' sec' : ''}" type="button" data-u="gen" aria-pressed="${!U.det}">كشف عام</button><button class="btn${U.det ? '' : ' sec'}" type="button" data-u="det" aria-pressed="${!!U.det}">كشف مفصّل</button><button class="btn sec" type="button" data-u="edit">تعديل العميل</button><button class="btn sec" type="button" data-u="back">رجوع</button></span></div>
     <div style="overflow-x:auto"><table class="logt"><thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th class="n">مدين</th><th class="n">دائن</th><th class="n">الرصيد</th></tr></thead><tbody>
     <tr><td></td><td></td><td>رصيد سابق</td><td></td><td></td><td class="n">${bal(open)}</td></tr>
-    ${rows.map(r => { run += num(r.debit) - num(r.credit); td += num(r.debit); tc += num(r.credit); return `<tr><td style="white-space:nowrap">${vD(r.day)}</td><td>${esc(r.kind || '')}</td><td>${esc(r.ref || '')}</td><td class="n">${num(r.debit) ? jd(r.debit) : ''}</td><td class="n">${num(r.credit) ? jd(r.credit) : ''}</td><td class="n">${bal(run)}</td></tr>`; }).join('')}
+    ${rows.map(r => { run += num(r.debit) - num(r.credit); td += num(r.debit); tc += num(r.credit); return `<tr><td style="white-space:nowrap">${vD(r.day)}</td><td>${esc(r.kind || '')}</td><td>${esc(r.ref || '')}</td><td class="n">${num(r.debit) ? jd(r.debit) : ''}</td><td class="n">${num(r.credit) ? jd(r.credit) : ''}</td><td class="n">${bal(run)}</td></tr>${U.det ? (r.lines && r.lines.length ? `<tr class="sdet"><td></td><td colspan="5"><table class="logt" style="width:auto;min-width:55%;font-size:.86em"><thead><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">الإجمالي</th></tr></thead><tbody>${r.lines.map(l => `<tr><td>${esc(l.item)}</td><td class="n">${num(l.qty).toFixed(3)}</td><td class="n">${num(l.price).toFixed(3)}</td><td class="n">${jd(l.total)}</td></tr>`).join('')}</tbody></table>${r.note ? `<small class="muted">نوع الفاتورة: ${esc(r.note)}</small>` : ''}</td></tr>` : r.kind !== 'فاتورة بيع' && r.note && r.note !== r.ref ? `<tr class="sdet"><td></td><td colspan="5"><small class="muted">ملاحظة: ${esc(r.note)}</small></td></tr>` : '') : ''}`; }).join('')}
     <tr class="xtot"><td></td><td></td><td><b>المجموع</b></td><td class="n"><b>${jd(td)}</b></td><td class="n"><b>${jd(tc)}</b></td><td class="n"><b>${bal(run)}</b></td></tr></tbody></table></div></div>`;
 }
 document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-u],[data-ucust]'); if (!t || !['customers', 'custnew'].includes(current())) return;
+  if (t.dataset.u === 'gen' || t.dataset.u === 'det') { U.det = t.dataset.u === 'det'; return render(); }
   if (t.dataset.ucust) { try { $('#status').textContent = '…'; U.st = await API.custStatement(Number(t.dataset.ucust)); U.from = ''; U.to = ''; } catch(ex) { toast(cleanError(ex)); } $('#status').textContent = ''; return render(); }
   const v = t.dataset.u; if (v === 'back') U.st = null; else if (v === 'new') U.form = {kind: 'ذمم'}; else if (v === 'edit') { U.form = {...U.st.customer}; U.st = null; }
   else if (v === 'cancel') { U.form = null; if (current() === 'custnew') { location.hash = 'customers'; return; } } render(); const i = $('#u_name'); if (i) i.focus(); });
