@@ -261,10 +261,68 @@ body.px{background:var(--a-desk);color:var(--a-ink);font:13.5px/1.5 "IBM Plex Sa
   .px .logt td,.px .logt th{padding-top:10px;padding-bottom:10px}
 }
 @media (prefers-reduced-motion:reduce){.px .logt tbody tr,.px .btn{transition:none}}
+
+/* kx-smooth · unslop passes 1, 5 and 7 on the accounting look: a 4px grid, two weights, hairlines, one radius. Colours are untouched. */
+.px{--r2:10px;--hair:color-mix(in srgb,var(--a-ink) 10%,transparent)}
+body.px{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.px h1,.px h2,.px h3,.px b,.px strong,.px .sec-head h2,.px .home .sec-head h2{font-weight:500}
+.px .panel,.px .tree,.px .eform,.px .tablebox,.px .rc{border-radius:var(--r2);border-color:var(--hair)}
+.px .panel{padding:20px;box-shadow:0 1px 2px rgba(28,31,36,.04)}
+.px .home{gap:16px}
+.px .home .panel{padding:20px 24px}
+.px .home .sec-head{margin-bottom:16px}
+.px .home .sec-head h2{font-size:15px}
+.px .recent{gap:12px;margin:0 0 16px}
+.px .todo{gap:16px}
+.px .todo a{border:1px solid var(--hair);border-radius:var(--r2);padding:16px 20px;gap:12px;color:var(--a-soft);font-size:14px;box-shadow:0 1px 2px rgba(28,31,36,.04);transition:border-color .15s var(--e),background-color .15s var(--e)}
+.px .todo a b{font-size:28px;font-weight:500;line-height:1}
+.px .todo a:hover{border-color:var(--a-rule)}
+.px .logt th{border-bottom:1px solid var(--hair)!important;box-shadow:none;font-weight:400;padding:8px}
+.px .logt td{border-bottom:1px solid var(--hair);padding:12px 8px}
+.px .logt tbody tr:last-child td{border-bottom:0}
+.px .elt tfoot td,.px .logt tr.xtot td{font-weight:500}
+.px .hb{gap:12px}
+.px .hb-t{height:8px;background:var(--a-desk);border-radius:4px;overflow:hidden}
+.px .hb-t i{border-radius:4px}
+.px .hb-v,.px .hb-f,.px .trow .tz.on{font-weight:500}
+.px .chart .gr{stroke:var(--hair)}
+.px .chart .ln{stroke-linejoin:round;stroke-linecap:round}
+.px input,.px select,.px textarea,.px .dp{border-radius:8px!important}
+.px .btn{border-radius:8px;padding:8px 16px}
+.px .acts .btn{padding:4px 12px}
+.px .seg{border-radius:8px;overflow:hidden}
+.px .sheet{border-radius:14px;border-color:var(--hair);padding:24px;gap:16px;box-shadow:0 24px 60px rgba(20,22,28,.18)}
+.px .overlay{background:rgba(28,31,36,.4)}
+.px .trow.sel{box-shadow:none;border-radius:6px}
+@media (min-width:901px){
+  .px nav.tabs{padding:8px;gap:2px}
+  .px nav.tabs .grp{border-top:0}
+  .px nav.tabs .gh{font-weight:500;border-radius:8px;padding:8px 12px}
+  .px nav.tabs .gl a,.px nav.tabs .soon{border-radius:8px;padding:8px 24px 8px 12px}
+  .px nav.tabs a[aria-current="page"]{background:rgba(255,255,255,.1);box-shadow:none}
+}
+
+/* kx-dark · the night ledger: graphite, burgundy as the one accent (lifted for text, kept deep for filled buttons) */
+:root[data-kx="dark"]{--a-rail:#0f1114;--a-rail-ink:#aab1bb;--a-desk:#15171b;--a-paper:#1b1e23;--a-line:#2b2f36;--a-ink:#e8eaed;--a-soft:#9aa1ab;--a-wine:#e58a96;--a-wine-soft:#33191e;--a-rule:#6b333b;color-scheme:dark}
+:root[data-kx="dark"] body.px{--bg:#15171b;--surface:#1b1e23;--sunk:#22262c;--line:#2b2f36;--ink:#e8eaed;--muted:#9aa1ab;--hl:#262a31;--accent:#e58a96;--accent-soft:#33191e;--good:#6fcf97;--warn:#e3b04b;--bad:#ef7a70;--bad-soft:#3b1f1c;--warn-soft:#3a2f17;--good-soft:#1c3326;--rule:#4a4f58;color-scheme:dark}
+:root[data-kx="dark"] .px{--s1:#5aa2f0;--s2:#f58a4f;--crit:#ef6a66;--hair:rgba(255,255,255,.08)}
+:root[data-kx="dark"] .px .btn[type=submit],:root[data-kx="dark"] .px .seg button[aria-pressed="true"],:root[data-kx="dark"] .px .dp-g button.on{background:#8f2a38;border-color:#8f2a38;color:#fff}
+:root[data-kx="dark"] .px .btn[type=submit]:hover{background:#a23444}
+:root[data-kx="dark"] .px .trow{border-bottom-color:rgba(255,255,255,.05)}
+:root[data-kx="dark"] .px .chart .pt{stroke:var(--a-paper)}
+:root[data-kx="dark"] .px .tip,:root[data-kx="dark"] .tip.float{background:#2b2f36;color:#fff}
+:root[data-kx="dark"] .px .elt tr:focus-within,:root[data-kx="dark"] .px .elt tr:focus-within td,:root[data-kx="dark"] .px .logt tr:focus-within td{background:#261a1d!important}
+:root[data-kx="dark"] .px .logt tbody tr:hover{background:#20242a}
+:root[data-kx="dark"] .px .panel,:root[data-kx="dark"] .px .todo a,:root[data-kx="dark"] .px .sheet{box-shadow:none}
+:root[data-kx="dark"] .px .wrap{background:linear-gradient(to left,var(--a-rail) 200px,transparent 200px)}
+@media (max-width:900px){:root[data-kx="dark"] .px .wrap{background:var(--a-desk)}}
 </style>
+<script>/* kx-theme · dark by default, the choice is remembered on this device */
+(function(){ var t = 'dark'; try { t = localStorage.getItem('kx_theme') || 'dark'; } catch (e) {} var r = document.documentElement; r.dataset.kx = t; r.dataset.theme = t; })();
+</script>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 24</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 25</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -1107,7 +1165,7 @@ X.views.home = () => {
 function hmDraw(){
   const el = $('#hmChart'), d = HM.d; if (!el || !d) return; const W = Math.max(300, el.clientWidth), H = W < 520 ? 210 : 250, pl = 8, pr = 50, pt = 12, pb = 26, S = d.sales, n = S.length;
   const max = Math.max(1, ...S.map(x => Math.max(num(x.b), num(x.w)))), step = [1, 2, 2.5, 5, 10].map(m => m * Math.pow(10, Math.floor(Math.log10(max / 3)))).find(s => max / s <= 4) || max, top = Math.ceil(max / step) * step;
-  const X0 = i => pl + (W - pl - pr) * i / (n - 1), Y0 = v => pt + (H - pt - pb) * (1 - num(v) / top), path = k => S.map((x, i) => (i ? 'L' : 'M') + X0(i).toFixed(1) + ' ' + Y0(x[k]).toFixed(1)).join('');
+  const X0 = i => pl + (W - pl - pr) * i / (n - 1), Y0 = v => pt + (H - pt - pb) * (1 - num(v) / top), path = k => { const P = S.map((x, i) => [X0(i), Y0(x[k])]), dx = (W - pl - pr) / (n - 1), sl = P.map((p, i) => i < n - 1 ? (P[i + 1][1] - p[1]) / dx : 0), m = P.map((p, i) => i === 0 ? sl[0] : i === n - 1 ? sl[n - 2] : sl[i - 1] * sl[i] <= 0 ? 0 : 2 * sl[i - 1] * sl[i] / (sl[i - 1] + sl[i])); let d = 'M' + P[0][0].toFixed(1) + ' ' + P[0][1].toFixed(1); for (let i = 0; i < n - 1; i++) d += 'C' + (P[i][0] + dx / 3).toFixed(1) + ' ' + (P[i][1] + m[i] * dx / 3).toFixed(1) + ' ' + (P[i + 1][0] - dx / 3).toFixed(1) + ' ' + (P[i + 1][1] - m[i + 1] * dx / 3).toFixed(1) + ' ' + P[i + 1][0].toFixed(1) + ' ' + P[i + 1][1].toFixed(1); return d; };
   let g = ''; for (let v = 0; v <= top + 1e-9; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y0(v)}" y2="${Y0(v)}" class="gr"/><text x="${W - pr + 6}" y="${Y0(v) + 4}" class="ax">${n0(v)}</text>`;
   const every = W < 520 ? 7 : 5; let xl = ''; S.forEach((x, i) => { if ((n - 1 - i) % every === 0) xl += `<text x="${X0(i)}" y="${H - 6}" class="ax" text-anchor="middle">${dM(x.day)}</text>`; });
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" direction="ltr">${g}${xl}<path d="${path('b')}" class="ln s1${HM.played ? '' : ' draw'}" pathLength="1"/><path d="${path('w')}" class="ln s2${HM.played ? '' : ' draw'}" pathLength="1"/>
@@ -1370,5 +1428,15 @@ boot();
   window.DatePick = {parse, show};
 })();
 
+</script>
+<script>
+(function(){ const r = document.documentElement, SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'icon-btn kx-theme';
+  const draw = () => { const d = r.dataset.kx === 'dark'; b.setAttribute('aria-label', d ? 'الوضع الفاتح' : 'الوضع الداكن'); b.title = b.getAttribute('aria-label'); b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (d ? SUN : MOON) + '</svg>'; };
+  b.addEventListener('click', () => { const t = r.dataset.kx === 'dark' ? 'light' : 'dark'; r.dataset.kx = t; r.dataset.theme = t; try { localStorage.setItem('kx_theme', t); } catch (e) {} draw(); window.dispatchEvent(new Event('resize')); });
+  const st = document.createElement('style'); st.textContent = '.kx-theme{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;background:none;border:1px solid transparent;color:inherit;opacity:.8}.kx-theme:hover{opacity:1;border-color:currentColor}.px .titlebar .kx-theme{color:#c9ced6;margin-top:4px}'; document.head.appendChild(st);
+  const put = () => { const host = document.querySelector('header.top .controls') || document.querySelector('.px .titlebar') || document.querySelector('header.top'); if (!host) return setTimeout(put, 300); host.appendChild(b); draw(); };
+  put();
+})();
 </script>
 </body></html>
