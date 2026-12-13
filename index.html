@@ -7,7 +7,7 @@
 <title>خيرات العز — لوحة العرض</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300..700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
 <style>
 /* Layout: a ledger-like workbench — quiet header, tabs as the sheet tabs of the old
    workbook, the two vans always side by side, numbers right-aligned in tabular figures. */
@@ -313,6 +313,13 @@ nav.tabs a[aria-current="page"]{background:rgba(255,255,255,.14);color:#fff;box-
 :root[data-kx="dark"] .sheet h2{color:var(--ink)}
 :root[data-kx="dark"] .dp-g button.on{background:var(--sun);color:#131a2b}
 :root[data-kx="dark"] .panel,:root[data-kx="dark"] .sheet{box-shadow:none}
+
+/* kx-type · Alexandria for the interface; tables stay in IBM Plex Sans Arabic, whose narrower figures keep long columns readable */
+:root{--display:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;--body:"Alexandria","IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;--tbl:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
+body.px{font-family:var(--body)}
+table,table input,table select,table button,.px .tree,.set-grid{font-family:var(--tbl)}
+thead th{font-family:var(--tbl);font-size:.8rem}
+h1,h2,h3,nav.tabs a,.kpi .value{letter-spacing:0}
 </style>
 <script>/* kx-theme · dark by default, the choice is remembered on this device */
 (function(){ var t = 'dark'; try { t = localStorage.getItem('kx_theme') || 'dark'; } catch (e) {} var r = document.documentElement; r.dataset.kx = t; r.dataset.theme = t; })();

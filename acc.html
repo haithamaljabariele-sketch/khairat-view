@@ -4,7 +4,7 @@
 <link rel="icon" href="../khairat-pos/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300..700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#f5f6f7;--surface:#fff;--sunk:#f5f6f7;--line:#dfe2e6;--ink:#1c1f24;--muted:#5d6570}
 *{box-sizing:border-box}body{margin:0}h1,h2,h3{margin:0}
@@ -316,13 +316,20 @@ body.px{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 :root[data-kx="dark"] .px .panel,:root[data-kx="dark"] .px .todo a,:root[data-kx="dark"] .px .sheet{box-shadow:none}
 :root[data-kx="dark"] .px .wrap{background:linear-gradient(to left,var(--a-rail) 200px,transparent 200px)}
 @media (max-width:900px){:root[data-kx="dark"] .px .wrap{background:var(--a-desk)}}
+
+/* kx-type · Alexandria for the interface; tables stay in IBM Plex Sans Arabic, whose narrower figures keep long columns readable */
+:root{--display:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;--body:"Alexandria","IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;--tbl:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
+body.px{font-family:var(--body)}
+table,table input,table select,table button,.px .tree,.set-grid{font-family:var(--tbl)}
+thead th{font-family:var(--tbl);font-size:.8rem}
+h1,h2,h3,nav.tabs a,.kpi .value{letter-spacing:0}
 </style>
 <script>/* kx-theme · dark by default, the choice is remembered on this device */
 (function(){ var t = 'dark'; try { t = localStorage.getItem('kx_theme') || 'dark'; } catch (e) {} var r = document.documentElement; r.dataset.kx = t; r.dataset.theme = t; })();
 </script>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 25</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 26</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
