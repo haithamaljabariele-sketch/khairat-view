@@ -2422,8 +2422,8 @@ function receiptCard(rc){
   const live = lines.filter(p=>!p.deleted);
   return `<div class="panel rcard" style="--cc:${ccol(rc.company)}">
     <div class="panel-head" style="margin-bottom:6px"><h3 style="margin:0">${cchip(rc.company)}</h3><span style="display:inline-flex;gap:6px;align-items:center">${rc.van_no?vanPill(rc.van_no):''}<span class="muted" style="font-size:.75rem">${rc.source==='dashboard'?'اللوحة':rc.source==='app'?'التطبيق':'الإكسل'}</span></span></div>
-    <table class="mini"><tbody>${lines.map(p=>`<tr class="${p.deleted?'gone':''}"><td>${esc(p.item)}${num(p.price)===0?' <span class="pill good">مجاني</span>':''}</td><td class="n">${kg(p.qty)}</td><td class="n">${fmt(p.price,3)}</td><td class="n">${jd(p.total)}</td></tr>`).join('')}
-    <tr class="total"><td>الاجمالي</td><td class="n">${kg(sum(live,'qty'))}</td><td></td><td class="n">${jd(sum(live,'total'))}</td></tr></tbody></table>
+    <table class="mini"><tbody>${lines.map(p=>`<tr class="${p.deleted?'gone':''}"><td>${esc(p.item)}${num(p.price)===0?' <span class="pill good">مجاني</span>':''}</td><td class="n">${kg(p.qty)}</td><td class="n">${fmt(p.price,3)}</td><td class="n">${jd(p.total)}</td><td class="keep" style="width:1%;padding-inline:2px 0">${D.closed||p.deleted?'':`<button type="button" class="icon-btn" data-editp="${p.id}" aria-label="تعديل ${esc(p.item)}">تعديل</button>`}</td></tr>`).join('')}
+    <tr class="total"><td>الاجمالي</td><td class="n">${kg(sum(live,'qty'))}</td><td></td><td class="n">${jd(sum(live,'total'))}</td><td></td></tr></tbody></table>
     <div style="margin-top:8px">${rc.source==='excel_import'&&!rc.has_photo?'<span class="muted" style="font-size:.78rem">من الإكسل — بلا صورة</span>':photoCell('purchase', rc.batch, rc.has_photo, rc.company+' · '+jd(sum(live,'total')), state.day, rc.van_no)}</div>
     ${D.closed?'':`<div class="controls rc-acts" style="margin-top:8px;justify-content:flex-end">${live.length?delBatchBtn(rc.batch, rc.company, sum(live,'total')):lines.length?resBatchBtn(rc.batch):''}</div>`}
   </div>`;
