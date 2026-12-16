@@ -1079,7 +1079,7 @@ function statementRows(st){
   const rows = (st.rows||[]).map((s,i)=>{ let credit = num(s.credit)||0, tag = '';
     if (s.kind==='شيك مستلم') { const back = s.cheque_status==='مرتجع' && String(s.cheque_done_on||'') <= String(st.to||''); credit = back ? 0 : (num(s.cheque_amount)||0);
       tag = back ? 'مرتجع — لم يُحتسب' : s.cheque_status==='برسم التحصيل' ? 'لم يُحصَّل بعد' : s.cheque_status==='محصل' && s.cheque_done_on ? 'حُصِّل ' + String(s.cheque_done_on).slice(0,10).split('-').reverse().join('/') : ''; }
-    else if (s.kind==='تحصيل شيك') return null;   // the cheque was already counted the day it was received; a line that moves nothing only confuses the reader
+    else if (s.kind==='تحصيل شيك') { if (!state.stmtChq) return null; credit = 0; tag = 'حُصِّل — احتُسب يوم الاستلام'; }   // two kinds of statement: with the collection lines (they move nothing, the cheque was counted when received) or without them
     run += (num(s.debit)||0)-credit; return {...s, credit, tag, bal:run}; }).filter(Boolean).map((r, i) => ({...r, i: i + 1}));
   return {opening: op || 0, rows, closing: run};
 }
@@ -1105,7 +1105,7 @@ function statementHtml(st, live, detail = state.stmtDetail){
     <p style="font-size:13px;margin:10px 0 0">الرصيد المستحق كما في ${d(st.to)}: <b>${jd(r.closing)} د.ا</b></p>
   </div>`;
 }
-try { state.stmtDetail = localStorage.getItem('kv_stmt_detail') === '1'; } catch(e) {}
+try { state.stmtDetail = localStorage.getItem('kv_stmt_detail') === '1'; state.stmtChq = localStorage.getItem('kv_stmt_chq') === '1'; } catch(e) {}
 async function exportStatement(){
   const st = state.stmt; if (!st) return;
   const dl = await window.claude?.use?.('downloads'); if (!dl) { toast('التنزيل غير متاح في هذه الشاشة'); return; }
@@ -2156,7 +2156,7 @@ function viewDebts(){
       ${small.map(r=>`<tr class="click" data-cust="${r.customer_id}"><td class="n">${r.number}</td><td>${esc(r.name)}</td><td class="n"><b>${jd(r.total_due)}</b></td><td>${r.last_sale||'—'}</td><td>${r.last_payment||'—'}</td><td class="n">${r.idle}</td><td class="noexp keep"><button type="button" class="icon-btn" data-editcust="${r.customer_id}">تعديل</button></td></tr>`).join('')}
       <tr class="total"><td></td><td>الاجمالي · ${small.length} عميل</td><td class="n">${jd(sum(small,'total_due'))}</td><td></td><td></td><td></td><td class="noexp"></td></tr>
       </tbody></table></div>`; })()}
-    ${cu?`<div><div class="sec-head"><div><h2>كشف حساب: ${esc(cu.name)}</h2><p>اختر الفترة. الرصيد الافتتاحي محسوب من كل ما قبلها.</p></div><span class="controls"><span class="toggle">من <input type="date" id="stFrom" value="${esc(st.from)}"></span><span class="toggle">إلى <input type="date" id="stTo" value="${esc(st.to)}"></span><span class="toggle" role="group" aria-label="نوع الكشف"><button class="btn${state.stmtDetail?' sec':''}" type="button" data-act="stGen" aria-pressed="${!state.stmtDetail}">كشف عام</button><button class="btn${state.stmtDetail?'':' sec'}" type="button" data-act="stDet" aria-pressed="${!!state.stmtDetail}">كشف مفصّل</button></span><button class="btn" type="button" data-act="stPrint">تنزيل للطباعة / PDF</button></span></div>
+    ${cu?`<div><div class="sec-head"><div><h2>كشف حساب: ${esc(cu.name)}</h2><p>اختر الفترة. الرصيد الافتتاحي محسوب من كل ما قبلها.</p></div><span class="controls"><span class="toggle">من <input type="date" id="stFrom" value="${esc(st.from)}"></span><span class="toggle">إلى <input type="date" id="stTo" value="${esc(st.to)}"></span><span class="toggle" role="group" aria-label="نوع الكشف"><button class="btn${state.stmtDetail?' sec':''}" type="button" data-act="stGen" aria-pressed="${!state.stmtDetail}">كشف عام</button><button class="btn${state.stmtDetail?'':' sec'}" type="button" data-act="stDet" aria-pressed="${!!state.stmtDetail}">كشف مفصّل</button></span><span class="toggle" role="group" aria-label="سطور تحصيل الشيكات"><button class="btn${state.stmtChq?' sec':''}" type="button" data-act="stChqOff" aria-pressed="${!state.stmtChq}">بدون تحصيل الشيكات</button><button class="btn${state.stmtChq?'':' sec'}" type="button" data-act="stChqOn" aria-pressed="${!!state.stmtChq}">مع تحصيل الشيكات</button></span><button class="btn" type="button" data-act="stPrint">تنزيل للطباعة / PDF</button></span></div>
       <div style="overflow-x:auto">${statementHtml(st)}</div></div>`:'<p class="note">اضغط على أي عميل لعرض كشف حسابه بين تاريخين، مع شعار الشركة، وتنزيله للطباعة. «نقدي» = التطبيق لا يسمح له إلا بفاتورة نقدية.</p>'}
   </section>`;
 }
@@ -3307,6 +3307,7 @@ main.addEventListener('click', async e=>{
   if (ds.upload) return photoForm(ds.upload, ds.ref, ds.pday || state.day, ds.pvan, ds.title);
   if (ds.photo) return photoViewer(ds.photo, ds.ref, ds.title, ds.pday || state.day, ds.pvan);
   if (ds.receipt) return receiptView(find(D.invoices, ds.receipt));
+  if (ds.act==='stChqOn' || ds.act==='stChqOff') { state.stmtChq = ds.act==='stChqOn'; try { localStorage.setItem('kv_stmt_chq', state.stmtChq ? '1' : ''); } catch(e) {} return render(); }
   if (ds.act==='stGen' || ds.act==='stDet') { state.stmtDetail = ds.act==='stDet'; try { localStorage.setItem('kv_stmt_detail', state.stmtDetail ? '1' : ''); } catch(e) {} return render(); }
   if (ds.act==='stPrint') return exportStatement();
   if (ds.act==='loadBank') {
