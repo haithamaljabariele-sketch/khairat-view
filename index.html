@@ -1077,9 +1077,10 @@ function statementRows(st){
   const op = num(cu.opening);
   let run = op || 0;
   const rows = (st.rows||[]).map((s,i)=>{ let credit = num(s.credit)||0, tag = '';
-    if (s.kind==='شيك مستلم') { const back = s.cheque_status==='مرتجع' && String(s.cheque_done_on||'') <= String(st.to||''); credit = back ? 0 : (num(s.cheque_amount)||0); tag = back ? 'مرتجع — لم يُحتسب' : s.cheque_status==='برسم التحصيل' ? 'لم يُحصَّل بعد' : ''; }
-    else if (s.kind==='تحصيل شيك') { credit = 0; tag = 'حُصِّل — احتُسب يوم الاستلام'; }
-    run += (num(s.debit)||0)-credit; return {...s, credit, tag, i:i+1, bal:run}; });
+    if (s.kind==='شيك مستلم') { const back = s.cheque_status==='مرتجع' && String(s.cheque_done_on||'') <= String(st.to||''); credit = back ? 0 : (num(s.cheque_amount)||0);
+      tag = back ? 'مرتجع — لم يُحتسب' : s.cheque_status==='برسم التحصيل' ? 'لم يُحصَّل بعد' : s.cheque_status==='محصل' && s.cheque_done_on ? 'حُصِّل ' + String(s.cheque_done_on).slice(0,10).split('-').reverse().join('/') : ''; }
+    else if (s.kind==='تحصيل شيك') return null;   // the cheque was already counted the day it was received; a line that moves nothing only confuses the reader
+    run += (num(s.debit)||0)-credit; return {...s, credit, tag, bal:run}; }).filter(Boolean).map((r, i) => ({...r, i: i + 1}));
   return {opening: op || 0, rows, closing: run};
 }
 function statementHtml(st, live, detail = state.stmtDetail){
