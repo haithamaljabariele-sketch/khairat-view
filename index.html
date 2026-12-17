@@ -321,6 +321,19 @@ body.px{font-family:var(--body)}
 table,table input,table select,table button,.px .tree,.set-grid{font-family:var(--tbl)}
 thead th{font-family:var(--tbl);font-size:.8rem}
 h1,h2,h3,nav.tabs a,.kpi .value{letter-spacing:0}
+
+/* kx-read · tables that read at a glance: weights are bolder on the figures that answer the question (balances, closing stock, profit), kilos wear their own colour, money stays ink, zeros step back */
+:root{--kgc:#1f6a8f}
+:root[data-kx="dark"]{--kgc:#7fc4e8}
+td.kgc,th.kgc{color:var(--kgc)}
+th.kgc{color:color-mix(in srgb,var(--kgc) 80%,var(--muted))}
+td.kf{font-weight:600}
+td.z{color:color-mix(in srgb,var(--muted) 55%,transparent)}
+td.neg,td.kgc.neg{color:var(--bad)}
+tr.total td.kgc{color:var(--kgc)}
+th.kfh{color:var(--ink)}
+td[data-dx]{text-decoration:none}
+td[data-dx]:hover,td[data-dx]:focus-visible{text-decoration:underline;text-underline-offset:4px}
 </style>
 <script>/* kx-theme · dark by default, the choice is remembered on this device */
 (function(){ var t = 'dark'; try { t = localStorage.getItem('kx_theme') || 'dark'; } catch (e) {} var r = document.documentElement; r.dataset.kx = t; r.dataset.theme = t; })();
@@ -1848,15 +1861,17 @@ function totalsOf(tb){
 }
 const totLabel = tb => (tb.ratio||tb.wavg) ? 'الاجمالي / المتوسط' : 'الاجمالي';
 const numCls = (tb, k, v) => { v = num(v); return (tb.flip||[]).includes(k) ? (v > 0.0005 ? ' neg' : '') : (v < 0 ? ' neg' : ''); };
+const KXKF = new Set(['closing','closing_qty','closing_value','closing_undeposited','undeposited','bal','total_due','book','book_end','profit','net','total','over30','sales']);
+const kxCls = (k, t, v) => (t === 'kg' ? ' kgc' : '') + (KXKF.has(k) ? ' kf' : '') + (isNumT(t) && v != null && v !== '' && Math.abs(Number(v)) < 0.0005 ? ' z' : '');
 function renderTable(tb, idx, secTitle){
   const id = 'rt'+idx;
   const h3 = tb.title === secTitle ? '' : `<h3>${esc(tb.title)}</h3>`;
   if (!tb.rows.length) return `<div><div class="sec-head">${h3}</div><div class="panel empty">لا بيانات في هذه الفترة.</div></div>`;
   const tot = tb.total ? totalsOf(tb) : null;
   return `<div><div class="sec-head"><div>${h3}${tb.note?`<p>${esc(tb.note)}</p>`:''}</div>${copyBtn(id)}</div>
-    <div class="tablebox"><table id="${id}"><thead><tr>${tb.cols.map(([k,l,t])=>`<th class="${isNumT(t)?'n':''}">${esc(l)}</th>`).join('')}${tb.act?'<th class="noexp"></th>':''}</tr></thead><tbody>
-    ${tb.rows.map(r=>`<tr>${tb.cols.map(([k,l,t])=>`<td class="${isNumT(t)?'n':''}${isNumT(t)?numCls(tb,k,r[k]):''}">${esc(cellText(r[k],t,r))}</td>`).join('')}${tb.act?`<td class="noexp keep">${tb.act(r)}</td>`:''}</tr>`).join('')}
-    ${tot?`<tr class="total">${tb.cols.map(([k,,t],i)=>`<td class="${isNumT(t)?'n':''}"${(tb.ratio&&tb.ratio[k])||(tb.wavg&&tb.wavg[k])?' title="متوسط مرجّح للجدول كله"':''}>${i===0?totLabel(tb):(k in tot?esc(cellText(tot[k],t,{})):'')}</td>`).join('')}${tb.act?'<td class="noexp"></td>':''}</tr>`:''}
+    <div class="tablebox"><table id="${id}"><thead><tr>${tb.cols.map(([k,l,t])=>`<th class="${isNumT(t)?'n':''}${t==='kg'?' kgc':''}${KXKF.has(k)?' kfh':''}">${esc(l)}</th>`).join('')}${tb.act?'<th class="noexp"></th>':''}</tr></thead><tbody>
+    ${tb.rows.map(r=>`<tr>${tb.cols.map(([k,l,t])=>`<td class="${isNumT(t)?'n':''}${isNumT(t)?numCls(tb,k,r[k]):''}${kxCls(k,t,r[k])}">${esc(cellText(r[k],t,r))}</td>`).join('')}${tb.act?`<td class="noexp keep">${tb.act(r)}</td>`:''}</tr>`).join('')}
+    ${tot?`<tr class="total">${tb.cols.map(([k,,t],i)=>`<td class="${isNumT(t)?'n':''}${t==='kg'?' kgc':''}"${(tb.ratio&&tb.ratio[k])||(tb.wavg&&tb.wavg[k])?' title="متوسط مرجّح للجدول كله"':''}>${i===0?totLabel(tb):(k in tot?esc(cellText(tot[k],t,{})):'')}</td>`).join('')}${tb.act?'<td class="noexp"></td>':''}</tr>`:''}
     </tbody></table></div></div>`;
 }
 function reportTitle(){
