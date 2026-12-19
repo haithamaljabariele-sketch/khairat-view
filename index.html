@@ -334,6 +334,38 @@ tr.total td.kgc{color:var(--kgc)}
 th.kfh{color:var(--ink)}
 td[data-dx]{text-decoration:none}
 td[data-dx]:hover,td[data-dx]:focus-visible{text-decoration:underline;text-underline-offset:4px}
+
+/* ---- date control: replaces the browser's date box on every date field */
+input[type=date][data-dp]{display:none!important}
+.dp{display:inline-flex;align-items:stretch;direction:rtl;vertical-align:middle;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden;max-width:100%}
+.field .dp,td .dp{display:flex;width:100%;background:var(--bg);border-radius:7px}
+.dp:focus-within{border-color:#f7d417;box-shadow:0 0 0 2px #f7d417}
+.dp.dp-bad{border-color:#b4372f;box-shadow:0 0 0 2px #b4372f}
+.dp .dp-t{flex:1 1 auto;width:10.5ch!important;min-width:9ch!important;border:0!important;border-radius:0!important;background:transparent!important;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;text-align:center;padding:6px 2px!important;margin:0!important;outline:0!important;box-shadow:none!important}
+.dp .dp-b{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.62rem;line-height:1;padding:0 7px;margin:0;cursor:pointer;display:inline-flex;align-items:center}
+.dp .dp-b:hover:not(:disabled){background:rgba(53,101,192,.14);color:var(--ink)}
+.dp .dp-b:disabled{opacity:.35;cursor:default}
+.dp .dp-c{border-inline-start:1px solid var(--line)}
+.dp .dp-c svg{width:15px;height:15px;display:block}
+#dayInput + .dp [data-dps="-1"],#dayInput + .dp [data-dps="1"]{display:none}
+.dp-pop{position:fixed;z-index:2147483000;width:256px;direction:rtl;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(10,20,45,.28);padding:10px;font-size:.86rem}
+.dp-pop button{font:inherit;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:6px;margin:0}
+.dp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dp-h b{font-weight:600}
+.dp-h button{padding:6px 10px;font-size:.7rem;color:var(--muted)}
+.dp-h button:hover,.dp-g button:hover:not(:disabled),.dp-f button:hover{background:rgba(53,101,192,.16)}
+.dp-w,.dp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp-w i{font-style:normal;font-size:.72rem;color:var(--muted);padding:2px 0}
+.dp-g button{padding:6px 0;font-variant-numeric:tabular-nums}
+.dp-g button.td{box-shadow:inset 0 0 0 2px #f7d417}
+.dp-g button.on{background:#1b2f5e;color:#fff}
+.dp-g button:disabled{opacity:.3;cursor:default}
+.dp-f{display:flex;gap:6px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.dp-f button{flex:1;padding:6px 4px;background:rgba(53,101,192,.1)}
+.dp .dp-t{width:12.5ch!important;min-width:11.5ch!important;font-variant-numeric:tabular-nums;border-radius:0!important}
+.dp .dp-t::selection{background:var(--accent,#1b2f5e);color:var(--on-accent,#fff)}
+.dp-pop .dp-g button[data-pk]{padding:10px 0}
+.dp-pop{border-radius:10px}
 </style>
 <script>/* kx-theme · dark by default, the choice is remembered on this device */
 (function(){ var t = 'dark'; try { t = localStorage.getItem('kx_theme') || 'dark'; } catch (e) {} var r = document.documentElement; r.dataset.kx = t; r.dataset.theme = t; })();
@@ -2416,7 +2448,7 @@ const ccol = name => ((META.companies||[]).find(c=>c.name===name)||{}).color || 
 const cchip = name => `<span class="cchip" style="--cc:${ccol(name)}">${esc(name||'')}</span>`;
 const expTypes = () => (META.expense_types||[]).filter(t=>t.active).map(t=>t.name);
 const dmy = s => s ? String(s).slice(0,10).split('-').reverse().join('/') : '';
-const monthName = m => new Date(String(m).slice(0,7)+'-15T12:00:00').toLocaleDateString('ar-JO-u-nu-latn',{month:'long', year:'numeric'});
+const monthName = m => new Date(String(m).slice(0,7)+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long', year:'numeric'});
 function docHead(title, rows){
   return `<div style="display:flex;align-items:center;gap:14px;border-bottom:2px solid #1b2f5e;padding-bottom:10px">
       <img src="${LOGO}" alt="شعار خيرات العز" style="width:70px;height:72px">
@@ -3624,6 +3656,200 @@ if (TOK) startView(); else showLogin();
   const st = document.createElement('style'); st.textContent = '.kx-theme{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;background:none;border:1px solid transparent;color:inherit;opacity:.8}.kx-theme:hover{opacity:1;border-color:currentColor}.px .titlebar .kx-theme{color:#c9ced6;margin-top:4px}'; document.head.appendChild(st);
   const put = () => { const host = document.querySelector('header.top .controls') || document.querySelector('.px .titlebar') || document.querySelector('header.top'); if (!host) return setTimeout(put, 300); host.appendChild(b); draw(); };
   put();
+})();
+</script>
+<script>
+// ================================================================ date control
+// Every <input type="date"> keeps working as before (same value, same change event) but is hidden behind our own
+// control: arrows for one day back/forward, a text box that accepts 5, 5/12, 0512, 05122026 and corrects a day that
+// does not exist (31/11 → 30/11), and a calendar to tap. An impossible date never becomes the field's value.
+(() => {
+  const pad = n => String(n).padStart(2, '0');
+  const mk = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+  const dim = (y, m) => new Date(y, m, 0).getDate();
+  const nowIso = () => { try { return new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Amman', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date()); } catch(e) { return today; } };
+  const parts = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? [+m[1], +m[2], +m[3]] : null; };
+  const show = s => { const p = parts(s); return p ? `${pad(p[2])}/${pad(p[1])}/${p[0]}` : ''; };
+  const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  // what the box shows: 18 Dec 2026, three parts that are taken one at a time
+  const disp = s => { const p = parts(s); return p ? `${pad(p[2])} ${MONS[p[1]-1]} ${p[0]}` : ''; };
+  const undisp = t => { const m = /^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/.exec(String(t || '').trim()); if (!m) return null; const k = MONS.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); return k < 0 ? null : [+m[3], k + 1, +m[1]]; };
+  const shift = (s, n) => { const p = parts(s) || parts(nowIso()); const d = new Date(Date.UTC(p[0], p[1]-1, p[2]+n)); return mk(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate()); };
+  const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const say = t => { try { toast(t); } catch(e) {} };
+
+  // what was typed → {iso, fixed} or null. Missing month/year come from the field's current date.
+  function parse(txt, base){
+    const u0 = undisp(txt); if (u0) { const dd = Math.min(u0[2], dim(u0[0], u0[1])); return {iso: mk(u0[0], u0[1], dd), fixed: dd !== u0[2]}; }
+    const b = parts(base) || parts(nowIso());
+    const t = String(txt || '').trim().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+    if (!t || /[^\d\s\/\-.\\،,]/.test(t)) return null;
+    let n = t.split(/[^\d]+/).filter(Boolean);
+    if (n.length === 1) { const s = n[0];
+      if (s.length <= 2) n = [s];
+      else if (s.length === 3) n = [s.slice(0,1), s.slice(1)];
+      else if (s.length === 4) n = [s.slice(0,2), s.slice(2)];
+      else if (s.length === 6 || s.length === 8) n = [s.slice(0,2), s.slice(2,4), s.slice(4)];
+      else return null; }
+    if (!n.length || n.length > 3) return null;
+    if (n.length === 3 && n[0].length === 4) n = [n[2], n[1], n[0]];
+    const d = +n[0], m = n[1] !== undefined ? +n[1] : b[1];
+    let y = n[2] !== undefined ? +n[2] : b[0];
+    if (n[2] !== undefined && n[2].length <= 2) y += 2000;
+    if (!(y >= 2000 && y <= 2100)) return null;
+    const m2 = Math.min(12, Math.max(1, m)), d2 = Math.min(dim(y, m2), Math.max(1, d));
+    return {iso: mk(y, m2, d2), fixed: m2 !== m || d2 !== d};
+  }
+
+  const CAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="1.5"/><path d="M2 6.5h12M5 2v3M11 2v3"/></svg>';
+  const vdesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const inpOf = w => { const i = w && w.previousElementSibling; return i && i.matches && i.matches('input[type=date]') ? i : null; };
+  const boxOf = inp => { const w = inp.nextElementSibling; return w && w.classList && w.classList.contains('dp') ? w : null; };
+
+  function sync(inp){
+    const w = boxOf(inp); if (!w) return;
+    const t = w.querySelector('.dp-t'); const v = vdesc.get.call(inp);
+    if (document.activeElement !== t || !t._dirty) { t.value = disp(v); if (document.activeElement === t && t._seg != null) selSeg(t, t._seg, true); }
+    t.dataset.shown = disp(v); t.disabled = inp.disabled;
+    w.querySelectorAll('.dp-b').forEach(b => b.disabled = inp.disabled);
+    w.classList.remove('dp-bad');
+  }
+  function enhance(inp){
+    if (!inp._dpHook) { inp._dpHook = true;
+      Object.defineProperty(inp, 'value', {configurable:true, get(){ return vdesc.get.call(this); }, set(v){ vdesc.set.call(this, v); sync(this); }}); }
+    if (!boxOf(inp)) {
+      inp.dataset.dp = '1';
+      const w = document.createElement('span'); w.className = 'dp';
+      w.innerHTML = `<button type="button" class="dp-b" data-dps="-1" tabindex="-1" aria-label="اليوم السابق" title="اليوم السابق">▶</button><input type="text" class="dp-t" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="يوم/شهر/سنة"><button type="button" class="dp-b" data-dps="1" tabindex="-1" aria-label="اليوم التالي" title="اليوم التالي">◀</button><button type="button" class="dp-b dp-c" data-dps="cal" tabindex="-1" aria-label="فتح التقويم" title="التقويم">${CAL}</button>`;
+      inp.after(w);
+      const t = w.querySelector('.dp-t'); t.setAttribute('aria-label', inp.getAttribute('aria-label') || 'التاريخ');
+      if (inp.id) { t.id = inp.id + '_dp'; document.querySelectorAll(`label[for="${inp.id}"]`).forEach(l => l.setAttribute('for', t.id)); }
+    }
+    sync(inp);
+  }
+  // put a date into the field exactly as the browser's own box would: value, then input + change
+  function commit(inp, v, quiet){
+    if (v && inp.min && v < inp.min) { v = inp.min; if (!quiet) say('أقدم تاريخ مسموح هنا ' + show(v)); }
+    if (v && inp.max && v > inp.max) { v = inp.max; if (!quiet) say('أحدث تاريخ مسموح هنا ' + show(v)); }
+    if (vdesc.get.call(inp) === v) return sync(inp);
+    inp.value = v;
+    inp.dispatchEvent(new Event('input', {bubbles:true})); inp.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+  function commitText(w){
+    const inp = inpOf(w); if (!inp) return; const t = w.querySelector('.dp-t');
+    const raw = t.value.trim(), cur = vdesc.get.call(inp); t._dirty = false;
+    if (raw === disp(cur)) return;
+    if (!raw) { t.value = disp(cur); return; }          // an empty box never empties the date; «مسح» in the calendar does
+    const r = parse(raw, cur);
+    if (!r) { say('تاريخ غير صحيح: ' + raw + ' — بقي التاريخ كما كان'); t.value = disp(cur); w.classList.add('dp-bad'); setTimeout(() => w.classList.remove('dp-bad'), 1600); return; }
+    if (r.fixed) say('لا يوجد هذا التاريخ — عُدّل إلى ' + show(r.iso));
+    t.value = disp(r.iso); t.dataset.shown = t.value;
+    commit(inp, r.iso);
+  }
+
+  // ---- calendar
+  let pop = null, cur = null;
+  function closeCal(){ if (pop) { pop.remove(); pop = null; cur = null; } }
+  function drawCal(){
+    const {inp, y, m} = cur; const lead = (new Date(Date.UTC(y, m-1, 1)).getUTCDay() + 1) % 7;   // week starts Saturday
+    const sel = vdesc.get.call(inp), td = nowIso(); let cells = '<span></span>'.repeat(lead);
+    for (let d = 1; d <= dim(y, m); d++) { const v = mk(y, m, d); const off = (inp.min && v < inp.min) || (inp.max && v > inp.max);
+      cells += `<button type="button" data-dpd="${v}" class="${v===sel?'on':''}${v===td?' td':''}"${off?' disabled':''}>${d}</button>`; }
+    pop.innerHTML = `<div class="dp-h"><button type="button" data-dpm="-1" aria-label="الشهر السابق">▶</button><b>${m} · ${MON[m-1]} ${y}</b><button type="button" data-dpm="1" aria-label="الشهر التالي">◀</button></div>
+      <div class="dp-w">${['س','ح','ن','ث','ر','خ','ج'].map(x => `<i>${x}</i>`).join('')}</div><div class="dp-g">${cells}</div>
+      <div class="dp-f"><button type="button" data-dpd="${td}">اليوم</button><button type="button" data-dpd="${shift(td,-1)}">أمس</button>${inp.id === 'dayInput' ? '' : '<button type="button" data-dpd="">مسح</button>'}</div>`;
+  }
+  function placeCal(){
+    const r = cur.box.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let top = r.bottom + 4; if (top + ph > innerHeight - 6) top = Math.max(6, r.top - ph - 4);
+    pop.style.top = top + 'px'; pop.style.left = Math.min(Math.max(6, r.right - pw), innerWidth - pw - 6) + 'px';
+  }
+  function openCal(w){
+    const inp = inpOf(w); if (!inp) return; closeCal();
+    const p = parts(vdesc.get.call(inp)) || parts(nowIso());
+    cur = {inp, box: w, y: p[0], m: p[1]}; pop = document.createElement('div'); pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'اختيار التاريخ');
+    document.body.appendChild(pop); drawCal(); placeCal();
+    pop.addEventListener('click', e => { e.stopPropagation();
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.dpm) { let m = cur.m + Number(b.dataset.dpm), y = cur.y; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } cur.m = m; cur.y = y; drawCal(); return placeCal(); }
+      if (b.dataset.dpd !== undefined) { const inp = cur.inp, v = b.dataset.dpd; closeCal(); commit(inp, v); }
+    });
+  }
+
+  // ---- one set of listeners for every control on the page (also for rows the page builds later)
+  const boxAt = el => el && el.closest ? el.closest('.dp') : null;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.dp-b'); if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    const w = boxAt(b), inp = inpOf(w); if (!inp || inp.disabled) return;
+    if (b.dataset.dps === 'cal') return pop && cur && cur.inp === inp ? closeCal() : openCal(w);
+    closeCal(); commit(inp, shift(vdesc.get.call(inp), Number(b.dataset.dps)));
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pop) { closeCal(); return; }
+    const t = e.target; if (!t.classList || !t.classList.contains('dp-t')) return;
+    const w = boxAt(t), inp = inpOf(w); if (!inp) return;
+    if (e.key === 'Enter') return commitText(w);                       // the form's own Enter handling still runs after this
+    if (e.key === 'Escape') { t.value = disp(vdesc.get.call(inp)); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); const i = (t._seg || 0) + (e.key === 'ArrowRight' ? 1 : -1); return selSeg(t, Math.max(0, Math.min(2, i))); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (t.closest('#mform tr')) return; e.preventDefault(); e.stopPropagation(); return stepSeg(t, e.key === 'ArrowUp' ? 1 : -1); }
+    const dg = '٠١٢٣٤٥٦٧٨٩'.indexOf(e.key) >= 0 ? String('٠١٢٣٤٥٦٧٨٩'.indexOf(e.key)) : /^[0-9]$/.test(e.key) ? e.key : null;
+    if (dg !== null) { e.preventDefault(); e.stopPropagation(); return typeDigit(t, dg); }
+    if (['/', '.', '-', ' ', ','].includes(e.key)) { e.preventDefault(); return selSeg(t, Math.min(2, (t._seg || 0) + 1)); }
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); t.value = disp(vdesc.get.call(inp)); return selSeg(t, t._seg || 0); }
+    if (e.key.length === 1) e.preventDefault();   // letters do nothing here
+  }, true);
+  document.addEventListener('focusin', e => { const t = e.target; if (t.classList && t.classList.contains('dp-t')) setTimeout(() => { if (document.activeElement === t && t._seg == null) selSeg(t, 0); else if (document.activeElement === t) selSeg(t, t._seg); }, 0); }, true);
+  document.addEventListener('focusout', e => { const t = e.target; if (t.classList && t.classList.contains('dp-t')) { t._seg = null; t._buf = ''; } }, true);
+  document.addEventListener('focusout', e => { const t = e.target; if (t.classList && t.classList.contains('dp-t') && t.isConnected) commitText(boxAt(t)); }, true);
+  // typing in our box is not a page event: only the hidden date field announces a change
+  ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (e.target.classList && e.target.classList.contains('dp-t')) e.stopPropagation(); }, true));
+  document.addEventListener('mousedown', e => { if (pop && !pop.contains(e.target) && !(e.target.closest && e.target.closest('.dp-c'))) closeCal(); }, true);
+  addEventListener('resize', closeCal);
+  document.addEventListener('scroll', e => { if (pop && !pop.contains(e.target)) closeCal(); }, true);
+
+
+  // ---- three parts in one box: day, month, year. A click takes one part; ← → move between them; ↑ ↓ change it; digits replace it;
+  // a double click on the day opens the days of the month, on the month the twelve months, on the year the years.
+  const SEGS = [[0,2],[3,6],[7,11]];
+  const segAt = pos => pos <= 2 ? 0 : pos <= 6 ? 1 : 2;
+  function selSeg(t, i, keep){ t._seg = i; if (!keep) t._buf = ''; try { t.setSelectionRange(SEGS[i][0], SEGS[i][1]); } catch(_){} }
+  const curParts = t => undisp(t.value) || parts(vdesc.get.call(inpOf(boxAt(t)) || {})) || parts(nowIso());
+  function putParts(t, p, done){   // write the three parts back into the box; done = the date is complete, tell the page
+    p[1] = Math.min(12, Math.max(1, p[1])); p[2] = Math.min(dim(p[0], p[1]), Math.max(1, p[2]));
+    t.value = `${pad(p[2])} ${MONS[p[1]-1]} ${p[0]}`; t._dirty = !done;
+    if (done) { const w = boxAt(t); commitText(w); }
+  }
+  function stepSeg(t, n){ const i = t._seg || 0, w = boxAt(t), inp = inpOf(w); if (!inp) return; commitText(w);
+    const i2 = inpOf(boxAt(t)) || inp, v = vdesc.get.call(i2) || nowIso();
+    if (i === 0) commit(i2, shift(v, n));
+    else { const p = parts(v); if (i === 1) { p[1] += n; if (p[1] < 1) { p[1] = 12; p[0]--; } if (p[1] > 12) { p[1] = 1; p[0]++; } } else p[0] += n; p[2] = Math.min(p[2], dim(p[0], p[1])); commit(i2, mk(p[0], p[1], p[2])); }
+    const t2 = (boxOf(i2) || w).querySelector('.dp-t'); if (t2 && document.activeElement === t2) selSeg(t2, i); }
+  function typeDigit(t, d){ const i = t._seg || 0, b = (t._buf || '') + d, p = curParts(t);
+    const go = (val, full) => { if (i === 0) p[2] = val; else if (i === 1) p[1] = val; else p[0] = val; putParts(t, p, full && i === 2);
+      if (full && i < 2) selSeg(t, i + 1); else { selSeg(t, i, true); t._buf = full ? '' : b; } };
+    if (i === 0) return b.length === 1 ? go(+b || 1, +b > 3) : go(+b || 1, true);
+    if (i === 1) return b.length === 1 ? go(+b || 1, +b > 1) : go(Math.min(12, +b || 1), true);
+    if (b.length === 2) return go(2000 + +b, false);
+    if (b.length >= 4) return go(+b.slice(0, 4), true);
+    t._buf = b; }
+  function openPick(w, kind){ const inp = inpOf(w); if (!inp) return; closeCal(); const p = parts(vdesc.get.call(inp)) || parts(nowIso());
+    cur = {inp, box: w, y: p[0], m: p[1]}; pop = document.createElement('div'); pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', kind === 'm' ? 'اختيار الشهر' : 'اختيار السنة');
+    const cells = kind === 'm' ? MONS.map((x, k) => `<button type="button" data-pk="${k+1}" class="${k+1 === p[1] ? 'on' : ''}">${x}</button>`).join('')
+      : Array.from({length: 12}, (_, k) => p[0] - 6 + k).map(y => `<button type="button" data-pk="${y}" class="${y === p[0] ? 'on' : ''}">${y}</button>`).join('');
+    pop.innerHTML = `<div class="dp-h"><b>${kind === 'm' ? p[0] : 'السنة'}</b></div><div class="dp-g" style="grid-template-columns:repeat(4,1fr);direction:ltr">${cells}</div>`;
+    document.body.appendChild(pop); placeCal();
+    pop.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button[data-pk]'); if (!b) return; const q = parts(vdesc.get.call(inp)) || p, v = +b.dataset.pk;
+      if (kind === 'm') q[1] = v; else q[0] = v; q[2] = Math.min(q[2], dim(q[0], q[1])); closeCal(); commit(inp, mk(q[0], q[1], q[2])); }); }
+  document.addEventListener('mouseup', e => { const t = e.target; if (t.classList && t.classList.contains('dp-t') && !t.disabled) setTimeout(() => { if (document.activeElement === t) selSeg(t, segAt(t.selectionStart || 0)); }, 0); }, true);
+  document.addEventListener('dblclick', e => { const t = e.target; if (!t.classList || !t.classList.contains('dp-t') || t.disabled) return; e.preventDefault();
+    const w = boxAt(t), i = segAt(t.selectionStart || 0); commitText(w); const w2 = boxAt(t) || w; return i === 0 ? openCal(w2) : openPick(w2, i === 1 ? 'm' : 'y'); }, true);
+
+  const scan = root => { if (root.nodeType !== 1) return; if (root.matches('input[type=date]')) enhance(root); root.querySelectorAll('input[type=date]').forEach(enhance); };
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.documentElement, {childList:true, subtree:true});
+  scan(document.documentElement);
+  window.DatePick = {parse, show};
 })();
 </script>
 </body>
