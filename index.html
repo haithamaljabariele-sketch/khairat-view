@@ -2832,6 +2832,51 @@ function countHeads(cd){
   return Object.values((cd||[]).reduce((m, c) => { const k = c.day+'|'+c.van_no; (m[k] = m[k] || {day:c.day, van_no:c.van_no, n:0, src:new Set(), at:''}); m[k].n++; if (c.source) m[k].src.add(c.source); if (c.entered_at && String(c.entered_at) > m[k].at) m[k].at = String(c.entered_at); return m; }, {}))
     .map(h => `جرد ${dmy(h.day)} · ${vanName(h.van_no)} · ${h.n} صنف${h.src.size?' · المصدر: '+[...h.src].join('، '):''}${h.at?' · أُدخل في '+countStamp(h.at):''}`);
 }
+const CNT = {status: () => rpc('viewer_count_status', tk()), report: (l, k, e) => rpc('viewer_count_report', {...tk(), p_loc: Number(l), p_kind: k, p_end: e})};
+// ================================================================ counts: weekly (Friday evening) and monthly are required; daily is free
+// One row per place (wholesale and each branch), one column per period. A finished count opens its report; a missing one says so.
+const CNK = {weekly: 'الأسبوعي', monthly: 'الشهري'};
+const cnDay = s => s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'short'}) : '';
+const cnFull = s => s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', {weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'}) : '';
+const cnMonth = s => new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+const cnAt = s => s ? new Date(s).toLocaleString('en-GB', {timeZone: 'Asia/Amman', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+async function cntReload(){
+  state.cnt = {loading: true};
+  try { state.cnt = {data: await CNT.status()}; } catch (e) { state.cnt = {error: cleanError(e)}; }
+  if (current() === 'stock') render();
+}
+function countsPanel(){
+  const W = state.cnt;
+  if (!W) { setTimeout(cntReload, 0); return '<div class="panel empty">جارٍ تحميل تقارير الجرد…</div>'; }
+  if (W.loading) return '<div class="panel empty">جارٍ تحميل تقارير الجرد…</div>';
+  if (W.error) return `<div class="panel empty">${esc(W.error)}</div>`;
+  const D = W.data || {}, per = D.periods || [], rows = D.rows || [];
+  const late = rows.reduce((n, r) => n + (r.cells || []).filter(c => c.status === 'late').length, 0);
+  const cell = (r, p) => { const c = (r.cells || []).find(x => x.kind === p.kind && x.end === p.end) || {};
+    return c.status === 'done' ? `<button type="button" class="icon-btn" data-cnt="${r.loc}|${p.kind}|${p.end}" title="${esc(cnAt(c.at))}${c.by ? ' · ' + esc(c.by) : ''}">عرض التقرير</button>`
+      : c.status === 'late' ? '<span class="pill bad">ناقص</span>' : c.status === 'due' ? '<span class="pill warn">مطلوب اليوم</span>' : '<span class="muted">—</span>'; };
+  const tbl = (kind, head) => { const ps = per.filter(p => p.kind === kind);
+    return `<div class="tablebox" style="margin-bottom:10px"><table><thead><tr><th>${head}</th>${ps.map(p => `<th style="text-align:center" dir="ltr">${kind === 'weekly' ? 'Fri ' + cnDay(p.end) : cnMonth(p.end)}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td>${ps.map(p => `<td class="keep" style="text-align:center">${cell(r, p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; };
+  return `<div><div class="sec-head"><div><h3>تقارير الجرد — الأسبوعي والشهري</h3></div><span class="controls">${late ? `<span class="pill bad">${late} جرد ناقص</span>` : '<span class="muted">لا جرد ناقص</span>'}</span></div>
+    ${tbl('weekly', 'الجرد الأسبوعي (مساء الجمعة)')}${tbl('monthly', 'الجرد الشهري (آخر يوم)')}
+    <p class="muted" style="margin:0 0 14px;font-size:.82rem">الأسبوعي والشهري إلزاميان: الفروع تدخلهما من تطبيق الموظفين، والجملة بإدخال الجرد الفعلي بتاريخ الجمعة أو آخر يوم في الشهر. اليومي اختياري (بداية اليوم أو نهايته).</p></div>`;
+}
+async function countReport(loc, kind, end){
+  const mo = $('#modal'); const shut = () => { mo.innerHTML = ''; };
+  const frame = body => { mo.innerHTML = `<div class="overlay" role="dialog" aria-modal="true"><div class="sheet" style="max-width:820px">${body}<div class="sheet-foot"><span class="grow"></span><button type="button" class="btn sec" id="cntClose">إغلاق</button></div></div></div>`; $('#cntClose').onclick = shut; };
+  frame('<div class="panel empty">جارٍ تحميل التقرير…</div>');
+  let R; try { R = await CNT.report(loc, kind, end); } catch (e) { return frame(`<div class="panel empty">${esc(cleanError(e))}</div>`); }
+  const L = R.lines || [], tot = k => L.reduce((a, x) => a + num(x[k]), 0), short = L.filter(x => Math.abs(num(x.short)) > 0.0005);
+  frame(`<h2>تقرير الجرد ${CNK[kind] || ''} — ${esc(R.name)}</h2>
+    <p class="muted" style="margin:0 0 10px" dir="auto">${kind === 'weekly' ? 'أسبوع ' : 'شهر '}<span dir="ltr">${kind === 'weekly' ? cnFull(end) : cnMonth(end)}</span> · أُدخل <span dir="ltr">${cnAt(R.at)}</span>${R.by ? ' · ' + esc(R.by) : ''} · ${L.length} صنف، ${short.length} فيها فرق</p>
+    <div class="tablebox" style="max-height:56vh;overflow:auto"><table style="font-size:.88rem"><thead><tr><th>الصنف</th><th class="n kgc">الدفتري</th><th class="n kgc">المعدود</th><th class="n kgc kfh">الفرق (+ نقص)</th><th class="n kfh">القيمة</th></tr></thead><tbody>
+    ${L.map(x => `<tr><td>${esc(x.item)}</td><td class="n kgc">${kg(x.book)}</td><td class="n kgc">${kg(x.counted)}</td><td class="n kgc kf${num(x.short) > 0.0005 ? ' neg' : ''}${Math.abs(num(x.short)) < 0.0005 ? ' z' : ''}">${kg(x.short)}</td><td class="n kf${num(x.value) > 0.005 ? ' neg' : ''}${Math.abs(num(x.value)) < 0.005 ? ' z' : ''}">${jd(x.value)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">لا أصناف في هذا الجرد</td></tr>'}
+    <tr class="total"><td>الاجمالي</td><td class="n">${kg(tot('book'))}</td><td class="n">${kg(tot('counted'))}</td><td class="n">${kg(tot('short'))}</td><td class="n">${jd(tot('value'))}</td></tr></tbody></table></div>
+    <p class="muted" style="margin:8px 0 0;font-size:.82rem">الفرق = الدفتري − المعدود: الموجب نقص والسالب زيادة. القيمة ${R.basis === 'sale' ? 'بسعر البيع' : 'بالكلفة المعتمدة يوم الجرد'}.</p>`);
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cnt]'); if (!b) return; e.preventDefault(); const [l, k, d] = b.dataset.cnt.split('|'); countReport(Number(l), k, d); });
+
 function viewStock(){
   const Q = state.stk || (state.stk = {range:'this_month', from: rangeOf('this_month')[0], to: state.day});
   const X = Q.data;
@@ -2840,7 +2885,7 @@ function viewStock(){
       <div class="controls" style="flex-wrap:wrap">${RANGES.map(([k,l])=>`<button type="button" class="btn ${Q.range===k?'':'sec'}" data-krange="${k}">${l}</button>`).join('')}</div>
       <div class="controls" style="flex-wrap:wrap"><span class="toggle">من <input type="date" id="kFrom" value="${esc(Q.from)}"></span><span class="toggle">إلى <input type="date" id="kTo" value="${esc(Q.to)}"></span>
         <button class="btn" type="button" data-act="loadStock">عرض</button>${Q.loading?'<span class="muted">جارٍ الحساب…</span>':''}</div></div>`;
-  if (!X) return `<section class="view">${head}<div class="panel empty">${Q.loading?'جارٍ الحساب…':'اختر الفترة ثم اضغط «عرض».'}</div></section>`;
+  if (!X) return `<section class="view">${countsPanel()}${head}<div class="panel empty">${Q.loading?'جارٍ الحساب…':'اختر الفترة ثم اضغط «عرض».'}</div></section>`;
   const rows = stockRows(X);
   const S = k => sum(rows, k);
   const op = {q:S('opening_qty'), v:S('opening_value')}, pu = {q:S('purchased'), v:S('purchased_value')},
@@ -2866,7 +2911,7 @@ function viewStock(){
     ['sold','المباع كغم','kg'],['cogs','كلفة المباع','jd'],...(hasAdj?[['count_adj','فرق الجرد كغم (+ نقص)','kg']]:[]),['closing_qty','آخر الفترة كغم','kg'],['closing_cost','متوسط الكلفة','n4'],['closing_value','آخر الفترة د.ا','jd']];
   const vanT = vanNos().map(v => T('مخزون '+vanName(v), [['item','الصنف','text'],['opening','أول الفترة','kg'],['purchases','مشتريات','kg'],['transfer_in','وارد','kg'],['transfer_out','صادر','kg'],['sold','مبيعات','kg'],['book_end','الدفتري آخر الفترة','kg'],['counts','أيام الجرد','int'],['count_diff','فرق الجرد (+ نقص)','kg'],['count_diff_value','قيمة الفرق','jd']],
       vs.filter(r=>r.van_no==v), {total:true, totalSkip:['counts'], flip:['count_diff','count_diff_value']}));
-  return `<section class="view">${head}
+  return `<section class="view">${countsPanel()}${head}
     <div class="kpis four panel">
       ${tile('مخزون أول الفترة', jd(op.v), q(op.q))}
       ${tile('المشتريات', jd(pu.v), q(pu.q)+' · سعر '+fmt(num(pu.q)?pu.v/pu.q:null,3))}
