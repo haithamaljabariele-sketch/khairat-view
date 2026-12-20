@@ -1932,6 +1932,8 @@ function viewReports(){
   const cust = (D.customers||[]).filter(c=>!rep.vans.length || rep.vans.includes(c.van_no));
   const t = reportTitle();
   return `<section class="view">
+    <div class="panel" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px"><div><h2 style="margin:0">مبيعات الفروع حسب الصنف</h2><p class="muted" style="margin:0">لكل فرع: الكمية الصافية بعد المرتجعات، متوسط سعر البيع، المبلغ بلا ضريبة، الضريبة، والإجمالي — لإدخالها في النظام المحاسبي.</p></div><span class="grow"></span>
+      <span class="toggle">من <input type="date" id="bpFrom" value="${esc(state.day.slice(0,8) + '01')}"></span><span class="toggle">إلى <input type="date" id="bpTo" value="${esc(state.day)}"></span><button class="btn" type="button" data-act="brProdXlsx">تنزيل Excel</button></div>
     <div class="panel" style="display:flex;flex-direction:column;gap:14px">
       <div class="sec-head" style="margin:0"><div><h2>التقارير</h2><p>اختر الفترة والسيارات والأقسام. كل شيء يُحسب من أول يوم في الدفاتر — لا يوجد أشهر منفصلة.</p></div>
         <div class="controls"><select id="presetSel" aria-label="تقرير محفوظ"><option value="">تقارير جاهزة ومحفوظة…</option>${presets.map((p,i)=>`<option value="${i}" ${rep.preset===p.name?'selected':''}>${p.builtin?'':'★ '}${esc(p.name)}</option>`).join('')}</select>
@@ -2043,6 +2045,17 @@ async function docSaveHtml(doc, filename){
   const dl = await window.claude?.use?.('downloads'); if (!dl) { toast('التنزيل غير متاح في هذه الشاشة'); return; }
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=780"><title>${esc(doc.title)}</title><style>@page{size:A4 portrait;margin:10mm}body{margin:14px;font-family:Tahoma,Arial,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 6px;text-align:right;vertical-align:middle}td.n,th.n{text-align:center}td.n{direction:ltr;white-space:nowrap}td.nm{white-space:nowrap}thead{display:table-header-group}tr{break-inside:avoid}.stmt-doc{border:none!important;padding:0!important;max-width:190mm;margin:0 auto}.hint{max-width:190mm;margin:10px auto 0}@media print{body{margin:0}.hint{display:none}th{-webkit-print-color-adjust:exact;print-color-adjust:exact}td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${docHtml(doc)}<p class="hint" style="font-size:11px;color:#777">اختر طباعة (Ctrl+P) للطباعة أو الحفظ PDF.</p></body></html>`;
   try { await dl.save({filename: filename+'.html', data: html}); } catch(e){ if (e && e.code!=='declined') toast('تعذّر التنزيل: '+(e.message||e.code)); }
+}
+// the branches' sales as products and quantities, for typing into the other accounting system
+async function brProdXlsx(){
+  const f = $('#bpFrom').value, t = $('#bpTo').value; if (!f || !t || t < f) { toast('اختر الفترة'); return; }
+  let rows; try { rows = await rpc('viewer_br_sales_by_product', {...tk(), p_from: f, p_to: t}); } catch (e) { toast(cleanError(e)); return; }
+  rows = (rows || []).map(r => ({...r, unit: r.unit === 'kg' ? 'كغم' : 'قطعة', tax_kind: r.tax_kind === 'taxed' ? 'خاضع' : r.tax_kind === 'zero' ? 'صفرية' : 'معفى', price_note: num(r.prices) > 1 ? `تغيّر السعر: من ${fmt(r.min_price, 3)} إلى ${fmt(r.max_price, 3)}` : ''}));
+  if (!rows.length) { toast('لا مبيعات للفروع في هذه الفترة'); return; }
+  const sumk = k => rows.reduce((a, r) => a + num(r[k]), 0);
+  return docSaveXlsx({title: 'مبيعات الفروع حسب الصنف', info: [['من', dmy(f)], ['إلى', dmy(t)]],
+    cols: [['branch','الفرع','text'],['product','الصنف','text'],['unit','الوحدة','text'],['qty','الكمية الصافية','n4'],['avg_price','متوسط سعر البيع','n4'],['net','المبلغ بلا ضريبة','jd'],['tax_kind','الضريبة','text'],['tax_rate','نسبة الضريبة %','n4'],['tax','قيمة الضريبة','jd'],['amount','الإجمالي مع الضريبة','jd'],['returned_qty','منها مرتجع (كمية)','n4'],['price_note','ملاحظة السعر','text']],
+    rows, total: {product: 'الاجمالي', net: sumk('net'), tax: sumk('tax'), amount: sumk('amount')}, note: 'الكمية والمبالغ صافية بعد المرتجعات. متوسط السعر = الإجمالي ÷ الكمية.'}, `مبيعات الفروع حسب الصنف ${f} - ${t}.xlsx`);
 }
 async function docSaveXlsx(doc, filename){
   if (typeof XLSX === 'undefined') { toast('مكتبة Excel لم تُحمَّل — تأكد من الإنترنت وأعد المحاولة'); return; }
@@ -3423,6 +3436,7 @@ main.addEventListener('click', async e=>{
     return;
   }
   if (ds.act==='runReport') return runReport();
+  if (ds.act==='brProdXlsx') return brProdXlsx();
   if (ds.act==='xlsx') return exportXlsx();
   if (ds.act==='chqXlsx') return exportChequesXlsx();
   if (ds.act==='oldXlsx') return exportOldDebtsXlsx();
