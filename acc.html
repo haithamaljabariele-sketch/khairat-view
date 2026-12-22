@@ -339,7 +339,7 @@ h1,h2,h3,nav.tabs a,.kpi .value{letter-spacing:0}
 </script>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 28</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 29</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -1501,6 +1501,42 @@ boot();
   const st = document.createElement('style'); st.textContent = '.kx-theme{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;background:none;border:1px solid transparent;color:inherit;opacity:.8}.kx-theme:hover{opacity:1;border-color:currentColor}.px .titlebar .kx-theme{color:#c9ced6;margin-top:4px}'; document.head.appendChild(st);
   const put = () => { const host = document.querySelector('header.top .controls') || document.querySelector('.px .titlebar') || document.querySelector('header.top'); if (!host) return setTimeout(put, 300); host.appendChild(b); draw(); };
   put();
+})();
+
+/* small row actions as icons: the word stays as the label and shows the moment the mouse is on it */
+(function(){
+  const P = { edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', del: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>', view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>', print: '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/>' };
+  const W = { 'تعديل': 'edit', 'حذف': 'del', 'عرض': 'view', 'التفاصيل': 'view', 'تفاصيل': 'view', 'عرض التفاصيل': 'view', 'طباعة': 'print' };
+  const st = document.createElement('style');
+  st.textContent = '.kxi{display:inline-grid!important;place-items:center;width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:8px!important;border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;color:inherit;opacity:.72;cursor:pointer;vertical-align:middle;transition:background .15s,color .15s,opacity .15s}.kxi svg{width:18px;height:18px;pointer-events:none}.kxi:hover,.kxi:focus-visible{opacity:1}.kxi[data-kxi=edit]:hover,.kxi[data-kxi=edit]:focus-visible{color:#2f74e0!important;background:rgba(47,116,224,.15)!important}.kxi[data-kxi=del]:hover,.kxi[data-kxi=del]:focus-visible{color:#d2453a!important;background:rgba(210,69,58,.15)!important}.kxi[data-kxi=view]:hover,.kxi[data-kxi=view]:focus-visible{color:#17936a!important;background:rgba(23,147,106,.16)!important}.kxi[data-kxi=print]:hover,.kxi[data-kxi=print]:focus-visible{color:#b7791f!important;background:rgba(183,121,31,.17)!important}#kxtip{position:fixed;z-index:9999;background:#14203a;color:#fff;font-weight:600;font-size:12.5px;line-height:1.3;padding:5px 10px;border-radius:7px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.3)}';
+  document.head.appendChild(st);
+  const fix = b => { const t = b.textContent.trim(), k = W[t];
+    if (!k || b.querySelector('svg') || !b.closest('td, .actions')) { if (b.classList.contains('kxi') && !b.querySelector('svg')) { b.classList.remove('kxi'); b.removeAttribute('data-kxi'); b.removeAttribute('data-tip'); } return; }
+    b.dataset.kxi = k; b.classList.add('kxi'); b.setAttribute('aria-label', t); b.dataset.tip = t; b.removeAttribute('title');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k] + '</svg>'; };
+  const scan = () => document.querySelectorAll('button').forEach(fix);
+  let q = false; new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; scan(); }); }).observe(document.body, {childList: true, subtree: true, characterData: true});
+  scan();
+  let tip = null; const hide = () => { if (tip) { tip.remove(); tip = null; } };
+  const show = b => { hide(); if (!b) return; tip = document.createElement('div'); tip.id = 'kxtip'; tip.textContent = b.dataset.tip; document.body.appendChild(tip);
+    const r = b.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.top > 40 ? r.top - 32 : r.bottom + 6) + 'px'; };
+  document.addEventListener('mouseover', e => show(e.target.closest && e.target.closest('.kxi[data-tip]')));
+  document.addEventListener('focusin', e => show(e.target.closest && e.target.closest('.kxi[data-tip]')));
+  document.addEventListener('scroll', hide, true); document.addEventListener('click', hide, true); document.addEventListener('focusout', hide);
+})();
+
+/* feel: the shape of the page before the first figures, a thin bar while anything loads, buttons that sink and spring back */
+(function(){
+  const st = document.createElement('style');
+  st.textContent = '.kx-skel{display:grid;gap:10px;padding:6px 0}.kx-sk{height:40px;border-radius:6px;background:linear-gradient(90deg,rgba(128,128,128,.10) 25%,rgba(128,128,128,.22) 37%,rgba(128,128,128,.10) 63%);background-size:400% 100%}.kx-sk.h{height:78px}.kx-sk.s{width:55%}.kx-skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kx-skg .kx-sk{height:150px}html.kx-load::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:9998;background:linear-gradient(90deg,transparent,var(--a-wine,#8a1c2b),transparent) no-repeat;background-size:40% 100%}@media (prefers-reduced-motion:no-preference){.kx-sk{animation:kxsh 1.4s ease infinite}@keyframes kxsh{from{background-position:100% 0}to{background-position:0 0}}html.kx-load::before{animation:kxbar 1.1s linear infinite}@keyframes kxbar{from{background-position:-70% 0}to{background-position:170% 0}}button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .15s,color .15s,border-color .15s}button:not(:disabled):active{transform:scale(.965);transition-duration:.06s}}';
+  document.head.appendChild(st);
+  const main = document.querySelector('#main'), status = document.querySelector('#status'); if (!main) return;
+  const SK = '<div class="kx-skel" aria-busy="true" aria-label="جارٍ التحميل"><div class="kx-sk h"></div><div class="kx-sk s"></div><div class="kx-skg"><div class="kx-sk"></div><div class="kx-sk"></div></div>' + '<div class="kx-sk"></div>'.repeat(4) + '</div>';
+  const waiting = () => { const c = main.children; return !c.length || (c.length === 1 && c[0].classList.contains('empty') && /^جارٍ/.test(c[0].textContent.trim())); };
+  const tick = () => { const on = !!status && /جارٍ/.test(status.textContent); document.documentElement.classList.toggle('kx-load', on); if (waiting()) main.innerHTML = SK;
+    if (!on) setTimeout(() => { const k = main.querySelector(':scope > .kx-skel'); if (k && !(status && /جارٍ/.test(status.textContent)) && document.documentElement.dataset.kxWait !== '1') { /* nothing came: do not shimmer forever */ k.style.opacity = '.45'; k.querySelectorAll('.kx-sk').forEach(x => x.style.animation = 'none'); } }, 9000); };
+  if (status) new MutationObserver(tick).observe(status, {childList: true, characterData: true, subtree: true});
+  tick();
 })();
 </script>
 </body></html>
