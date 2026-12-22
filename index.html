@@ -366,6 +366,16 @@ input[type=date][data-dp]{display:none!important}
 .dp .dp-t::selection{background:var(--accent,#1b2f5e);color:var(--on-accent,#fff)}
 .dp-pop .dp-g button[data-pk]{padding:10px 0}
 .dp-pop{border-radius:10px}
+/* feel: skeleton while the first figures come; a pressed button sinks and springs back */
+.kx-skel{display:grid;gap:10px;padding:4px 0}
+.kx-sk{height:40px;border-radius:10px;background:linear-gradient(90deg,rgba(128,128,128,.10) 25%,rgba(128,128,128,.22) 37%,rgba(128,128,128,.10) 63%);background-size:400% 100%}
+.kx-sk.h{height:74px}.kx-sk.s{width:60%}
+@media (prefers-reduced-motion:no-preference){
+  .kx-sk{animation:kxsh 1.4s ease infinite}
+  @keyframes kxsh{from{background-position:100% 0}to{background-position:0 0}}
+  button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .15s,color .15s}
+  button:not(:disabled):active{transform:scale(.96);transition-duration:.06s}
+}
 </style>
 <script>/* kx-theme · dark by default, the choice is remembered on this device */
 (function(){ var t = 'dark'; try { t = localStorage.getItem('kx_theme') || 'dark'; } catch (e) {} var r = document.documentElement; r.dataset.kx = t; r.dataset.theme = t; })();
@@ -603,7 +613,7 @@ function busy(on){ const b = $('#busy'); if (b) b.classList.toggle('on', !!on); 
 async function load(){
   const seq = ++loadSeq;
   loading = true; busy(true);
-  if (!D) $('#status').textContent = 'جارٍ التحميل…'; else { const st = $('#status'); if (!st.querySelector('.spin')) st.insertAdjacentHTML('afterbegin', '<span class="spin" aria-label="جارٍ التحديث"></span>'); }
+  if (!D) { $('#status').textContent = 'جارٍ التحميل…'; if (!main.children.length) main.innerHTML = '<div class="kx-skel" aria-busy="true" aria-label="جارٍ التحميل"><div class="kx-sk h"></div><div class="kx-sk s"></div>' + '<div class="kx-sk"></div>'.repeat(7) + '</div>'; } else { const st = $('#status'); if (!st.querySelector('.spin')) st.insertAdjacentHTML('afterbegin', '<span class="spin" aria-label="جارٍ التحديث"></span>'); }
   try {
     const [dd, , st] = await Promise.all([API.day(state.day), loadMeta(), API.stamp ? API.stamp().catch(() => null) : null]);
     if (seq !== loadSeq) return;   // a newer load already started (date changed while this one ran)
