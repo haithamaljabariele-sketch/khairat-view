@@ -3920,6 +3920,28 @@ if (TOK) startView(); else showLogin();
   scan(document.documentElement);
   window.DatePick = {parse, show};
 })();
+
+/* small row actions as icons: the word stays as the label and shows the moment the mouse is on it */
+(function(){
+  const P = { edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', del: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>', view: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>', print: '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/>' };
+  const W = { 'تعديل': 'edit', 'حذف': 'del', 'عرض': 'view', 'التفاصيل': 'view', 'تفاصيل': 'view', 'عرض التفاصيل': 'view', 'طباعة': 'print' };
+  const st = document.createElement('style');
+  st.textContent = '.kxi{display:inline-grid!important;place-items:center;width:34px!important;height:34px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:8px!important;border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;color:inherit;opacity:.72;cursor:pointer;vertical-align:middle;transition:background .15s,color .15s,opacity .15s}.kxi svg{width:18px;height:18px;pointer-events:none}.kxi:hover,.kxi:focus-visible{opacity:1}.kxi[data-kxi=edit]:hover,.kxi[data-kxi=edit]:focus-visible{color:#2f74e0!important;background:rgba(47,116,224,.15)!important}.kxi[data-kxi=del]:hover,.kxi[data-kxi=del]:focus-visible{color:#d2453a!important;background:rgba(210,69,58,.15)!important}.kxi[data-kxi=view]:hover,.kxi[data-kxi=view]:focus-visible{color:#17936a!important;background:rgba(23,147,106,.16)!important}.kxi[data-kxi=print]:hover,.kxi[data-kxi=print]:focus-visible{color:#b7791f!important;background:rgba(183,121,31,.17)!important}#kxtip{position:fixed;z-index:9999;background:#14203a;color:#fff;font-weight:600;font-size:12.5px;line-height:1.3;padding:5px 10px;border-radius:7px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.3)}';
+  document.head.appendChild(st);
+  const fix = b => { const t = b.textContent.trim(), k = W[t];
+    if (!k || b.querySelector('svg') || !b.closest('td, .actions')) { if (b.classList.contains('kxi') && !b.querySelector('svg')) { b.classList.remove('kxi'); b.removeAttribute('data-kxi'); b.removeAttribute('data-tip'); } return; }
+    b.dataset.kxi = k; b.classList.add('kxi'); b.setAttribute('aria-label', t); b.dataset.tip = t; b.removeAttribute('title');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[k] + '</svg>'; };
+  const scan = () => document.querySelectorAll('button').forEach(fix);
+  let q = false; new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; scan(); }); }).observe(document.body, {childList: true, subtree: true, characterData: true});
+  scan();
+  let tip = null; const hide = () => { if (tip) { tip.remove(); tip = null; } };
+  const show = b => { hide(); if (!b) return; tip = document.createElement('div'); tip.id = 'kxtip'; tip.textContent = b.dataset.tip; document.body.appendChild(tip);
+    const r = b.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.top > 40 ? r.top - 32 : r.bottom + 6) + 'px'; };
+  document.addEventListener('mouseover', e => show(e.target.closest && e.target.closest('.kxi[data-tip]')));
+  document.addEventListener('focusin', e => show(e.target.closest && e.target.closest('.kxi[data-tip]')));
+  document.addEventListener('scroll', hide, true); document.addEventListener('click', hide, true); document.addEventListener('focusout', hide);
+})();
 </script>
 </body>
 </html>
