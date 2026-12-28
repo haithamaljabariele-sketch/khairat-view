@@ -3581,9 +3581,32 @@ $('#brandLogo').src = LOGO;
 document.documentElement.classList.add('ro');
 const SB_URL = 'https://vyrgrxebuugqccqhgcjf.supabase.co', SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5cmdyeGVidXVncWNjcWhnY2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5NzI1NzEsImV4cCI6MjEwNzU0ODU3MX0.eWqSC6jE0-lRiemgaCjso2_J_PjlX41jcxfk_Cyxeoc';
 let TOK = null; try { TOK = localStorage.getItem('kv_view_token'); } catch(e) {}
+/* The server busy, restarting, or no internet: reads are asked again; a save goes again under one key, so it is never recorded twice. */
+const netNote = t => { let n = document.getElementById('kxnet'); if (!t) { if (n) n.remove(); return; }
+  if (!n) { n = document.createElement('div'); n.id = 'kxnet'; n.dir = 'rtl'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:92vw;padding:9px 16px;border-radius:10px;background:#7a4b00;color:#fff;font-size:.9rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35)'; document.body.appendChild(n); }
+  n.textContent = t; };
+const netWaits = [1500, 3000, 6000, 10000], netLost = new Map();
+const netBusy = (res, j) => res.status === 429 || res.status === 408 || (res.status >= 500 && !/^(XX|P0|2|F0|HV)/.test((j && j.code) || ''));
+async function netCall(fn, args, write, once){   // once(fn, args) → {res, t, j}, or throws when there is no answer
+  const norm = write ? fn + JSON.stringify(args) : '', op = write ? (netLost.get(norm) || 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + 'x') : null;
+  const quiet = /stamp$/.test(fn), solo = /login|logout/.test(fn); let shown = false;
+  try { for (let i = 0; ; i++) {
+      let r = null; try { r = op ? await once('rpc_once', {p_op: op, p_fn: fn, p_args: args}) : await once(fn, args); } catch (e) {}
+      if (r && !netBusy(r.res, r.j)) { if (op) netLost.delete(norm); return r; }
+      if (op) netLost.set(norm, op);
+      if (quiet || solo || i >= netWaits.length) throw {busy: true, message: op ? 'لا ردّ من الخادم الآن. ما كتبته باقٍ أمامك — اضغط حفظ مرة أخرى بعد لحظة، ولن تُسجَّل العملية مرتين.' : navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت' : 'الخادم لا يردّ الآن — حاول بعد قليل'};
+      shown = true; netNote((navigator.onLine === false ? 'لا يوجد إنترنت' : 'الخادم لا يردّ') + (op ? ' — أعيد إرسال العملية تلقائياً، لا تغلق الصفحة…' : ' — أحاول مرة أخرى تلقائياً…'));
+      await new Promise(z => setTimeout(z, netWaits[i]));
+  } } finally { if (shown) netNote(''); }
+}
+async function netOnce(url, key, fn, args){
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), JSON.stringify(args || {}).length > 60000 ? 90000 : 30000);
+  try { const res = await fetch(url + '/rest/v1/rpc/' + fn, {method:'POST', signal: c.signal, headers:{apikey:key, Authorization:'Bearer ' + key, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})});
+    const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {} return {res, t, j}; }
+  finally { clearTimeout(tm); }
+}
 async function rpc(fn, args){
-  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:'POST', headers:{apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, 'Content-Type':'application/json'}, body:JSON.stringify(args||{})});
-  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
+  const {res: r, t, j} = await netCall(fn, args, fn === 'viewer_exec', (f, a) => netOnce(SB_URL, SB_KEY, f, a));
   if (!r.ok) {
     const msg = String((j && (j.message || j.hint)) || t || r.statusText);
     if (/SESSION_ENDED/.test(msg)) { signOut(); }

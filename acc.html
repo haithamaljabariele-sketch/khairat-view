@@ -339,7 +339,7 @@ h1,h2,h3,nav.tabs a,.kpi .value{letter-spacing:0}
 </script>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 29</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 30</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -361,11 +361,33 @@ function deviceLabel(){ const u = navigator.userAgent; const br = /Edg\//.test(u
 const cleanError = e => String((e && e.message) || e || 'تعذّر التنفيذ').replace(/^SESSION_ENDED:\s*/, '');
 const connectionMessage = cleanError;
 function signOut(silent){ TOKEN = null; ME = null; ls.set('acw_token', null); ls.set('acw_me', null); showLogin(silent ? 'انتهت الجلسة، سجّل الدخول من جديد.' : ''); }
+/* The server busy, restarting, or no internet: reads are asked again; a save goes again under one key, so it is never recorded twice. */
+const netNote = t => { let n = document.getElementById('kxnet'); if (!t) { if (n) n.remove(); return; }
+  if (!n) { n = document.createElement('div'); n.id = 'kxnet'; n.dir = 'rtl'; n.setAttribute('role', 'status'); n.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:92vw;padding:9px 16px;border-radius:10px;background:#7a4b00;color:#fff;font-size:.9rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35)'; document.body.appendChild(n); }
+  n.textContent = t; };
+const netWaits = [1500, 3000, 6000, 10000], netLost = new Map();
+const netBusy = (res, j) => res.status === 429 || res.status === 408 || (res.status >= 500 && !/^(XX|P0|2|F0|HV)/.test((j && j.code) || ''));
+async function netCall(fn, args, write, once){   // once(fn, args) → {res, t, j}, or throws when there is no answer
+  const norm = write ? fn + JSON.stringify(args) : '', op = write ? (netLost.get(norm) || 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + 'x') : null;
+  const quiet = /stamp$/.test(fn), solo = /login|logout/.test(fn); let shown = false;
+  try { for (let i = 0; ; i++) {
+      let r = null; try { r = op ? await once('rpc_once', {p_op: op, p_fn: fn, p_args: args}) : await once(fn, args); } catch (e) {}
+      if (r && !netBusy(r.res, r.j)) { if (op) netLost.delete(norm); return r; }
+      if (op) netLost.set(norm, op);
+      if (quiet || solo || i >= netWaits.length) throw {busy: true, message: op ? 'لا ردّ من الخادم الآن. ما كتبته باقٍ أمامك — اضغط حفظ مرة أخرى بعد لحظة، ولن تُسجَّل العملية مرتين.' : navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت' : 'الخادم لا يردّ الآن — حاول بعد قليل'};
+      shown = true; netNote((navigator.onLine === false ? 'لا يوجد إنترنت' : 'الخادم لا يردّ') + (op ? ' — أعيد إرسال العملية تلقائياً، لا تغلق الصفحة…' : ' — أحاول مرة أخرى تلقائياً…'));
+      await new Promise(z => setTimeout(z, netWaits[i]));
+  } } finally { if (shown) netNote(''); }
+}
+async function netOnce(url, key, fn, args){
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), JSON.stringify(args || {}).length > 60000 ? 90000 : 30000);
+  try { const res = await fetch(url + '/rest/v1/rpc/' + fn, {method:'POST', signal: c.signal, headers:{apikey:key, Authorization:'Bearer ' + key, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})});
+    const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {} return {res, t, j}; }
+  finally { clearTimeout(tm); }
+}
+const ACW_WRITE = /^acw_(save|delete|post|unpost|reverse|reject|accept|setup|budget_set|cheque_status|bank_(import|make|mark|set))/;
 async function rpc(fn, args){
-  let res;
-  try { res = await fetch(Config.URL + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:Config.KEY, Authorization:'Bearer ' + Config.KEY, 'Content-Type':'application/json'}, body: JSON.stringify(args || {})}); }
-  catch (e) { throw {message: 'لا يوجد اتصال بالإنترنت'}; }
-  const t = await res.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch(e) {}
+  const {res, t, j} = await netCall(fn, args, ACW_WRITE.test(fn), (f, a) => netOnce(Config.URL, Config.KEY, f, a));
   if (!res.ok) { const msg = String((j && (j.message || j.hint)) || t || res.statusText); if (/SESSION_ENDED/.test(msg)) { signOut(true); throw {message: 'انتهت الجلسة، سجّل الدخول من جديد', ended: true}; } throw {message: msg}; }
   return j;
 }
