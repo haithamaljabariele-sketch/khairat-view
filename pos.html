@@ -59,6 +59,12 @@ header.top .brand small{color:rgba(255,255,255,.7)}
 select,input[type=search]{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
 select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;box-shadow:0 0 0 4px var(--sun)}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:500;white-space:nowrap}
+.kgrid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;direction:ltr}
+.kgrid button{font:inherit;font-size:.72rem;line-height:1.25;min-height:58px;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);text-align:center;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:1px}
+.kgrid button small{color:var(--muted);font-size:.68rem;align-self:flex-start}.kgrid button span{direction:rtl;font-weight:500}.kgrid button.no{background:var(--sunk);border-style:dashed}.ro .kgrid button{pointer-events:none}
+@media (max-width:900px){.kgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.schips{display:flex;gap:6px;flex-wrap:wrap}.schips .btn[aria-pressed=false]{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px;max-height:380px;overflow:auto}.plist label{display:flex;gap:8px;align-items:center;padding:5px 2px}
 .pill.demo{background:var(--warn-soft);color:var(--warn)}
 .pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
 .pill.v1{background:var(--accent-soft);color:var(--van1)} .pill.v2{background:var(--van2-soft);color:var(--van2)}
@@ -469,7 +475,7 @@ function parseCall(st){
   }
   return {fn: m[1], args};
 }
-const WEB_WRITES = /^(br_(save|hide|remove|set|shift|decide|reopen|settle)_|br_waste_decide|einv_decide)/;
+const WEB_WRITES = /^(br_(save|hide|remove|set|shift|decide|reopen|settle)_|br_waste_decide|br_scale_save|einv_decide)/;
 async function sqlJson(expr){
   const c = parseCall(expr.trim().replace(/^to_jsonb\(([\s\S]*)\)$/, '$1')); if (!c) throw {message: 'هذه العملية غير متاحة في هذا الرابط'};
   return rpc(WEB_WRITES.test(c.fn) ? 'posw_exec' : 'posw_read', {p_token: TOK, p_fn: c.fn, p_args: c.args});
@@ -953,11 +959,15 @@ async function saveFile(name, blob){
   if (dl) { try { await dl.save({filename: name, data: blob}); return true; } catch (e) { if (e && e.code !== 'declined') toast('تعذّر التنزيل: ' + (e.message || e.code)); return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return true;
 }
-function zipOne(name, u){
-  let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) { c ^= u[i]; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } c = (c ^ 0xFFFFFFFF) >>> 0;
-  const n = new TextEncoder().encode(name), H = (len, sig, dir) => { const v = new DataView(new ArrayBuffer(len)); v.setUint32(0, sig, true); let p = 4; if (dir) { v.setUint16(4, 20, true); p = 6; } v.setUint16(p, 20, true); v.setUint16(p + 2, 0x0800, true); v.setUint16(p + 8, 33, true); v.setUint32(p + 10, c, true); v.setUint32(p + 14, u.length, true); v.setUint32(p + 18, u.length, true); v.setUint16(p + 22, n.length, true); return v; };
-  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, 1, true); e.setUint16(10, 1, true); e.setUint32(12, 46 + n.length, true); e.setUint32(16, 30 + n.length + u.length, true);
-  return new Blob([H(30, 0x04034b50), n, u, H(46, 0x02014b50, true), n, e], {type: 'application/zip'});
+function zipFiles(files){
+  const parts = [], dir = []; let at = 0, dl = 0;
+  for (const [name, u] of files) {
+    let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) { c ^= u[i]; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } c = (c ^ 0xFFFFFFFF) >>> 0;
+    const n = new TextEncoder().encode(name), H = (len, sig, d) => { const v = new DataView(new ArrayBuffer(len)); v.setUint32(0, sig, true); let p = 4; if (d) { v.setUint16(4, 20, true); p = 6; } v.setUint16(p, 20, true); v.setUint16(p + 2, 0x0800, true); v.setUint16(p + 8, 33, true); v.setUint32(p + 10, c, true); v.setUint32(p + 14, u.length, true); v.setUint32(p + 18, u.length, true); v.setUint16(p + 22, n.length, true); if (d) v.setUint32(42, at, true); return v; };
+    dir.push(H(46, 0x02014b50, true), n); parts.push(H(30, 0x04034b50), n, u); at += 30 + n.length + u.length; dl += 46 + n.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, dl, true); e.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, e], {type: 'application/zip'});
 }
 function readPlu(buf){
   const v = new DataView(buf), u = new Uint8Array(buf); if (buf.byteLength < 116 || u[0] !== 80 || u[1] !== 76) throw {message: 'هذا ليس ملف PLU من برنامج الميزان'};
@@ -965,24 +975,64 @@ function readPlu(buf){
   if (!n || buf.byteLength < 8 + 108 * n) throw {message: 'الملف ناقص — احفظه من جديد من برنامج الميزان'};
   return Array.from({length: n}, (_, i) => { const o = 8 + 108 * i; return {o, no: v.getUint32(o + 37, true), code: txt(o + 41, 11), name: txt(o, 37), cents: v.getUint32(o + 56, true)}; });
 }
-const scl = { name: '', buf: null };
+const scl = { name: '', buf: null, keyFile: null, id: null, q: '' };
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function viewScale(){
-  let d; try { busy(true); d = await sqlJson('br_catalog()'); } catch (e) { failBox(e, viewScale); return; } finally { busy(false); }
-  const prods = (d.products || []).filter(p => p.scale_code), by = new Map(prods.map(p => [String(Number(p.scale_code)), p]));
+  let d, S; try { busy(true); [d, S] = await Promise.all([sqlJson('br_catalog()'), sqlJson('br_scales_list()')]); } catch (e) { failBox(e, viewScale); return; } finally { busy(false); }
+  const all = d.products || [], prods = all.filter(p => p.scale_code), by = new Map(prods.map(p => [String(Number(p.scale_code)), p])), byNo = new Map(prods.map(p => [p.scale_no, p]));
+  const s = S.find(x => x.id === scl.id) || S.find(x => x.items.length) || S[0]; if (!s) { main.innerHTML = '<section class="view"><div class="panel empty">لا موازين معرّفة.</div></section>'; return; }
+  scl.id = s.id; const mine = new Set(s.items), can = p => p.weighted && !p.hidden && Number(p.price) > 0, on = prods.filter(p => mine.has(p.id)), bad = on.filter(p => !can(p)), noKey = on.filter(p => can(p) && !s.keys.includes(p.scale_no));
+  const branches = [...new Map(S.map(x => [x.location_id, x.branch]))], title = `${s.branch} — ${s.name} (${s.no})`;
   let rows = [], err = ''; if (scl.buf) { try { rows = readPlu(scl.buf); } catch (e) { err = cleanError(e); scl.buf = null; } }
   const jd = c => (c / 100).toFixed(2), cents = p => Math.round(Number(p.price) * 1000) / 10, m = rows.map(r => ({...r, p: by.get(String(Number(r.code)))}));
-  const diff = m.filter(r => r.p && cents(r.p) !== r.cents), odd = diff.filter(r => !Number.isInteger(cents(r.p)) || !(cents(r.p) > 0)), fix = diff.filter(r => !odd.includes(r)), unk = m.filter(r => !r.p), onIt = new Set(m.map(r => String(Number(r.code)))), miss = rows.length ? prods.filter(p => p.weighted && !p.hidden && !onIt.has(String(Number(p.scale_code)))) : [];
-  main.innerHTML = `<section class="view"><div class="sec-head"><div><h2>الميزان</h2><p>يقارن أسعار الميزان بأسعار النظام، ثم يعطيك ملف الميزان نفسه بالأسعار الصحيحة. لا يتغيّر فيه شيء غير السعر.</p></div></div>
-    <div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label class="btn" for="plF" style="cursor:pointer">اختر ملف الميزان (.PLU)</label><input type="file" id="plF" accept=".plu,.PLU" style="position:absolute;opacity:0;width:1px;height:1px"><span class="muted">${scl.buf ? `<b>${esc(scl.name)}</b> · ${rows.length} صنف` : 'من برنامج PLU manager: اسحب الأصناف من الميزان (Upload) ثم احفظ الملف.'}</span></div>
-    ${err ? `<div class="banner bad">${esc(err)}</div>` : ''}
-    ${rows.length ? `<div class="kpis four"><div class="kpi"><div class="label">أصناف الميزان</div><div class="value">${rows.length}</div></div><div class="kpi"><div class="label">سعرها مطابق</div><div class="value">${m.length - diff.length - unk.length}</div></div><div class="kpi"><div class="label">سعرها مختلف</div><div class="value">${diff.length}</div></div><div class="kpi"><div class="label">كود غير معرّف في النظام</div><div class="value">${unk.length}</div></div></div>
-      ${diff.length ? `<div><div class="sec-head"><h3>أسعار مختلفة (${diff.length})</h3>${fix.length ? '<button type="button" class="btn" id="plGo">تنزيل ملف الميزان بأسعار النظام</button>' : ''}</div><div class="tablebox"><table><thead><tr><th>الكود</th><th>الصنف على الميزان</th><th>الصنف في النظام</th><th class="n">سعر الميزان</th><th class="n">سعر النظام</th></tr></thead><tbody>${diff.map(r => `<tr><td class="num">${esc(r.code)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.p.name)}</td><td class="n">${jd(r.cents)}</td><td class="n"><b>${fmt(r.p.price, 3)}</b>${odd.includes(r) ? ' <span class="pill bad">الميزان يقبل خانتين فقط</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div>` : '<div class="panel"><b>كل الأسعار المعرّفة مطابقة</b> — لا حاجة لتحديث الميزان.</div>'}
-      ${unk.length ? `<div><div class="sec-head"><h3>على الميزان وغير معرّفة في النظام (${unk.length})</h3></div><div class="tablebox"><table><thead><tr><th>الكود</th><th>الصنف</th><th class="n">السعر</th></tr></thead><tbody>${unk.map(r => `<tr><td class="num">${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n">${jd(r.cents)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
-      ${miss.length ? `<div><div class="sec-head"><div><h3>في النظام وليست على هذا الميزان (${miss.length})</h3><p>طبيعي إن كان هذا الميزان لأصناف أخرى.</p></div></div><div class="tablebox tall"><table><thead><tr><th>الكود</th><th>الصنف</th><th class="n">السعر</th></tr></thead><tbody>${miss.map(p => `<tr><td class="num">${esc(p.scale_code)}</td><td>${esc(p.name)}</td><td class="n">${fmt(p.price, 3)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}` : ''}</section>`;
-  $('#plF').onchange = async e => { const f = e.target.files[0]; if (!f) return; scl.name = f.name; scl.buf = await f.arrayBuffer(); viewScale(); };
-  if ($('#plGo')) $('#plGo').onclick = async () => { const out = scl.buf.slice(0), v = new DataView(out); fix.forEach(r => v.setUint32(r.o + 56, cents(r.p), true));
-    const ok = window.claude?.use ? await saveFile(scl.name.replace(/\.plu$/i, '') + '.zip', zipOne(scl.name, new Uint8Array(out))) : await saveFile(scl.name, new Blob([out]));
-    if (ok) toast(`في الملف ${fix.length} سعر جديد — افتحه في PLU manager وأرسله للميزان`); };
+  const diff = m.filter(r => r.p && cents(r.p) !== r.cents), odd = diff.filter(r => !Number.isInteger(cents(r.p)) || !(cents(r.p) > 0)), unk = m.filter(r => !r.p), inFile = new Set(m.filter(r => r.p).map(r => r.p.id)), lost = on.filter(p => rows.length && !inFile.has(p.id)), extra = m.filter(r => r.p && !mine.has(r.p.id));
+  const table = (head, body) => `<div class="tablebox"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`, cell = (k, i) => { const p = byNo.get(k); return `<button type="button" data-key="${i}" class="${p ? '' : 'no'}" aria-label="مفتاح ${i + 1}"><small>${i + 1}</small><span>${p ? esc(p.name) : ''}</span></button>`; };
+  const fresh = s.hash && s.hash === s.file_hash, seen = s.seen_at && Date.now() - new Date(s.seen_at) < 20 * 60000;
+  main.innerHTML = `<section class="view"><div class="sec-head"><div><h2>الميزان</h2><p>اختر الفرع والميزان. لكل ميزان أصنافه ومفاتيحه، والسعر واحد في كل الفروع.</p></div></div>
+    <div class="panel" style="display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap"><label class="toggle">الفرع <select id="scB">${branches.map(([id, n]) => `<option value="${id}" ${id === s.location_id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <span class="schips">${S.filter(x => x.location_id === s.location_id).map(x => `<button type="button" class="btn" data-sc="${x.id}" aria-pressed="${x.id === s.id}">${esc(x.name)} <span class="num">(${x.no})</span></button>`).join('')}</span><span class="num muted" dir="ltr">${esc(s.ip)}</span></div>
+    <div class="kpis four"><div class="kpi"><div class="label">أصناف هذا الميزان</div><div class="value">${on.length - bad.length}</div></div><div class="kpi"><div class="label">بلا مفتاح</div><div class="value">${noKey.length}</div></div><div class="kpi"><div class="label">الملف على كمبيوتر الفرع</div><div class="value" style="font-size:1.05rem">${!s.items.length ? '—' : fresh ? 'آخر الأسعار' : s.file_hash ? 'أسعار قديمة' : 'لم يصل بعد'}</div></div><div class="kpi"><div class="label">كمبيوتر الفرع</div><div class="value" style="font-size:1.05rem">${!s.seen_at ? 'غير مربوط' : seen ? 'متصل' : 'آخر اتصال ' + stamp(s.seen_at)}</div></div></div>
+    <div class="controls" style="display:flex;gap:8px;flex-wrap:wrap">${s.items.length ? '<button type="button" class="btn" id="scF">تنزيل ملف الميزان</button><button type="button" class="btn sec" id="scP">ورقة المفاتيح للطباعة</button>' : ''}</div>
+    ${bad.length ? `<div class="banner bad">لا تدخل ملف الميزان (مخفية، أو بلا سعر، أو ليست بالوزن): ${bad.map(p => esc(p.name)).join('، ')}</div>` : ''}
+    ${s.items.length ? '' : '<div class="banner warn">هذا الميزان بلا أصناف في النظام. اسحب أصنافه بـ PLU manager (Upload) واحفظ الملف، ثم اختره من الأسفل واضغط «اعتمد أصناف الملف».</div>'}
+    <div><div class="sec-head"><div><h3>ملف من الميزان</h3><p>${scl.buf ? `<b>${esc(scl.name)}</b> · ${rows.length} صنف` : 'قارن ما على الميزان الآن بالنظام. يمكنك اختيار ملف PLU ومعه ملف KEY.'}</p></div><label class="btn sec" for="plF" style="cursor:pointer">اختر الملف</label><input type="file" id="plF" multiple accept=".plu,.PLU,.key,.KEY" style="position:absolute;opacity:0;width:1px;height:1px"></div>
+      ${err ? `<div class="banner bad">${esc(err)}</div>` : ''}
+      ${rows.length ? `<div class="kpis four"><div class="kpi"><div class="label">سعرها مطابق</div><div class="value">${m.length - diff.length - unk.length}</div></div><div class="kpi"><div class="label">سعرها مختلف</div><div class="value">${diff.length}</div></div><div class="kpi"><div class="label">كود غير معرّف في النظام</div><div class="value">${unk.length}</div></div><div class="kpi"><div class="label">في النظام وليست في الملف</div><div class="value">${lost.length}</div></div></div>
+        <div class="rw" style="margin:10px 0">${unk.length ? `<div class="banner bad">أضف أولاً الأصناف غير المعرّفة، وإلا تختفي من الميزان عند إرسال ملف النظام.</div>` : lost.length || extra.length || scl.keyFile ? '<button type="button" class="btn" id="scTake">اعتمد أصناف الملف لهذا الميزان</button>' : ''}</div>
+        ${diff.length ? `<h4>أسعار مختلفة</h4>` + table('<th>الكود</th><th>الصنف</th><th class="n">سعر الميزان</th><th class="n">سعر النظام</th>', diff.map(r => `<tr><td class="num">${esc(r.code)}</td><td><b>${esc(r.p.name)}</b></td><td class="n">${jd(r.cents)}</td><td class="n"><b>${fmt(r.p.price, 3)}</b>${odd.includes(r) ? ' <span class="pill bad">الميزان يقبل خانتين فقط</span>' : ''}</td></tr>`).join('')) : ''}
+        ${unk.length ? '<h4>غير معرّفة في النظام</h4>' + table('<th>الكود</th><th>الصنف</th><th class="n">السعر</th>', unk.map(r => `<tr><td class="num">${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n">${jd(r.cents)}</td></tr>`).join('')) : ''}
+        ${lost.length ? '<h4>في النظام وليست في الملف</h4>' + table('<th>الكود</th><th>الصنف</th><th class="n">السعر</th>', lost.map(p => `<tr><td class="num">${esc(p.scale_code)}</td><td>${esc(p.name)}</td><td class="n">${fmt(p.price, 3)}</td></tr>`).join('')) : ''}` : ''}</div>
+    <div><div class="sec-head"><div><h3>المفاتيح</h3><p class="rw">اضغط مفتاحاً لتضع عليه صنفاً أو تفرّغه.${noKey.length ? ` بلا مفتاح: ${noKey.map(p => esc(p.name)).join('، ')}.` : ''}</p></div></div><div class="kgrid">${s.keys.slice(0, 112).map(cell).join('')}</div></div>
+    <div><div class="sec-head"><div><h3>أصناف هذا الميزان</h3><p>كل صنف له كود ميزان. ضع علامة على ما يباع على هذا الميزان.</p></div><span class="controls"><input type="search" id="scQ" placeholder="بحث" aria-label="بحث في الأصناف" value="${esc(scl.q)}"><button type="button" class="btn rw" id="scSave" disabled>حفظ الأصناف</button></span></div>
+      <div class="panel plist">${prods.slice().sort((a, b) => a.scale_no - b.scale_no).map(p => `<label data-n="${esc(norm(p.name) + ' ' + p.scale_code)}"><input type="checkbox" value="${p.id}" ${mine.has(p.id) ? 'checked' : ''}> <span>${esc(p.name)} <small class="num muted">${esc(p.scale_code)}</small></span></label>`).join('')}</div></div>
+    ${s.log ? `<details class="panel"><summary>آخر ما كتبه برنامج الميزان على كمبيوتر الفرع</summary><pre dir="ltr" style="white-space:pre-wrap;font-size:.8rem;margin:10px 0 0">${esc(s.log)}</pre></details>` : ''}</section>`;
+  const pick = id => { scl.id = id; scl.buf = scl.keyFile = null; viewScale(); }, save = async (x, t) => { await call(`br_scale_save(${lit(JSON.stringify({id: s.id, ...x}))}::jsonb, ${lit(ACTOR)})`); toast(t); };
+  $('#scB').onchange = e => pick(S.find(x => x.location_id === Number(e.target.value)).id);
+  main.querySelectorAll('[data-sc]').forEach(b => { b.onclick = () => pick(Number(b.dataset.sc)); });
+  $('#plF').onchange = async e => { const fs = [...e.target.files], f = fs.find(x => /\.plu$/i.test(x.name)), k = fs.find(x => /\.key$/i.test(x.name)); if (!f) { toast('اختر ملف PLU'); return; }
+    scl.name = f.name; scl.buf = await f.arrayBuffer(); scl.keyFile = null;
+    if (k) { const v = (await k.text()).split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(Number); if (v.length && v.length <= 224 && v.every(Number.isInteger)) scl.keyFile = [...v, ...Array(224 - v.length).fill(-1)]; else toast('ملف المفاتيح غير مفهوم — لم يُستخدم'); }
+    viewScale(); };
+  if ($('#scTake')) $('#scTake').onclick = () => openModal(`<h2>اعتماد أصناف الملف</h2><p><b>${esc(title)}</b> يصير عليه ${inFile.size} صنفاً كما في الملف.${scl.keyFile ? ' وتؤخذ المفاتيح من ملف KEY.' : ''}${lost.length ? ` ويُزال عنه: ${lost.map(p => esc(p.name)).join('، ')}.` : ''}</p>`, async () => {
+    const no = new Map(m.map(r => [r.no, r.p.scale_no])); await save({items: [...inFile], ...(scl.keyFile ? {keys: scl.keyFile.map(x => no.get(x) ?? -1)} : {})}, 'اعتُمدت أصناف الملف'); scl.keyFile = null; viewScale(); });
+  if ($('#scF')) $('#scF').onclick = async () => { try { busy(true); const f = await sqlJson(`br_scale_file(${s.id})`); if (!f.n) { toast('لا أصناف صالحة لهذا الميزان'); return; }
+    if (await saveFile(`scale-${s.no}.zip`, zipFiles([[`scale-${s.no}.PLU`, b64(f.plu)], [`scale-${s.no}.KEY`, b64(f.key)]]))) toast(`${f.n} صنفاً — ملف ${title}`); } catch (e) { toast(cleanError(e)); } finally { busy(false); } };
+  if ($('#scP')) $('#scP').onclick = () => scaleSheet(title, s, byNo);
+    const boxes = [...main.querySelectorAll('.plist input')], look = () => { scl.q = $('#scQ').value; const q = norm(scl.q); main.querySelectorAll('.plist label').forEach(l => { l.hidden = l.style.display = ''; if (q && !l.dataset.n.includes(q)) l.style.display = 'none'; }); };
+  $('#scQ').oninput = look; look(); boxes.forEach(b => { b.disabled = !$('#scSave').offsetParent && document.documentElement.classList.contains('ro'); b.onchange = () => { $('#scSave').disabled = false; }; });
+  $('#scSave').onclick = async e => { e.target.disabled = true; try { await save({items: boxes.filter(b => b.checked).map(b => Number(b.value))}, 'حُفظت أصناف الميزان'); viewScale(); } catch (x) { toast(cleanError(x)); e.target.disabled = false; } };
+  main.querySelector('.kgrid').onclick = e => { const b = e.target.closest('[data-key]'); if (!b) return; const i = Number(b.dataset.key), cur = byNo.get(s.keys[i]);
+    openModal(`<h2>مفتاح ${i + 1}</h2><div class="field"><label for="kP">الصنف</label><select id="kP"><option value="">— فارغ —</option>${[['على الميزان وبلا مفتاح', noKey], ['على مفتاح آخر (ينتقل إلى هنا)', on.filter(p => can(p) && !noKey.includes(p))], ['ليست على هذا الميزان (تُضاف إليه)', prods.filter(p => can(p) && !mine.has(p.id))]].filter(g => g[1].length).map(([t, l]) => `<optgroup label="${t}">${l.map(p => `<option value="${p.id}" ${cur && cur.id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('')}</select></div>`, async () => {
+      const p = prods.find(x => x.id === Number($('#kP').value)), ks = s.keys.slice(); if (p) ks.forEach((x, j) => { if (x === p.scale_no) ks[j] = -1; }); ks[i] = p ? p.scale_no : -1;
+      await save({keys: ks, ...(p && !mine.has(p.id) ? {items: [...mine, p.id]} : {})}, 'حُفظ المفتاح'); viewScale(); }); };
+}
+async function scaleSheet(title, s, byNo){
+  const W = 2380, C = 160, R = 172, X = 70, Y = 150, c = document.createElement('canvas'); c.width = W; c.height = Y + R * 8 + 50; const g = c.getContext('2d'), F = getComputedStyle(document.body).fontFamily;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#000'; g.direction = 'rtl'; g.textAlign = 'center'; g.font = `700 52px ${F}`; g.fillText(title, W / 2, 95);
+  s.keys.slice(0, 112).forEach((k, i) => { const x = X + (i % 14) * C, y = Y + Math.floor(i / 14) * R, p = byNo.get(k); g.strokeStyle = '#444'; g.lineWidth = 2; g.strokeRect(x, y, C, R); g.fillStyle = '#666'; g.font = `500 22px ${F}`; g.fillText(String(i + 1), x + 24, y + 28); if (!p) return;
+    g.fillStyle = '#000'; let size = 30, lines; for (;; size -= 2) { g.font = `700 ${size}px ${F}`; lines = ['']; for (const w of p.name.split(' ')) { const t = (lines[lines.length - 1] + ' ' + w).trim(); if (g.measureText(t).width > C - 14 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; } if (size <= 16 || (lines.length * size * 1.25 < R - 46 && lines.every(l => g.measureText(l).width <= C - 10))) break; }
+    lines.forEach((l, j) => g.fillText(l, x + C / 2, y + 40 + (R - 40) / 2 + (j - (lines.length - 1) / 2) * size * 1.25 + size * .1)); });
+  const blob = await new Promise(z => c.toBlob(z, 'image/png')); if (await saveFile(`scale-${s.no}-keys.png`, blob)) toast('اطبع الصورة بعرض الصفحة');
 }
 async function wasteBadge(){ try { const n = await sqlJson('posw_badge()'); const el = $('#wasteN'); if (el) el.textContent = Number(n) > 0 ? n : ''; } catch (e) {} }
 async function viewWaste(){
