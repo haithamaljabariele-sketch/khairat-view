@@ -389,7 +389,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
       <div style="display:flex;flex-direction:column;gap:2px"><h1>إدارة نقاط البيع <span style="font-weight:500;color:var(--muted);font-size:.95rem">· خيرات العز</span></h1>
       <small id="subtitle"></small></div></div><span class="controls"><button type="button" class="ghost" id="logout" hidden>خروج</button></span>
   </header>
-  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
+  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#scale">الميزان</a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
 <div id="busy" aria-hidden="true"></div>
@@ -545,12 +545,12 @@ function shell(){
             <div class="field"><label for="pPrice">سعر البيع (دينار)</label><input id="pPrice" class="n" inputmode="decimal" autocomplete="off" style="direction:ltr;text-align:left"></div>
             <div class="field"><label for="pTax">ضريبة المبيعات</label><select id="pTax"><option value="taxed">خاضع</option><option value="zero">نسبة صفر</option><option value="exempt">معفى</option></select></div>
             <div class="field" id="pRateBox"><label for="pRate">نسبة الضريبة %</label><input id="pRate" inputmode="decimal" autocomplete="off" style="direction:ltr;text-align:left"></div>
-            <div class="field"><label for="pScale">رقم الصنف على الميزان</label><input id="pScale" inputmode="numeric" autocomplete="off" placeholder="للأصناف الموزونة" style="direction:ltr;text-align:left"></div>
+            <div class="field"><label for="pScale">كود الصنف على الميزان (Code)</label><input id="pScale" inputmode="numeric" autocomplete="off" placeholder="5 أرقام، مثل 10001" style="direction:ltr;text-align:left"></div>
             <div class="field"><label for="pBar2">باركود إضافي</label><input id="pBar2" inputmode="numeric" autocomplete="off" placeholder="امسح ثم Enter" style="direction:ltr;text-align:left"></div>
           </div>
           <div class="chips" id="pCodes"></div>
           <div class="sheet-foot" style="margin-top:12px">
-            <span style="display:inline-flex;gap:16px;flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="pWeighted"> يُباع بالوزن على الميزان</label><label class="toggle"><input type="checkbox" id="pHidden"> مخفي عن موظفي البيع</label></span>
+            <span style="display:inline-flex;gap:16px;flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="pWeighted"> يُباع بالوزن على الميزان</label><label class="toggle"><input type="checkbox" id="pService"> خدمة — لا تدخل المخزون</label><label class="toggle"><input type="checkbox" id="pHidden"> مخفي عن موظفي البيع</label></span>
             <span style="display:inline-flex;gap:8px"><button type="button" class="btn sec" id="pCancel">إلغاء</button><button type="button" class="btn" id="pSave">حفظ (Enter)</button></span>
           </div>
           <div class="err" id="pErr" hidden style="margin-top:10px"></div>
@@ -601,7 +601,7 @@ function resetForm(){
   if (!state.edit && $('#pRoot').value) { sticky.root = Number($('#pRoot').value); sticky.sub = $('#pSub').value; }
   state.edit = null; state.codes = [];
   $('#pName').value = ''; $('#pPrice').value = ''; $('#pScale').value = ''; $('#pBar2').value = ''; $('#pScan').value = '';
-  $('#pUnit').value = sticky.unit; $('#pWeighted').checked = sticky.weighted; $('#pHidden').checked = false;
+  $('#pUnit').value = sticky.unit; $('#pWeighted').checked = sticky.weighted; $('#pHidden').checked = false; $('#pService').checked = false;
   $('#pTax').value = sticky.tax_kind; $('#pRate').value = sticky.tax_rate; taxBox();
   if (sticky.root && gById(sticky.root)) $('#pRoot').value = sticky.root; fillSub(sticky.sub);
   $('#formTitle').innerHTML = '<b>صنف جديد</b>'; $('#formBox').classList.remove('editing'); $('#pErr').hidden = true; renderCodes();
@@ -610,7 +610,7 @@ function loadForm(p){
   state.edit = p.id; state.codes = [...(p.barcodes||[])];
   const g = gById(p.group_id), r = rootOf(g);
   $('#pName').value = p.name; $('#pPrice').value = Number(p.price) || ''; $('#pScale').value = p.scale_code || ''; $('#pBar2').value = ''; $('#pScan').value = '';
-  $('#pUnit').value = p.unit; $('#pWeighted').checked = !!p.weighted; $('#pHidden').checked = !!p.hidden;
+  $('#pUnit').value = p.unit; $('#pWeighted').checked = !!p.weighted; $('#pHidden').checked = !!p.hidden; $('#pService').checked = !!p.no_stock;
   $('#pTax').value = p.tax_kind; $('#pRate').value = Number(p.tax_rate); taxBox();
   $('#pRoot').value = r.id; fillSub(g.parent_id === null ? '' : g.id);
   $('#formTitle').innerHTML = `<b>تعديل:</b> ${esc(p.name)}`; $('#formBox').classList.add('editing'); $('#pErr').hidden = true; renderCodes();
@@ -638,7 +638,7 @@ async function save(){
   const price = String($('#pPrice').value).replace(',', '.').trim();
   if (price !== '' && !(Number(price) >= 0)) { err.textContent = 'السعر غير صحيح'; err.hidden = false; $('#pPrice').focus(); return; }
   const payload = { id: state.edit, name: $('#pName').value, group_id: Number($('#pSub').value) || Number($('#pRoot').value), unit: $('#pUnit').value, weighted: $('#pWeighted').checked,
-    scale_code: digits($('#pScale').value), price: price === '' ? 0 : Number(price), tax_kind: $('#pTax').value, tax_rate: Number(String($('#pRate').value).replace(',', '.')) || 0, hidden: $('#pHidden').checked, barcodes: state.codes };
+    scale_code: digits($('#pScale').value), price: price === '' ? 0 : Number(price), tax_kind: $('#pTax').value, tax_rate: Number(String($('#pRate').value).replace(',', '.')) || 0, hidden: $('#pHidden').checked, no_stock: $('#pService').checked, barcodes: state.codes };
   const btn = $('#pSave'); btn.disabled = true;
   try {
     const r = await call(`br_save_product(${lit(JSON.stringify(payload))}::jsonb, ${lit(ACTOR)})`);
@@ -674,7 +674,7 @@ function renderTable(flashId){
   $('#listBox').innerHTML = total ? `<table id="tProducts"><thead><tr><th>الباركود</th><th>الصنف</th><th>المجموعة</th><th>الشركة</th><th>الوحدة</th><th>رقم الميزان</th><th class="n">السعر</th><th>الضريبة</th><th>الحالة</th><th class="noexp"></th></tr></thead><tbody>
     ${rows.map(p => { const g = gById(p.group_id), r = rootOf(g), hid = p.hidden || hiddenG(g), codes = p.barcodes || [];
       return `<tr data-row="${p.id}" class="${hid ? 'hidrow' : ''}"><td class="num">${esc(codes[0] || '—')}${codes.length > 1 ? ` <span class="muted">+${codes.length - 1}</span>` : ''}</td><td><b>${esc(p.name)}</b></td><td>${esc(r.name)}</td><td>${g.parent_id === null ? '—' : esc(g.name)}</td>
-        <td>${UNIT[p.unit]}${p.weighted ? ' · ميزان' : ''}</td><td class="num">${esc(p.scale_code || '—')}</td><td class="n">${fmt(p.price, 3)}</td><td>${taxText(p)}</td>
+        <td>${UNIT[p.unit]}${p.weighted ? ' · ميزان' : ''}${p.no_stock ? ' · خدمة' : ''}</td><td class="num">${esc(p.scale_code || '—')}</td><td class="n">${fmt(p.price, 3)}</td><td>${taxText(p)}</td>
         <td>${hid ? '<span class="pill warn">مخفي</span>' : '<span class="pill good">ظاهر</span>'}</td>
         <td class="noexp"><span class="actions"><button type="button" class="icon-btn" data-p="edit" data-id="${p.id}">تعديل</button><button type="button" class="icon-btn" data-p="hide" data-id="${p.id}">${p.hidden ? 'إظهار' : 'إخفاء'}</button></span></td></tr>`; }).join('')}
     </tbody></table>${total > MAX ? `<div class="empty">يظهر أول ${MAX} من ${total} — استعمل البحث أو اختر مجموعة.</div>` : ''}` : `<div class="empty">${P.length ? 'لا أصناف هنا.' : 'لا أصناف بعد — امسح أول باركود للبدء.'}</div>`;
@@ -948,6 +948,42 @@ async function viewActivity(){
 }
 const wst = { from: null, to: null, branch: '', status: '' };
 const WSTAT = { pending: ['warn', 'بانتظار الاعتماد'], accepted: ['good', 'معتمد'], rejected: ['bad', 'مرفوض'] };
+async function saveFile(name, blob){
+  const dl = await window.claude?.use?.('downloads');
+  if (dl) { try { await dl.save({filename: name, data: blob}); return true; } catch (e) { if (e && e.code !== 'declined') toast('تعذّر التنزيل: ' + (e.message || e.code)); return false; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return true;
+}
+function zipOne(name, u){
+  let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) { c ^= u[i]; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } c = (c ^ 0xFFFFFFFF) >>> 0;
+  const n = new TextEncoder().encode(name), H = (len, sig, dir) => { const v = new DataView(new ArrayBuffer(len)); v.setUint32(0, sig, true); let p = 4; if (dir) { v.setUint16(4, 20, true); p = 6; } v.setUint16(p, 20, true); v.setUint16(p + 2, 0x0800, true); v.setUint16(p + 8, 33, true); v.setUint32(p + 10, c, true); v.setUint32(p + 14, u.length, true); v.setUint32(p + 18, u.length, true); v.setUint16(p + 22, n.length, true); return v; };
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, 1, true); e.setUint16(10, 1, true); e.setUint32(12, 46 + n.length, true); e.setUint32(16, 30 + n.length + u.length, true);
+  return new Blob([H(30, 0x04034b50), n, u, H(46, 0x02014b50, true), n, e], {type: 'application/zip'});
+}
+function readPlu(buf){
+  const v = new DataView(buf), u = new Uint8Array(buf); if (buf.byteLength < 116 || u[0] !== 80 || u[1] !== 76) throw {message: 'هذا ليس ملف PLU من برنامج الميزان'};
+  const n = v.getUint16(6, true), td = new TextDecoder('windows-1256'), txt = (a, l) => { let e = a; while (e < a + l && u[e]) e++; return td.decode(u.subarray(a, e)).trim(); };
+  if (!n || buf.byteLength < 8 + 108 * n) throw {message: 'الملف ناقص — احفظه من جديد من برنامج الميزان'};
+  return Array.from({length: n}, (_, i) => { const o = 8 + 108 * i; return {o, no: v.getUint32(o + 37, true), code: txt(o + 41, 11), name: txt(o, 37), cents: v.getUint32(o + 56, true)}; });
+}
+const scl = { name: '', buf: null };
+async function viewScale(){
+  let d; try { busy(true); d = await sqlJson('br_catalog()'); } catch (e) { failBox(e, viewScale); return; } finally { busy(false); }
+  const prods = (d.products || []).filter(p => p.scale_code), by = new Map(prods.map(p => [String(Number(p.scale_code)), p]));
+  let rows = [], err = ''; if (scl.buf) { try { rows = readPlu(scl.buf); } catch (e) { err = cleanError(e); scl.buf = null; } }
+  const jd = c => (c / 100).toFixed(2), cents = p => Math.round(Number(p.price) * 1000) / 10, m = rows.map(r => ({...r, p: by.get(String(Number(r.code)))}));
+  const diff = m.filter(r => r.p && cents(r.p) !== r.cents), odd = diff.filter(r => !Number.isInteger(cents(r.p)) || !(cents(r.p) > 0)), fix = diff.filter(r => !odd.includes(r)), unk = m.filter(r => !r.p), onIt = new Set(m.map(r => String(Number(r.code)))), miss = rows.length ? prods.filter(p => p.weighted && !p.hidden && !onIt.has(String(Number(p.scale_code)))) : [];
+  main.innerHTML = `<section class="view"><div class="sec-head"><div><h2>الميزان</h2><p>يقارن أسعار الميزان بأسعار النظام، ثم يعطيك ملف الميزان نفسه بالأسعار الصحيحة. لا يتغيّر فيه شيء غير السعر.</p></div></div>
+    <div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label class="btn" for="plF" style="cursor:pointer">اختر ملف الميزان (.PLU)</label><input type="file" id="plF" accept=".plu,.PLU" style="position:absolute;opacity:0;width:1px;height:1px"><span class="muted">${scl.buf ? `<b>${esc(scl.name)}</b> · ${rows.length} صنف` : 'من برنامج PLU manager: اسحب الأصناف من الميزان (Upload) ثم احفظ الملف.'}</span></div>
+    ${err ? `<div class="banner bad">${esc(err)}</div>` : ''}
+    ${rows.length ? `<div class="kpis four"><div class="kpi"><div class="label">أصناف الميزان</div><div class="value">${rows.length}</div></div><div class="kpi"><div class="label">سعرها مطابق</div><div class="value">${m.length - diff.length - unk.length}</div></div><div class="kpi"><div class="label">سعرها مختلف</div><div class="value">${diff.length}</div></div><div class="kpi"><div class="label">كود غير معرّف في النظام</div><div class="value">${unk.length}</div></div></div>
+      ${diff.length ? `<div><div class="sec-head"><h3>أسعار مختلفة (${diff.length})</h3>${fix.length ? '<button type="button" class="btn" id="plGo">تنزيل ملف الميزان بأسعار النظام</button>' : ''}</div><div class="tablebox"><table><thead><tr><th>الكود</th><th>الصنف على الميزان</th><th>الصنف في النظام</th><th class="n">سعر الميزان</th><th class="n">سعر النظام</th></tr></thead><tbody>${diff.map(r => `<tr><td class="num">${esc(r.code)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.p.name)}</td><td class="n">${jd(r.cents)}</td><td class="n"><b>${fmt(r.p.price, 3)}</b>${odd.includes(r) ? ' <span class="pill bad">الميزان يقبل خانتين فقط</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div>` : '<div class="panel"><b>كل الأسعار المعرّفة مطابقة</b> — لا حاجة لتحديث الميزان.</div>'}
+      ${unk.length ? `<div><div class="sec-head"><h3>على الميزان وغير معرّفة في النظام (${unk.length})</h3></div><div class="tablebox"><table><thead><tr><th>الكود</th><th>الصنف</th><th class="n">السعر</th></tr></thead><tbody>${unk.map(r => `<tr><td class="num">${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n">${jd(r.cents)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+      ${miss.length ? `<div><div class="sec-head"><div><h3>في النظام وليست على هذا الميزان (${miss.length})</h3><p>طبيعي إن كان هذا الميزان لأصناف أخرى.</p></div></div><div class="tablebox tall"><table><thead><tr><th>الكود</th><th>الصنف</th><th class="n">السعر</th></tr></thead><tbody>${miss.map(p => `<tr><td class="num">${esc(p.scale_code)}</td><td>${esc(p.name)}</td><td class="n">${fmt(p.price, 3)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}` : ''}</section>`;
+  $('#plF').onchange = async e => { const f = e.target.files[0]; if (!f) return; scl.name = f.name; scl.buf = await f.arrayBuffer(); viewScale(); };
+  if ($('#plGo')) $('#plGo').onclick = async () => { const out = scl.buf.slice(0), v = new DataView(out); fix.forEach(r => v.setUint32(r.o + 56, cents(r.p), true));
+    const ok = window.claude?.use ? await saveFile(scl.name.replace(/\.plu$/i, '') + '.zip', zipOne(scl.name, new Uint8Array(out))) : await saveFile(scl.name, new Blob([out]));
+    if (ok) toast(`في الملف ${fix.length} سعر جديد — افتحه في PLU manager وأرسله للميزان`); };
+}
 async function wasteBadge(){ try { const n = await sqlJson('posw_badge()'); const el = $('#wasteN'); if (el) el.textContent = Number(n) > 0 ? n : ''; } catch (e) {} }
 async function viewWaste(){
   if (!wst.from) { wst.to = todayIso(); const d = new Date(wst.to + 'T12:00:00'); d.setDate(d.getDate() - 29); wst.from = d.toISOString().slice(0, 10); }
@@ -979,7 +1015,7 @@ async function viewWaste(){
     if (no) openModal(`<h2>رفض طلب التالف</h2><div class="field"><label for="wWhy">سبب الرفض</label><input id="wWhy" autocomplete="off" required></div>`, async () => { const why = $('#wWhy').value.trim(); if (!why) throw {message: 'اكتب سبب الرفض'}; await call(`br_waste_decide(${Number(no.dataset.wno)}, false, ${lit(why)}, ${lit(ACTOR)})`); toast('رُفض الطلب'); viewWaste(); });
   };
 }
-const VIEWS = { watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), setup: () => viewSetup(), activity: viewActivity };
+const VIEWS = { scale: viewScale, watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), setup: () => viewSetup(), activity: viewActivity };
 function route(){
   if (!TOK || !LEVEL) return;
   const h = (location.hash || '#products').slice(1), v = VIEWS[h] && may(h) ? h : 'products';
@@ -1000,7 +1036,7 @@ window.addEventListener('hashchange', route);
 function load(){ route(); wasteBadge(); }
 window.__br = { get P(){ return P; }, get G(){ return G; }, get A(){ return A; } };
 $('#brandLogo').src = LOGO;
-const VIEW_TABS = ['products', 'sales', 'shifts', 'cash', 'watch', 'activity', 'waste', 'einv'];
+const VIEW_TABS = ['products', 'scale', 'sales', 'shifts', 'cash', 'watch', 'activity', 'waste', 'einv'];
 function may(t){ return LEVEL === 'edit' || VIEW_TABS.includes(t); }
 function setLevel(l, name){ LEVEL = l; document.documentElement.classList.toggle('ro', l !== 'edit'); $('#subtitle').textContent = `${name || ''} · ${l === 'edit' ? 'تعديل كامل' : 'عرض فقط'}`; $('#logout').hidden = false; $('#tabs').hidden = false;
   document.querySelectorAll('#tabs a').forEach(a => { a.hidden = !may(a.getAttribute('href').slice(1)); }); }
