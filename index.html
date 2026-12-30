@@ -1202,7 +1202,7 @@ function viewBank(){
   const dueChq = (D.cheques||[]).filter(c=>c.status!=='مرتجع' && c.due_on && c.due_on <= state.day && c.received_on >= (D.bank_start||'2000-01-01') && vanOk(c.van_no) && (!c.deposit_id || c.due_on === state.day))
     .sort((a,b)=>String(a.due_on).localeCompare(String(b.due_on)));
   const dueOpen = dueChq.filter(c=>!c.deposit_id);
-  const before = state.day < (D.bank_start||'');
+  const before = state.day < (D.cash_start||D.bank_start||'');
   const cards = (D.bank||[]).filter(b=>vanOk(b.van_no));
   const seg = `<div class="seg" role="group" aria-label="السيارة"><button type="button" data-bankvan="all" aria-pressed="${bv==='all'}">السيارتان معاً</button>${vanNos().map(x=>`<button type="button" data-bankvan="${x}" aria-pressed="${String(bv)===String(x)}">${esc(vanName(x))}</button>`).join('')}</div>`;
   const depTable = (id, rows, title) => `<div class="sec-head" style="margin-top:10px"><h3>${title}</h3><span class="controls">${rows.length?copyBtn(id):''}</span></div>
@@ -1211,9 +1211,9 @@ function viewBank(){
       ${(()=>{const lv=rows.filter(d=>!d.deleted);return `<tr class="total"><td colspan="2">الاجمالي · ${lv.length} إيداع</td><td class="n">${jd(sum(lv,'amount'))}</td><td colspan="5"></td><td class="noexp"></td></tr>`;})()}
       </tbody></table></div>`:'<div class="panel empty">لا إيداعات.</div>'}`;
   return `<section class="view">
-    <div class="sec-head"><div><h2>الإيداع والبنك — ${esc(dayName(state.day))}</h2><p>كل ما تحصّله السيارة نقداً أو بشيكات يجب أن يُودع في البنك مع صورة إيصال البنك. ما لم يُودع يُدوَّر يوماً بعد يوم كعجز. التحويلات (كليك) تدخل البنك مباشرة. الحساب يبدأ من ${esc(D.bank_start||'')}. اضغط على رقم «غير مودع» لرؤية ما يتكوّن منه.</p></div>
+    <div class="sec-head"><div><h2>الإيداع والبنك — ${esc(dayName(state.day))}</h2><p>كل ما تحصّله السيارة نقداً أو بشيكات يجب أن يُودع في البنك مع صورة إيصال البنك. ما لم يُودع يُدوَّر يوماً بعد يوم كعجز. التحويلات (كليك) تدخل البنك مباشرة. حساب النقد يبدأ من ${esc(D.cash_start||D.bank_start||'')} والشيكات من ${esc(D.bank_start||'')}. اضغط على رقم «غير مودع» لرؤية ما يتكوّن منه.</p></div>
       <div class="controls">${seg}<button class="btn" type="button" data-act="newDeposit">+ إيداع</button></div></div>
-    ${before?`<div class="banner">هذا التاريخ قبل بداية متابعة البنك (${esc(D.bank_start)}). الإيداعات القديمة محفوظة وتظهر في التقارير.</div>`:`<div class="grid2">${cards.map(bankCard).join('')}</div>`}
+    ${before?`<div class="banner">هذا التاريخ قبل بداية متابعة البنك (${esc(D.cash_start||D.bank_start)}). الإيداعات القديمة محفوظة وتظهر في التقارير.</div>`:`<div class="grid2">${cards.map(bankCard).join('')}</div>`}
     <div>
       <div class="sec-head"><h3>إيداعات اليوم</h3><span class="controls"><label class="toggle"><input type="checkbox" id="showDel" ${state.showDeleted?'checked':''}> إظهار المحذوف</label></span></div>
       ${depTable('tDepCash', deps.filter(d=>d.kind==='cash'), 'إيداعات نقدية')}
@@ -1274,7 +1274,7 @@ async function bankDetail(van, kind){
     const col = j.collections||[], dep = j.deposits||[], ex = j.expenses||[];
     body = `<p class="muted" style="margin:0 0 8px;font-size:.86rem">منذ آخر يوم كان النقد فيه مودعاً بالكامل (${dmy(j.since)}): كل ما قُبض نقداً، ناقص ما أُودع${ex.length?' وما دُفع من مصاريف':''}.</p>
       <div class="tablebox" style="max-height:55vh;overflow:auto"><table style="font-size:.86rem"><thead><tr><th>التاريخ</th><th>البيان</th><th>العميل / البنك</th><th class="n">قبض نقدي</th><th class="n">إيداع / مصروف</th></tr></thead><tbody>
-      ${num(j.carried)?`<tr><td>${dmy(j.since)}</td><td colspan="2">مدور من قبل${num(j.carried)<0?' (مودع أكثر)':''}</td><td class="n">${jd(j.carried)}</td><td></td></tr>`:''}
+      ${num(j.carried)?`<tr><td>${dmy(j.since)}</td><td colspan="2">${j.since===D.cash_start?'عجز نقدي — رصيد بداية المدة':'مدور من قبل'}${num(j.carried)<0?' (مودع أكثر)':''}</td><td class="n">${jd(j.carried)}</td><td></td></tr>`:''}
       ${[...col.map(c=>({day:c.day, t:'col', c})), ...dep.map(d=>({day:d.day, t:'dep', d})), ...ex.map(e=>({day:e.day, t:'ex', e}))].sort((a,b)=>String(a.day).localeCompare(String(b.day))).map(x=>
         x.t==='col' ? `<tr><td>${dmy(x.day)}</td><td>${esc(x.c.number?'سند '+x.c.number:x.c.invoice_number?'تسديد فاتورة '+x.c.invoice_number:x.c.method)}</td><td>${esc(x.c.customer_name)}</td><td class="n">${jd(x.c.amount)}</td><td></td></tr>`
         : x.t==='dep' ? `<tr style="color:var(--good)"><td>${dmy(x.day)}</td><td>إيداع نقدي${x.d.reference?' · '+esc(x.d.reference):''}</td><td>${esc(x.d.bank||'')}</td><td></td><td class="n">− ${jd(x.d.amount)}</td></tr>`
@@ -1301,7 +1301,7 @@ function bankDetailDoc(van, kind, j, fmtKind){
       rows, total:{name:`الاجمالي · ${rows.length} شيك`, amount:num(j.total)}, note:''};
   } else {
     const col = j.collections||[], dep = j.deposits||[], ex = j.expenses||[];
-    const rows = [...(num(j.carried) ? [{day:dmy(j.since), what:'مدور من قبل'+(num(j.carried)<0?' (مودع أكثر)':''), name:'', cin:num(j.carried), cout:null}] : []),
+    const rows = [...(num(j.carried) ? [{day:dmy(j.since), what:(j.since===D.cash_start?'عجز نقدي — رصيد بداية المدة':'مدور من قبل')+(num(j.carried)<0?' (مودع أكثر)':''), name:'', cin:num(j.carried), cout:null}] : []),
       ...[...col.map(c=>({day:c.day, t:'col', c})), ...dep.map(d=>({day:d.day, t:'dep', d})), ...ex.map(e=>({day:e.day, t:'ex', e}))].sort((a,b)=>String(a.day).localeCompare(String(b.day))).map(x =>
         x.t==='col' ? {day:dmy(x.day), what:x.c.number?'سند '+x.c.number:x.c.invoice_number?'تسديد فاتورة '+x.c.invoice_number:(x.c.method||''), name:x.c.customer_name||'', cin:num(x.c.amount), cout:null}
         : x.t==='dep' ? {day:dmy(x.day), what:'إيداع نقدي'+(x.d.reference?' · '+x.d.reference:''), name:x.d.bank||'', cin:null, cout:num(x.d.amount)}
