@@ -1061,12 +1061,12 @@ function photoForm(kind, ref, day, van, title){
     });
   $('#msave').textContent = 'رفع'; wirePreview();
 }
-async function photoViewer(kind, ref, title, day, van){
-  const m = $('#modal');
+async function photoViewer(kind, ref, title, day, van, back){
+  const m = $('#modal'), was = back ? [...m.childNodes] : [];
   m.innerHTML = `<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><div class="sec-head" style="margin:0"><h2>${esc(KIND_LABEL[kind]||'صورة')}</h2><button class="btn sec" type="button" id="pvClose">إغلاق</button></div>
     <p class="muted" style="margin:0;font-size:.85rem">${esc(title||'')}</p><div id="pvBody" class="empty">جارٍ تحميل الصورة…</div>
     <div class="controls"><button class="btn sec" type="button" id="pvAdd">+ إضافة صورة</button></div></div></div>`;
-  const close = () => { m.innerHTML = ''; };
+  const close = () => { m.replaceChildren(...was); };
   $('#pvClose').onclick = close; m.querySelector('.overlay').addEventListener('click', e => { if (e.target.classList.contains('overlay')) close(); });
   $('#pvAdd').onclick = () => photoForm(kind, ref, day, van, title);
   try {
@@ -1098,6 +1098,8 @@ async function photoViewer(kind, ref, title, day, van){
     });
   } catch(e) { $('#pvBody').textContent = cleanError(e); }
 }
+// a small button that opens the kept picture; pic = [kind, id]
+const picBtn = (pic, title, day, van, back) => pic ? `<button type="button" class="icon-btn" data-photo="${esc(pic[0])}" data-ref="${esc(pic[1])}" data-title="${esc(title||'')}" data-pday="${esc(day||'')}" data-pvan="${van||''}"${back?' data-pback="1"':''}><span class="pill good">📷 عرض</span></button>` : '';
 const photoCell = (kind, ref, has, title, day, van) =>
   `<span class="actions">${has?`<button type="button" class="icon-btn" data-photo="${kind}" data-ref="${esc(ref)}" data-title="${esc(title)}" data-pday="${esc(day||'')}" data-pvan="${van||''}"><span class="pill good">📷 عرض</span></button>`:`<button type="button" class="icon-btn" data-upload="${kind}" data-ref="${esc(ref)}" data-title="${esc(title)}" data-pday="${esc(day||'')}" data-pvan="${van||''}"><span class="pill bad">بلا صورة · رفع</span></button>`}</span>`;
 
@@ -1235,7 +1237,7 @@ function viewBank(){
 }
 function bankTables(X){
   const days = X.bank_days||[], deps = X.deposits||[];
-  const dk = d => ({...d, kind_name:DEP_KIND[d.kind], photo:d.source==='excel_import'?'من الإكسل':d.has_photo?'✔':'بلا صورة'});
+  const dk = d => ({...d, kind_name:DEP_KIND[d.kind], photo:d.source==='excel_import'&&!d.has_photo?'من الإكسل':d.has_photo?'✔':'بلا صورة', _pic:d.id&&(d.has_photo||d.source!=='excel_import')?['deposit', d.id, d.has_photo, (DEP_KIND[d.kind]||'')+' '+jd(d.amount), String(d.day).slice(0,10), d.van_no]:null});
   const depCols = [['day','التاريخ','date'],['van_no','السيارة','van'],['kind_name','النوع','text'],['amount','المبلغ','jd'],['bank','البنك','text'],['reference','رقم الإيصال','text'],['photo','الصورة','text'],['note','ملاحظة','text']];
   const depAct = d => d.id ? repActs('dep', d.id, d.day, 'bank_deposits', 'حذف '+(DEP_KIND[d.kind]||'إيداع')+' '+jd(d.amount)) : '';
   // one line per bank: «صفوه» and «صفوة», «الاسلامي» and «البنك الاسلامي» are the same bank
@@ -1868,13 +1870,13 @@ function tablesFor(id, X){
       T('ملخص التحويلات لكل مكان', [['name','المكان','text'],['qty_in','وارد (كغم)','kg'],['cost_in','قيمة الوارد','jd'],['qty_out','صادر (كغم)','kg'],['cost_out','قيمة الصادر','jd']], X.transfers_by_place, {total:true}),
       T('سجل التحويلات', [['day','التاريخ','date'],['item','الصنف','text'],['from_name','من','text'],['to_name','الى','text'],['direction','النوع','text'],['qty','الكمية','kg'],['unit_cost','كلفة الكيلو','n4'],['total_cost','القيمة','jd']], X.transfers, {total:true, ratio:{unit_cost:['total_cost','qty']}})];
     case 'expenses': return [T('المصاريف حسب النوع', [['category','النوع','text'],['n','عدد','int'],['amount','المبلغ','jd']], X.expenses_by_category, {total:true}),
-              T('سجل المصاريف', [['day','التاريخ','date'],['category','النوع','text'],['van_no','دُفع من','van'],['method','الطريقة','text'],['amount','المبلغ','jd'],['photo','الصورة','text'],['note','ملاحظة','text']], (X.expenses||[]).map(m=>({...m, photo:m.has_photo?'✔':'بلا صورة'})), {total:true, act: m => m.id ? repActs('exp', m.id, String(m.day).slice(0,10), 'cash_movements', 'حذف مصروف '+(m.category||'')+' '+jd(m.amount)) : ''})];
+              T('سجل المصاريف', [['day','التاريخ','date'],['category','النوع','text'],['van_no','دُفع من','van'],['method','الطريقة','text'],['amount','المبلغ','jd'],['photo','الصورة','text'],['note','ملاحظة','text']], (X.expenses||[]).map(m=>({...m, photo:m.has_photo?'✔':'بلا صورة', _pic:m.id?['expense', m.id, m.has_photo, (m.category||'')+' '+jd(m.amount), String(m.day).slice(0,10), m.van_no]:null})), {total:true, act: m => m.id ? repActs('exp', m.id, String(m.day).slice(0,10), 'cash_movements', 'حذف مصروف '+(m.category||'')+' '+jd(m.amount)) : ''})];
     case 'cash': return [T('الإيداع والبنك لكل سيارة', [['name','السيارة','text'],['opening_undeposited','غير مودع أول الفترة','jd'],['cash_in','تسديدات نقدية','jd'],['cheque_in','شيكات','jd'],['cash_expenses','مصاريف نقدية','jd'],['dep_cash','إيداع نقدي','jd'],['dep_cheque','إيداع شيكات','jd'],['closing_cash','غير مودع: نقد','jd'],['closing_cheques','غير مودع: شيكات','jd'],['closing_undeposited','غير مودع آخر الفترة','jd'],['bank_in','كليك (للعلم)','jd']], X.bank, {total:true}),
               T('يوماً بيوم', [['day','اليوم','date'],['van_no','السيارة','van'],['carried','مدور من الأمس','jd'],['cash_in','تسديدات نقدية','jd'],['cheque_in','شيكات','jd'],['cash_expenses','مصاريف نقدية','jd'],['dep_cash','إيداع نقدي','jd'],['dep_cheque','إيداع شيكات','jd'],['undeposited','غير مودع','jd']], X.bank_days, {total:true, totalSkip:['carried','undeposited']}),
-              T('سجل الإيداعات', [['day','التاريخ','date'],['van_no','السيارة','van'],['kind_name','النوع','text'],['amount','المبلغ','jd'],['bank','البنك','text'],['reference','رقم الإيصال','text'],['photo','الصورة','text'],['note','ملاحظة','text']], (X.deposits||[]).map(d=>({...d, kind_name:DEP_KIND[d.kind], photo:d.source==='excel_import'?'من الإكسل':d.has_photo?'✔':'بلا صورة'})), {total:true, act: d => d.id ? repActs('dep', d.id, d.day, 'bank_deposits', 'حذف '+(DEP_KIND[d.kind]||'إيداع')+' '+jd(d.amount)) : ''})];
+              T('سجل الإيداعات', [['day','التاريخ','date'],['van_no','السيارة','van'],['kind_name','النوع','text'],['amount','المبلغ','jd'],['bank','البنك','text'],['reference','رقم الإيصال','text'],['photo','الصورة','text'],['note','ملاحظة','text']], (X.deposits||[]).map(d=>({...d, kind_name:DEP_KIND[d.kind], photo:d.source==='excel_import'&&!d.has_photo?'من الإكسل':d.has_photo?'✔':'بلا صورة', _pic:d.id&&(d.has_photo||d.source!=='excel_import')?['deposit', d.id, d.has_photo, (DEP_KIND[d.kind]||'')+' '+jd(d.amount), String(d.day).slice(0,10), d.van_no]:null})), {total:true, act: d => d.id ? repActs('dep', d.id, d.day, 'bank_deposits', 'حذف '+(DEP_KIND[d.kind]||'إيداع')+' '+jd(d.amount)) : ''})];
     case 'documents': { const dd = X.documents||{}, mm = dd.missing||{}; const miss = ['purchase','expense','deposit'].flatMap(k=>(mm[k]||[]).map(r=>({...r, kind:KIND_LABEL[k]})));
       return [T('ينقصها صورة', [['day','التاريخ','date'],['van_no','السيارة','van'],['kind','النوع','text'],['title','البيان','text']], miss),
-              T('الصور المحفوظة', [['day','التاريخ','date'],['van_no','السيارة','van'],['kind_name','النوع','text'],['title','البيان','text'],['uploaded_by','رفعها','text']], (dd.photos||[]).map(p=>({...p, kind_name:KIND_LABEL[p.kind]||p.kind})))]; }
+              T('الصور المحفوظة', [['day','التاريخ','date'],['van_no','السيارة','van'],['kind_name','النوع','text'],['title','البيان','text'],['uploaded_by','رفعها','text']], (dd.photos||[]).map(p=>({...p, kind_name:KIND_LABEL[p.kind]||p.kind})), {act: p => p.ref_id ? picBtn([p.kind, p.ref_id], p.title, String(p.day).slice(0,10), p.van_no) : ''})]; }
     case 'alerts': { const a = X.alerts||{}; return [
       T('أصناف بيعت بلا كلفة أو بكلفة مدورة', [['day','اليوم','date'],['item','الصنف','text'],['sold_qty','المباع','kg'],['adopted_cost','الكلفة','n4'],['cost_note','الملاحظة','text']], a.cost),
       T('بيع تحت أقل سعر', [['day','اليوم','date'],['van_no','السيارة','van'],['number','الفاتورة','text'],['customer_name','العميل','text'],['item','الصنف','text'],['qty','الكمية','kg'],['price','السعر','n3'],['min_price','أقل سعر','n3']], a.below_min_price),
@@ -1912,7 +1914,7 @@ function renderTable(tb, idx, secTitle){
   const tot = tb.total ? totalsOf(tb) : null;
   return `<div><div class="sec-head"><div>${h3}${tb.note?`<p>${esc(tb.note)}</p>`:''}</div>${copyBtn(id)}</div>
     <div class="tablebox"><table id="${id}"><thead><tr>${tb.cols.map(([k,l,t])=>`<th class="${isNumT(t)?'n':''}${t==='kg'?' kgc':''}${KXKF.has(k)?' kfh':''}">${esc(l)}</th>`).join('')}${tb.act?'<th class="noexp"></th>':''}</tr></thead><tbody>
-    ${tb.rows.map(r=>`<tr>${tb.cols.map(([k,l,t])=>`<td class="${isNumT(t)?'n':''}${isNumT(t)?numCls(tb,k,r[k]):''}${kxCls(k,t,r[k])}">${esc(cellText(r[k],t,r))}</td>`).join('')}${tb.act?`<td class="noexp keep">${tb.act(r)}</td>`:''}</tr>`).join('')}
+    ${tb.rows.map(r=>`<tr>${tb.cols.map(([k,l,t])=>`<td class="${isNumT(t)?'n':''}${isNumT(t)?numCls(tb,k,r[k]):''}${kxCls(k,t,r[k])}">${k==='photo'&&r._pic?photoCell(...r._pic):esc(cellText(r[k],t,r))}</td>`).join('')}${tb.act?`<td class="noexp keep">${tb.act(r)}</td>`:''}</tr>`).join('')}
     ${tot?`<tr class="total">${tb.cols.map(([k,,t],i)=>`<td class="${isNumT(t)?'n':''}${t==='kg'?' kgc':''}"${(tb.ratio&&tb.ratio[k])||(tb.wavg&&tb.wavg[k])?' title="متوسط مرجّح للجدول كله"':''}>${i===0?totLabel(tb):(k in tot?esc(cellText(tot[k],t,{})):'')}</td>`).join('')}${tb.act?'<td class="noexp"></td>':''}</tr>`:''}
     </tbody></table></div></div>`;
 }
@@ -3422,7 +3424,7 @@ main.addEventListener('click', async e=>{
   if (ds.act==='savePnl') { const X = state.pnl && state.pnl.data; if (X) saveDoc('الأرباح والخسائر', pnlHtml(X), `الأرباح والخسائر ${X.from} - ${X.to}.html`); return; }
   if (ds.act==='newDeposit') return depositForm();
   if (ds.upload) return photoForm(ds.upload, ds.ref, ds.pday || state.day, ds.pvan, ds.title);
-  if (ds.photo) return photoViewer(ds.photo, ds.ref, ds.title, ds.pday || state.day, ds.pvan);
+  if (ds.photo) return photoViewer(ds.photo, ds.ref, ds.title, ds.pday || state.day, ds.pvan, ds.pback);
   if (ds.receipt) return receiptView(find(D.invoices, ds.receipt));
   if (ds.act==='stChqOn' || ds.act==='stChqOff') { state.stmtChq = ds.act==='stChqOn'; try { localStorage.setItem('kv_stmt_chq', state.stmtChq ? '1' : ''); } catch(e) {} return render(); }
   if (ds.act==='stGen' || ds.act==='stDet') { state.stmtDetail = ds.act==='stDet'; try { localStorage.setItem('kv_stmt_detail', state.stmtDetail ? '1' : ''); } catch(e) {} return render(); }
