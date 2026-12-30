@@ -71,6 +71,7 @@ input[type=date][data-dp]{display:none!important}
 .tot div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--sunk)}
 .tot small{display:block;color:var(--muted);font-size:.72rem}
 .tot b{font-variant-numeric:tabular-nums;direction:ltr;display:block;text-align:start}
+.f4 .card-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.f4 .card-grid .wide{grid-column:span 2}.f4 .toggle{align-self:end;padding-bottom:8px}@media(max-width:900px){.f4 .card-grid{grid-template-columns:1fr 1fr}}.mids{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);margin-bottom:14px}.mids button{flex:1 1 150px;text-align:start;background:none;border:0;border-inline-start:1px solid var(--line);margin-inline-start:-1px;padding:10px 12px;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:2px}.mids button:hover{background:var(--sunk,#f5f6f7)}.mids span,.mids small{color:var(--muted);font-size:12.5px}.mids b{font-size:15px;font-variant-numeric:tabular-nums}
 .logt td{vertical-align:top;font-size:.84rem}
 .chg{display:block;line-height:1.7}
 .chg s{color:var(--muted)}
@@ -339,7 +340,7 @@ h1,h2,h3,nav.tabs a,.kpi .value{letter-spacing:0}
 </script>
 </head><body>
 <div class="wrap" dir="rtl" lang="ar">
-  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 30</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
+  <div class="titlebar"><img id="brandLogo" alt="" width="22" height="22"><b>خيرات العز · المحاسبة</b><span class="sub" id="subtitle">إصدار 33</span><span class="sub" id="who"></span><button type="button" class="btn sec" id="logout" hidden>خروج</button><span class="status-bar" id="status"></span></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
@@ -418,6 +419,17 @@ const API = {
   saveRecurring: p => rpc('acw_save_recurring', {p_token: TOKEN, p}),
   vouchers: (k, f, t) => rpc('acw_vouchers', {p_token: TOKEN, p_kind: k, p_from: f || null, p_to: t || null}),
   saveVoucher: p => rpc('acw_save_voucher', {p_token: TOKEN, p}),
+  bills: st => rpc('acw_bills', {p_token: TOKEN, p_status: st, p_from: null, p_to: null}),
+  saveBill: p => rpc('acw_save_bill', {p_token: TOKEN, p}),
+  pay: p => rpc('acw_save_pay', {p_token: TOKEN, p}),
+  billArrived: (id, acc, inv, day, post) => rpc('acw_save_arrived', {p_token: TOKEN, p_id: id, p_account: acc, p_invoice: inv, p_day: day || null, p_post: !!post}),
+  billCancel: id => rpc('acw_delete_bill', {p_token: TOKEN, p_id: id}),
+  voucherCancel: id => rpc('acw_delete_voucher', {p_token: TOKEN, p_id: id}),
+  chequeMove: (id, to, day, bank, mk, post) => rpc('acw_save_move', {p_token: TOKEN, p_id: id, p_to: to, p_day: day || null, p_bank: bank || null, p_make: mk === null ? null : !!mk, p_post: !!post}),
+  makeEntry: (k, id) => rpc('acw_save_make', {p_token: TOKEN, p_kind: k, p_id: id, p_post: false}),
+  autos: () => rpc('acw_autos', {p_token: TOKEN}),
+  autoSet: (k, on, from) => rpc('acw_save_auto', {p_token: TOKEN, p_key: k, p_on: !!on, p_from: from || null}),
+  autoRun: (k, f, t) => rpc('acw_save_run', {p_token: TOKEN, p_key: k, p_from: f, p_to: t}),
   chequeStatus: (id, st) => rpc('acw_cheque_status', {p_token: TOKEN, p_id: id, p_status: st}),
   vdef: () => rpc('acw_voucher_defaults', {p_token: TOKEN}),
   customers: () => rpc('acw_customers', {p_token: TOKEN}),
@@ -585,7 +597,7 @@ function viewUsers(){
 }
 async function loadUsers(){ S.users = await API.users(); }
 // ================================================================ entries: inbox of prepared entries, manual entry, posted list
-const SRC = {manual:'سند قيد', shift:'وردية كاشير', purchase:'مشتريات فرع', expense:'مصروف فرع', delivery:'تسليم نقد', reversal:'قيد عكسي', opening:'افتتاحي', van_sales:'مبيعات جملة', van_coll:'تحصيلات', van_dep:'إيداع بنكي'};
+const SRC = {manual:'سند قيد', shift:'وردية كاشير', purchase:'مشتريات فرع', expense:'مصروف فرع', delivery:'تسليم نقد', reversal:'قيد عكسي', opening:'افتتاحي', van_sales:'مبيعات جملة', van_coll:'تحصيلات', van_dep:'إيداع بنكي', bill:'فاتورة مورد', payment:'سند', cheque:'حركة شيك', van_purchase:'مشتريات جملة', van_cheque:'شيك سيارة', payroll:'رواتب', advance:'سلفة'};
 const ETAB = {draft:'صندوق الوارد', posted:'مرحّلة', rejected:'مرفوضة'};
 const dmy = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '';
 const E = {tab:'draft', list:[], waiting:0, open:new Set(), form:null, from:'', to:'', rej:null, sure:false};
@@ -674,7 +686,7 @@ const RIC = {home: RSV('<path d="M3 9.500 10 3.500l7 6V17h-4.500v-4.500h-5V17H3z
   users: RSV('<circle cx="10" cy="7" r="3"/><path d="M4 17c.6-3 3-4.500 6-4.500s5.400 1.500 6 4.500"/>'),
   acc: RSV('<path d="M4 3h12v14H4z"/><path d="M10 3v14M4 7h12"/>'),
   newEntry: RSV('<path d="M4 3h12v14H4z"/><path d="M10 7v6M7 10h6"/>')};
-const VIEWN = {home:'الرئيسية', banks:'الحسابات البنكية', bankrec:'التسوية البنكية', customers:'العملاء', custnew:'إضافة عميل', vreceipt:'سند قبض', vpayment:'سند دفع', vcheque:'سند صرف شيك', recurring:'قيود دورية', recdep:'الاستهلاك الشهري', recrent:'الإيجارات', cheques:'الشيكات', centers:'مراكز الكلفة', budget:'الموازنة', inbox:'بانتظار القبول', pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', supnew:'إضافة مورد', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
+const VIEWN = {home:'الرئيسية', banks:'الحسابات البنكية', bankrec:'التسوية البنكية', customers:'العملاء', custnew:'إضافة عميل', vreceipt:'سند قبض', vpayment:'سند دفع', vcheque:'سند صرف شيك', recurring:'قيود دورية', recdep:'الاستهلاك الشهري', recrent:'الإيجارات', cheques:'الشيكات', bills:'الفواتير والمستحقات', autos:'القيود التلقائية', centers:'مراكز الكلفة', budget:'الموازنة', inbox:'بانتظار القبول', pl:'الأرباح والخسائر', bs:'الميزانية', items:'الأصناف', itree:'شجرة الأصناف', suppliers:'الموردون', supnew:'إضافة مورد', ledger:'دفتر الأستاذ', trial:'ميزان المراجعة', hr:'الموارد البشرية', entries:'السندات', tree:'شجرة الحسابات', log:'سجل التتبع', users:'المستخدمون والأجهزة'};
 function recent(k, t, ic){ const r = store.get('ac_recent', []).filter(x => x.k !== k); r.unshift({k, t, ic}); store.set('ac_recent', r.slice(0, 5)); }
 function recentHtml(){ const r = store.get('ac_recent', []); return r.length ? `<div class="recent" aria-label="آخر ما استُعمل">${r.map(x => `<button type="button" class="rc" data-rc="${esc(x.k)}" title="${esc(x.t)}">${RIC[x.ic] || ''}<span>${esc(x.t)}</span></button>`).join('')}</div>` : ''; }
 let lastView = null;
@@ -887,7 +899,7 @@ const accTextId = id => { const a = S.byId.get(Number(id)); return a ? accText(a
 const vD = v => String(v || '').slice(0, 10).split('-').reverse().join('/');
 const V = {list: [], form: null, def: null, cheques: []};
 const VK = {vreceipt: ['receipt', 'سند قبض', 'استلمنا من'], vpayment: ['payment', 'سند دفع', 'دفعنا إلى'], vcheque: ['cheque_out', 'سند صرف شيك', 'الشيك لصالح']};
-const VM = {cash: 'نقدي', cheque: 'شيك', bank: 'تحويل بنكي'};
+const VM = {cash: 'نقدي', cheque: 'شيك', bank: 'تحويل بنكي', advance: 'سلفة'};
 const vDefAcc = (kind, m) => !V.def ? '' : accTextId(kind === 'cheque_out' ? V.def.cheque_out : m === 'cheque' ? V.def.cheque_in : m === 'bank' ? V.def.bank : V.def.cash);
 async function vLoad(){ if (!V.def) V.def = await API.vdef(); V.list = await API.vouchers(VK[current()][0], null, null); }
 X.loads.vreceipt = X.loads.vpayment = X.loads.vcheque = vLoad;
@@ -902,29 +914,159 @@ function vView(){
       <div class="field wide"><label for="v_macc">${kind === 'receipt' ? 'إلى حساب' : 'من حساب'}</label><input id="v_macc" name="macc" list="accAll" value="${esc(f.macc || '')}" autocomplete="off"></div>
       ${f.method === 'cheque' ? `<div class="field"><label for="v_cno">رقم الشيك</label><input id="v_cno" name="cheque_no" dir="ltr" value="${esc(f.cheque_no || '')}" autocomplete="off"></div><div class="field"><label for="v_due">الاستحقاق</label><input type="date" id="v_due" name="due" value="${esc(f.due || '')}"></div>` : ''}
       <div class="field"><label for="v_cc">مركز الكلفة</label><select id="v_cc" name="center_id"><option value=""></option>${ccOpts(f.center_id)}</select></div>
-      <div class="field wide"><label for="v_memo">البيان</label><input id="v_memo" name="memo" value="${esc(f.memo || '')}" autocomplete="off"></div></div>
+      <div class="field wide"><label for="v_memo">البيان</label><input id="v_memo" name="memo" value="${esc(f.memo || '')}" autocomplete="off"></div><label class="toggle"><input type="checkbox" name="make" ${f.make ? 'checked' : ''}> أنشئ القيد تلقائياً</label></div>
       <div class="err" id="vErr" hidden></div><div class="controls" style="margin-top:12px"><button class="btn" type="submit" data-post="1">حفظ وترحيل</button><button class="btn sec" type="submit">حفظ غير مرحّل</button><button class="btn sec" type="button" data-v="cancel">إلغاء</button></div></form>` : ''}
     ${V.list.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الرقم</th><th>التاريخ</th><th>${who}</th><th>الطريقة</th><th>البيان</th><th class="n">المبلغ</th><th>القيد</th></tr></thead><tbody>
-      ${V.list.map(v => `<tr><td style="white-space:nowrap">${esc(v.number)}</td><td>${vD(v.day)}</td><td>${esc(v.party || '')}</td><td>${VM[v.method]}${v.cheque_no ? ' ' + esc(v.cheque_no) + ' · ' + vD(v.due) : ''}</td><td>${esc(v.memo || '')}</td><td class="n">${jd(v.amount)}</td><td>${v.entry ? esc(v.entry) + ' · ' + (st[v.entry_status] || '') : 'محذوف'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا سندات بعد.</div>'}</div>`;
+      ${V.list.map(v => `<tr><td style="white-space:nowrap">${esc(v.number)}</td><td>${vD(v.day)}</td><td>${esc(v.party || '')}</td><td>${VM[v.method]}${v.cheque_no ? ' ' + esc(v.cheque_no) + ' · ' + vD(v.due) : ''}</td><td>${esc(v.memo || '')}</td><td class="n">${jd(v.amount)}</td><td>${entCell(v.entry, v.entry_status, v.entry_live, 'voucher', v.id, v.cancelled)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا سندات بعد.</div>'}</div>`;
 }
 X.views.vreceipt = X.views.vpayment = X.views.vcheque = vView;
-const vRead = () => { const fd = new FormData($('#vForm')), f = V.form; for (const k of ['day', 'amount', 'party', 'method', 'macc', 'cheque_no', 'due', 'center_id', 'memo']) if (fd.has(k)) f[k] = fd.get(k); };
+const vRead = () => { const fd = new FormData($('#vForm')), f = V.form; for (const k of ['day', 'amount', 'party', 'method', 'macc', 'cheque_no', 'due', 'center_id', 'memo']) if (fd.has(k)) f[k] = fd.get(k); f.make = fd.get('make') === 'on'; };
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-v]'); if (!t || !VK[current()]) return; const kind = VK[current()][0];
-  V.form = t.dataset.v === 'cancel' ? null : {day: xToday(), method: kind === 'cheque_out' ? 'cheque' : 'cash', macc: vDefAcc(kind, 'cash')}; render(); const i = $('#v_amount'); if (i) i.focus(); });
+  V.form = t.dataset.v === 'cancel' ? null : {day: xToday(), method: kind === 'cheque_out' ? 'cheque' : 'cash', macc: vDefAcc(kind, 'cash'), make: !V.def || V.def.pay_auto !== false}; render(); const i = $('#v_amount'); if (i) i.focus(); });
 document.addEventListener('change', e => { if (e.target.id !== 'v_method') return; vRead(); V.form.macc = vDefAcc(VK[current()][0], V.form.method); render(); });
 document.addEventListener('submit', async e => { if (e.target.id !== 'vForm') return; e.preventDefault(); vRead(); const f = V.form, er = $('#vErr'), bad = m => { er.textContent = m; er.hidden = false; };
   const pa = accBy(f.party), ma = accBy(f.macc), amt = Number(String(f.amount || '').replace(',', '.'));
   if (!(amt > 0)) return bad('اكتب المبلغ.'); if (!pa) return bad('اختر الحساب من القائمة.'); if (!ma) return bad('اختر حساب الصندوق أو البنك من القائمة.');
-  const p = {kind: VK[current()][0], day: f.day, amount: amt, party_account: pa.id, method_account: ma.id, method: f.method, cheque_no: f.cheque_no || '', due: f.due || '', center_id: f.center_id || '', memo: f.memo || '', post: !!(e.submitter && e.submitter.dataset.post)};
+  const p = {kind: VK[current()][0], day: f.day, amount: amt, party_account: pa.id, method_account: ma.id, method: f.method, cheque_no: f.cheque_no || '', due: f.due || '', center_id: f.center_id || '', memo: f.memo || '', make_entry: !!f.make, post: !!(e.submitter && e.submitter.dataset.post)};
   try { const r = await API.saveVoucher(p); V.form = null; S.stale = true; toast('حُفظ ' + r.number); await vLoad(); render(); } catch(ex) { bad(cleanError(ex)); } });
 
-X.loads.cheques = async () => { V.cheques = await API.vouchers('cheques', null, null); };
-const CST = {open: 'لم يُصرف', cleared: 'صُرف', returned: 'راجع'};
-const chLate = v => v.cheque_status === 'open' && v.due && v.due < xToday(), chSoon = v => v.cheque_status === 'open' && v.due && v.due >= xToday() && v.due <= dShift(xToday(), 7);
-X.views.cheques = () => `<div class="panel"><div class="sec-head"><div><h2>الشيكات</h2></div></div>
-  ${V.cheques.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الاستحقاق</th><th>رقم الشيك</th><th></th><th>الحساب</th><th class="n">المبلغ</th><th>السند</th><th>الحالة</th></tr></thead><tbody>
-    ${[...V.cheques].sort((a, b) => String(a.due).localeCompare(String(b.due))).map(v => `<tr${chLate(v) ? ' style="color:#b4372f"' : ''}><td>${vD(v.due)}</td><td dir="ltr">${esc(v.cheque_no)}</td><td>${v.kind === 'receipt' ? 'وارد' : 'صادر'}</td><td>${esc(v.party || '')}</td><td class="n">${jd(v.amount)}</td><td>${esc(v.number)}</td><td><select data-chq="${v.id}" aria-label="حالة الشيك">${Object.entries(CST).map(([k, t]) => `<option value="${k}" ${v.cheque_status === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا شيكات مسجلة.</div>'}</div>`;
-document.addEventListener('change', async e => { const t = e.target; if (!t.dataset || !t.dataset.chq) return; try { V.cheques = await API.chequeStatus(Number(t.dataset.chq), t.value); toast('حُفظت الحالة'); } catch(ex) { toast(cleanError(ex)); } render(); });
+// ================================================================ bills and what is owed: a bill, how it was paid, and the middle accounts
+const BL = {tab: 'open', d: null, form: null, pay: null, arr: null, sel: new Set(), open: new Set(), q: '', sure: null};
+const BM = {none: 'تبقى ذمة، تُدفع لاحقاً', cheque: 'شيك', bank: 'تحويل بنكي', advance: 'سلفة نشاط أو جاري شريك', cash: 'نقداً من الصندوق'};
+const TAXR = [0, 1, 2, 4, 5, 10, 16], ST3 = {draft: 'غير مرحّل', posted: 'مرحّل', rejected: 'مرفوض'};
+const accIds = ids => (ids || []).map(i => S.byId.get(i)).filter(Boolean), nVal = v => Number(String(v ?? '').replace(/,/g, '.')) || 0, r3n = v => Math.round(v * 1000) / 1000;
+const optAcc = (ids, sel) => `<option value=""></option>` + accIds(ids).map(a => `<option value="${a.id}" ${String(sel) === String(a.id) ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+const optBank = (list, sel) => (list || []).map(b => `<option value="${b.id}" ${String(sel) === String(b.id) ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+const bRest = b => r3n(num(b.total) - num(b.paid));
+X.loads.bills = async () => { BL.d = await API.bills(BL.tab); BL.sel.clear(); };
+const newPay = m => ({method: m, bank_id: BL.d && BL.d.banks[0] ? BL.d.banks[0].id : '', account: store.get('ac_adv', '') || '', cheque_no: '', due: '', make: BL.d ? BL.d.def.pay_auto : true});
+function payFields(p, withNone){
+  return `<div class="field"><label for="py_m">طريقة الدفع</label><select id="py_m" name="py_m">${Object.entries(BM).filter(([k]) => withNone || k !== 'none').map(([k, t]) => `<option value="${k}" ${p.method === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${p.method === 'none' ? '' : `<div class="field"><label for="py_a">المبلغ المدفوع</label><input id="py_a" name="py_a" inputmode="decimal" dir="ltr" value="${esc(p.amount ?? '')}" placeholder="كامل المبلغ"></div>
+    ${p.method === 'cheque' || p.method === 'bank' ? `<div class="field"><label for="py_b">البنك</label><select id="py_b" name="py_b">${optBank(BL.d.banks, p.bank_id)}</select></div>` : ''}
+    ${p.method === 'cheque' ? `<div class="field"><label for="py_c">رقم الشيك</label><input id="py_c" name="py_c" dir="ltr" value="${esc(p.cheque_no)}" autocomplete="off"></div><div class="field"><label for="py_d">استحقاق الشيك</label><input type="date" id="py_d" name="py_d" value="${esc(p.due)}"></div>` : ''}
+    ${p.method === 'advance' ? `<div class="field wide"><label for="py_v">سلفة من</label><select id="py_v" name="py_v">${optAcc(BL.d.def.advances, p.account)}</select></div>` : ''}
+    <label class="toggle"><input type="checkbox" name="py_k" ${p.make ? 'checked' : ''}> أنشئ قيد الدفعة تلقائياً</label>`}`;
+}
+function payRead(fd, p){ if (fd.has('py_m')) p.method = fd.get('py_m'); if (fd.has('py_a')) p.amount = fd.get('py_a'); if (fd.has('py_b')) p.bank_id = fd.get('py_b'); if (fd.has('py_c')) p.cheque_no = fd.get('py_c'); if (fd.has('py_d')) p.due = fd.get('py_d'); if (fd.has('py_v')) p.account = fd.get('py_v'); if (fd.has('py_a')) p.make = fd.get('py_k') === 'on'; }
+const payOut = p => ({method: p.method, bank_id: p.bank_id || '', account: p.method === 'cash' ? BL.d.def.cash : p.account || '', cheque_no: p.cheque_no || '', due: p.due || '', amount: nVal(p.amount) || '', make_entry: !!p.make});
+const payBad = p => p.method === 'cheque' && (!String(p.cheque_no).trim() || !p.due) ? 'اكتب رقم الشيك وتاريخ استحقاقه.' : p.method === 'advance' && !p.account ? 'اختر صاحب السلفة.' : '';
+// what the entry will say, before it is saved
+function billPreview(f){
+  const t = nVal(f.total), x = nVal(f.tax), D = BL.d.def, nm = id => (S.byId.get(Number(id)) || {}).name || '…', dr = accBy(f.debit), cr = f.kind === 'supplier' ? f.supplier : f.accrued, p = f.pay, pa = nVal(p.amount) || t; if (!t) return '';
+  const L = [[dr ? dr.name : '…', t - x, 0]]; if (x) L.push(['ضريبة المشتريات', x, 0]); L.push([nm(cr), 0, t]);
+  if (p.method !== 'none' && p.make) { const b = (BL.d.banks.find(z => String(z.id) === String(p.bank_id)) || {}).name || ''; L.push(null, [nm(cr), pa, 0], [p.method === 'cheque' ? 'شيكات مؤجلة الدفع · ' + b : p.method === 'bank' ? b : p.method === 'advance' ? nm(p.account) : nm(D.cash), 0, pa]); }
+  return `<table class="logt" style="margin-top:10px;max-width:620px"><thead><tr><th>القيد</th><th class="n">مدين</th><th class="n">دائن</th></tr></thead><tbody>${L.map(l => l ? `<tr><td>${esc(l[0])}</td><td class="n">${l[1] ? jd(l[1]) : ''}</td><td class="n">${l[2] ? jd(l[2]) : ''}</td></tr>` : '<tr><td colspan="3" class="muted">قيد الدفعة</td></tr>').join('')}</tbody></table>`;
+}
+function billForm(){
+  const f = BL.form, D = BL.d.def;
+  return `<form id="blForm" class="f4" novalidate style="margin-bottom:16px">${accOpts()}<div class="controls" style="margin-bottom:10px"><span class="seg"><button type="button" data-bl="k:supplier" aria-pressed="${f.kind === 'supplier'}">فاتورة مورد</button><button type="button" data-bl="k:accrued" aria-pressed="${f.kind === 'accrued'}">مستحق غير مدفوع</button></span></div>
+    <div class="card-grid"><div class="field"><label for="bl_day">التاريخ</label><input type="date" id="bl_day" name="day" value="${esc(f.day)}"></div>
+    ${f.kind === 'supplier' ? `<div class="field wide"><label for="bl_sup">المورد</label><select id="bl_sup" name="supplier">${optAcc(D.suppliers, f.supplier)}</select></div>${String(f.supplier) === String((S.acc.find(a => a.code === '210001006') || {}).id) ? `<div class="field"><label for="bl_pn">اسم المحل</label><input id="bl_pn" name="party_name" value="${esc(f.party_name)}" autocomplete="off"></div>` : ''}<div class="field"><label for="bl_inv">رقم فاتورة المورد</label><input id="bl_inv" name="invoice_no" dir="ltr" value="${esc(f.invoice_no)}" autocomplete="off"></div>`
+      : `<div class="field wide"><label for="bl_acc">نوع المستحق</label><select id="bl_acc" name="accrued">${optAcc(D.accrueds, f.accrued)}</select></div><div class="field wide"><label for="bl_pn">لمن</label><input id="bl_pn" name="party_name" value="${esc(f.party_name)}" autocomplete="off" placeholder="مالك المحل، شركة الكهرباء، المورد"></div>`}
+    <div class="field"><label for="bl_total">المبلغ شامل الضريبة</label><input id="bl_total" name="total" inputmode="decimal" dir="ltr" value="${esc(f.total)}"></div>
+    <div class="field"><label for="bl_rate">نسبة الضريبة</label><select id="bl_rate" name="rate">${TAXR.map(r => `<option value="${r}" ${String(f.rate) === String(r) ? 'selected' : ''}>${r ? r + '%' : 'بدون'}</option>`).join('')}</select></div>
+    <div class="field"><label for="bl_tax">مبلغ الضريبة</label><input id="bl_tax" name="tax" inputmode="decimal" dir="ltr" value="${esc(f.tax)}"></div>
+    <div class="field wide"><label for="bl_debit">على حساب</label><input id="bl_debit" name="debit" list="accAll" value="${esc(f.debit)}" autocomplete="off" placeholder="المشتريات أو حساب المصروف"></div>
+    <div class="field"><label for="bl_cc">مركز الكلفة</label><select id="bl_cc" name="center_id"><option value=""></option>${ccOpts(f.center_id)}</select></div>
+    <div class="field"><label for="bl_due">يُدفع قبل</label><input type="date" id="bl_due" name="due" value="${esc(f.due)}"></div>
+    <div class="field wide"><label for="bl_memo">البيان</label><input id="bl_memo" name="memo" value="${esc(f.memo)}" autocomplete="off"></div>
+    ${payFields(f.pay, true)}</div><div id="blPrev">${billPreview(f)}</div><div class="err" id="blErr" hidden></div>
+    <div class="controls" style="margin-top:12px"><button class="btn" type="submit" data-post="1">حفظ وترحيل</button><button class="btn sec" type="submit">حفظ غير مرحّل</button><button class="btn sec" type="button" data-bl="cancel">إلغاء</button></div></form>`;
+}
+function blRead(){ const el = $('#blForm'), f = BL.form; if (!el || !f) return; const fd = new FormData(el); for (const k of ['day', 'supplier', 'accrued', 'party_name', 'invoice_no', 'total', 'rate', 'tax', 'debit', 'center_id', 'due', 'memo']) if (fd.has(k)) f[k] = fd.get(k); payRead(fd, f.pay); }
+function payForm(){
+  const p = BL.pay, bs = BL.d.bills.filter(b => p.ids.includes(b.id)), t = r3n(bs.reduce((s, b) => s + bRest(b), 0));
+  return `<form id="pyForm" class="f4" novalidate style="margin-bottom:16px"><div class="sec-head"><div><h2>دفعة إلى ${esc(bs[0].party)}</h2></div><span>المطلوب <b>${jd(t)}</b>${bs.length > 1 ? ' · ' + bs.length + ' فواتير' : ''}</span></div>
+    <div class="card-grid"><div class="field"><label for="py_day">تاريخ الدفعة</label><input type="date" id="py_day" name="day" value="${esc(p.day)}"></div>${payFields(p, false)}
+    <div class="field wide"><label for="py_memo">البيان</label><input id="py_memo" name="memo" value="${esc(p.memo || '')}" autocomplete="off"></div></div><div class="err" id="pyErr" hidden></div>
+    <div class="controls" style="margin-top:12px"><button class="btn" type="submit" data-post="1">حفظ وترحيل</button><button class="btn sec" type="submit">حفظ غير مرحّل</button><button class="btn sec" type="button" data-bl="cancel">إلغاء</button></div></form>`;
+}
+function arrForm(){ const a = BL.arr, b = BL.d.bills.find(x => x.id === a.id);
+  return `<form id="arForm" class="f4" novalidate style="margin-bottom:16px"><div class="sec-head"><div><h2>وصلت فاتورة ${esc(b.party)} · ${jd(b.total)}</h2></div></div><div class="card-grid"><div class="field wide"><label for="ar_s">تصير على المورد</label><select id="ar_s" name="supplier">${optAcc(BL.d.def.suppliers, a.supplier)}</select></div>
+    <div class="field"><label for="ar_i">رقم الفاتورة</label><input id="ar_i" name="invoice_no" dir="ltr" autocomplete="off"></div><div class="field"><label for="ar_d">التاريخ</label><input type="date" id="ar_d" name="day" value="${xToday()}"></div></div><div class="err" id="arErr" hidden></div>
+    <div class="controls" style="margin-top:12px"><button class="btn" type="submit" data-post="1">حفظ وترحيل</button><button class="btn sec" type="submit">حفظ غير مرحّل</button><button class="btn sec" type="button" data-bl="cancel">إلغاء</button></div></form>`; }
+const midsHtml = m => `<div class="mids">${(m || []).map(x => `<button type="button" data-mid="${x.id}"><span>${esc(x.name)}</span><b>${bal(num(x.posted) + num(x.draft)) || '0.000'}</b>${num(x.draft) ? `<small>منها غير مرحّل ${bal(x.draft)}</small>` : ''}</button>`).join('')}</div>`;
+const entCell = (e, st, live, kind, id, void_) => void_ ? '<span class="muted">ملغى</span>' : live ? esc(e) + '<br><small class="muted">' + ST3[st] + '</small>' : `<span style="color:#b4372f">${e ? 'القيد ملغى' : 'بلا قيد'}</span> <button class="btn sec" type="button" data-mk="${kind}:${id}">أنشئ القيد</button>`;
+X.views.bills = () => {
+  const d = BL.d; if (!d) return '<div class="panel empty">…</div>'; const T = {open: 'غير مدفوعة', paid: 'مدفوعة', all: 'الكل', cancelled: 'ملغاة'}, q = BL.q.trim(), L = d.bills.filter(b => !q || [b.party, b.number, b.invoice_no, b.memo].some(v => String(v || '').includes(q)));
+  const rest = r3n(L.filter(b => !b.cancelled).reduce((s, b) => s + bRest(b), 0));
+  const row = b => { const r = bRest(b), late = b.due && b.due < xToday() && r > 0; return `<tr${b.cancelled ? ' style="opacity:.55"' : ''}><td>${!b.cancelled && r > 0 ? `<input type="checkbox" data-bsel="${b.id}" ${BL.sel.has(b.id) ? 'checked' : ''} aria-label="تحديد ${esc(b.number)}">` : ''}</td><td style="white-space:nowrap">${esc(b.number)}<br><small class="muted">${vD(b.day)}</small></td><td>${esc(b.party)}<br><small class="muted">${b.kind === 'accrued' && !b.arrived ? esc(String(b.account).replace(/^\S+ /, '')) : b.invoice_no ? 'فاتورة ' + esc(b.invoice_no) : ''}</small></td><td>${esc(b.memo || b.debit || '')}${b.due ? `<br><small${late ? ' style="color:#b4372f"' : ' class="muted"'}>يُدفع قبل ${vD(b.due)}</small>` : ''}</td><td class="n">${jd(b.total)}${b.changed != null ? `<br><small style="color:#b4372f">صار في المشتريات ${jd(b.changed)}</small>` : ''}</td><td class="n">${num(b.paid) ? jd(b.paid) : ''}</td><td class="n"><b>${r > 0 ? jd(r) : 'مدفوعة'}</b></td><td>${entCell(b.entry, b.entry_status, b.entry_live, 'bill', b.id, b.cancelled)}</td>
+      <td class="acts">${!b.cancelled && r > 0 ? `<button class="btn" type="button" data-bl="pay:${b.id}">دفع</button>` : ''}${b.kind === 'accrued' && !b.arrived && !b.cancelled && !num(b.paid) ? `<button class="btn sec" type="button" data-bl="arr:${b.id}">وصلت الفاتورة</button>` : ''}${b.pays.length ? `<button class="btn sec" type="button" data-bl="open:${b.id}">الدفعات ${b.pays.length}</button>` : ''}${b.source === 'manual' && !b.cancelled && !num(b.paid) ? `<button class="btn sec" type="button" data-bl="void:${b.id}">${BL.sure === 'b' + b.id ? 'تأكيد الإلغاء' : 'إلغاء'}</button>` : ''}</td></tr>`
+      + (BL.open.has(b.id) ? `<tr class="elines"><td></td><td colspan="8"><table class="logt"><tbody>${b.pays.map(p => `<tr${p.live ? '' : ' style="opacity:.55"'}><td>${esc(p.number)}</td><td>${vD(p.day)}</td><td>${p.method === 'cheque' ? `شيك ${esc(p.cheque_no)} · ${vD(p.due)} · ${CST[p.cheque_status] || ''}` : p.method === 'bank' ? 'تحويل' : p.method === 'advance' ? 'سلفة' : 'نقدي'}</td><td>${esc(p.from)}</td><td class="n">${jd(p.amount)}</td><td>${entCell(p.entry, p.entry_status, p.entry_live, 'voucher', p.id, p.cancelled)}</td><td class="acts">${p.cancelled || (p.cheque_no && p.cheque_status !== 'open') ? '' : `<button class="btn sec" type="button" data-bl="pvoid:${p.id}">${BL.sure === 'p' + p.id ? 'تأكيد الإلغاء' : 'إلغاء الدفعة'}</button>`}</td></tr>`).join('')}</tbody></table></td></tr>` : ''); };
+  return `<div class="panel"><div class="sec-head"><div><h2>الفواتير والمستحقات</h2></div><span class="controls"><button class="btn" type="button" data-bl="new">فاتورة جديدة</button><button class="btn sec" type="button" data-bl="newacc">مستحق جديد</button></span></div>
+    ${midsHtml(d.mids)}${BL.form ? billForm() : ''}${BL.pay ? payForm() : ''}${BL.arr ? arrForm() : ''}
+    <div class="controls" style="margin-bottom:10px"><span class="seg">${Object.entries(T).map(([k, t]) => `<button type="button" data-bl="tab:${k}" aria-pressed="${BL.tab === k}">${t}</button>`).join('')}</span><input id="blQ" value="${esc(BL.q)}" placeholder="المورد أو رقم الفاتورة" aria-label="بحث" autocomplete="off">
+      ${BL.sel.size ? `<button class="btn" type="button" data-bl="paysel">دفع المحدد (${BL.sel.size})</button>` : ''}<span class="muted">المتبقي ${jd(rest)}</span></div>
+    ${L.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th></th><th>الرقم</th><th>لمن</th><th>البيان</th><th class="n">المبلغ</th><th class="n">المدفوع</th><th class="n">المتبقي</th><th>القيد</th><th></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>` : '<div class="empty">لا فواتير هنا.</div>'}</div>`;
+};
+async function blGo(fn, msg){ try { const r = await fn(); S.stale = true; toast(typeof msg === 'function' ? msg(r) : msg); await X.loads.bills(); } catch(ex) { toast(cleanError(ex)); } render(); }
+document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-bl],[data-mk],[data-mid]'); if (!t) return;
+  if (t.dataset.mid) return openLedger(Number(t.dataset.mid));
+  if (t.dataset.mk) { const [k, id] = t.dataset.mk.split(':'); t.disabled = true; try { await API.makeEntry(k, Number(id)); S.stale = true; toast('أُنشئ القيد، غير مرحّل'); await X.loads[current()](); } catch(ex) { toast(cleanError(ex)); } return render(); }
+  if (current() !== 'bills') return; const [a, v] = t.dataset.bl.split(':'), id = Number(v), D = BL.d.def; const was = BL.sure; BL.sure = null;
+  if (a === 'cancel') { BL.form = BL.pay = BL.arr = null; return render(); }
+  if (a === 'new' || a === 'newacc') { BL.pay = BL.arr = null; BL.form = {kind: a === 'new' ? 'supplier' : 'accrued', day: xToday(), supplier: '', accrued: D.rent, party_name: '', invoice_no: '', total: '', rate: 0, tax: '', debit: a === 'new' ? accTextId(D.purchases) : '', center_id: '', due: '', memo: '', pay: newPay('none')}; render(); const i = $(a === 'new' ? '#bl_sup' : '#bl_acc'); if (i) i.focus(); return; }
+  if (a === 'k') { blRead(); BL.form.kind = v; BL.form.debit = v === 'supplier' ? accTextId(D.purchases) : ''; return render(); }
+  if (a === 'tab') { BL.tab = v; BL.pay = BL.arr = null; return xReload(); }
+  if (a === 'open') { BL.open.has(id) ? BL.open.delete(id) : BL.open.add(id); return render(); }
+  if (a === 'pay' || a === 'paysel') { const ids = a === 'pay' ? [id] : [...BL.sel], accs = new Set(BL.d.bills.filter(b => ids.includes(b.id)).map(b => b.account_id)); if (accs.size > 1) return toast('حدّد فواتير مورد واحد'); BL.form = BL.arr = null; BL.pay = {...newPay('cheque'), ids, day: xToday(), account_id: [...accs][0]}; render(); $('#main').scrollIntoView({block: 'start'}); const i = $('#py_m'); if (i) i.focus(); return; }
+  if (a === 'arr') { BL.form = BL.pay = null; BL.arr = {id, supplier: ''}; render(); $('#ar_s').focus(); return; }
+  if (a === 'void') { if (was !== 'b' + id) { BL.sure = 'b' + id; return render(); } return blGo(() => API.billCancel(id), 'أُلغيت الفاتورة'); }
+  if (a === 'pvoid') { if (was !== 'p' + id) { BL.sure = 'p' + id; return render(); } return blGo(() => API.voucherCancel(id), 'أُلغيت الدفعة'); } });
+document.addEventListener('change', e => { const t = e.target; if (current() !== 'bills') return;
+  if (t.dataset.bsel) { const id = Number(t.dataset.bsel); t.checked ? BL.sel.add(id) : BL.sel.delete(id); return render(); }
+  if (t.closest('#blForm')) { blRead(); const f = BL.form; if (t.name === 'rate' || t.name === 'total') f.tax = num(f.rate) && nVal(f.total) ? r3n(nVal(f.total) * num(f.rate) / (100 + num(f.rate))) : t.name === 'rate' ? '' : f.tax; if (t.name === 'py_v') store.set('ac_adv', t.value);
+    if (['py_m', 'supplier', 'accrued'].includes(t.name)) { render(); const i = document.getElementById(t.id); if (i) i.focus(); return; } if (t.name === 'rate' || t.name === 'total') $('#bl_tax').value = f.tax; $('#blPrev').innerHTML = billPreview(f); return; }
+  if (t.closest('#pyForm')) { const fd = new FormData($('#pyForm')); payRead(fd, BL.pay); BL.pay.day = fd.get('day'); BL.pay.memo = fd.get('memo'); if (t.name === 'py_v') store.set('ac_adv', t.value); if (t.name === 'py_m') { render(); const i = $('#py_m'); if (i) i.focus(); } } });
+document.addEventListener('input', e => { if (e.target.id !== 'blQ') return; BL.q = e.target.value; const p = e.target.selectionStart; render(); const i = $('#blQ'); i.focus(); i.setSelectionRange(p, p); });
+document.addEventListener('submit', async e => { const id = e.target.id; if (!['blForm', 'pyForm', 'arForm'].includes(id)) return; e.preventDefault(); const er = $('#' + id.slice(0, 2) + 'Err'), bad = m => { er.textContent = m; er.hidden = false; }, post = !!(e.submitter && e.submitter.dataset.post), btns = [...e.target.querySelectorAll('[type=submit]')]; let run, msg;
+  if (id === 'blForm') { blRead(); const f = BL.form, dr = accBy(f.debit), cr = f.kind === 'supplier' ? f.supplier : f.accrued;
+    if (!cr) return bad(f.kind === 'supplier' ? 'اختر المورد.' : 'اختر نوع المستحق.'); if (f.kind === 'accrued' && !f.party_name.trim()) return bad('اكتب لمن هذا المستحق.'); if (!(nVal(f.total) > 0)) return bad('اكتب المبلغ.'); if (!dr) return bad('اختر حساب المشتريات أو المصروف من القائمة.'); if (['revenue', 'cogs', 'expense'].includes(dr.kind) && !f.center_id) return bad('اختر مركز الكلفة.');
+    if (payBad(f.pay)) return bad(payBad(f.pay)); if (nVal(f.pay.amount) > nVal(f.total)) return bad('المدفوع أكبر من الفاتورة.');
+    run = () => API.saveBill({kind: f.kind, day: f.day, due: f.due || '', invoice_no: f.kind === 'supplier' ? f.invoice_no || '' : '', party_name: f.party_name || '', credit_account: Number(cr), debit_account: dr.id, center_id: f.center_id || '', total: nVal(f.total), tax: nVal(f.tax), memo: f.memo || '', post, pay: f.pay.method === 'none' ? {method: 'none'} : payOut(f.pay)}); msg = r => 'حُفظت ' + r.number + (r.pay ? ' مع ' + r.pay.number : ''); }
+  else if (id === 'pyForm') { const p = BL.pay, fd = new FormData(e.target); payRead(fd, p); const bs = BL.d.bills.filter(b => p.ids.includes(b.id)), t = r3n(bs.reduce((s, b) => s + bRest(b), 0)), amt = nVal(p.amount) || t; if (payBad(p)) return bad(payBad(p));
+    let left = amt; const bills = bs.sort((a, b) => String(a.day).localeCompare(String(b.day)) || a.id - b.id).map(b => { const x = r3n(Math.min(left, bRest(b))); left = r3n(left - x); return {id: b.id, amount: x}; }).filter(x => x.amount > 0);
+    run = () => API.pay({...payOut(p), amount: amt, party_account: p.account_id, day: fd.get('day'), memo: fd.get('memo') || '', bills, post}); msg = r => 'حُفظت ' + r.number + (num(r.on_account) > 0 ? ' · زيادة على الحساب ' + jd(r.on_account) : ''); }
+  else { const fd = new FormData(e.target); if (!fd.get('supplier')) return bad('اختر المورد.'); run = () => API.billArrived(BL.arr.id, Number(fd.get('supplier')), fd.get('invoice_no') || '', fd.get('day'), post); msg = 'صارت على حساب المورد'; }
+  btns.forEach(b => b.disabled = true);
+  try { const r = await run(); BL.form = BL.pay = BL.arr = null; S.stale = true; toast(typeof msg === 'function' ? msg(r) : msg); await X.loads.bills(); render(); } catch(ex) { btns.forEach(b => b.disabled = false); bad(cleanError(ex)); } });
+
+// ================================================================ cheques: where each one stands and its next step
+const CST = {open: 'لم يُصرف', deposited: 'برسم التحصيل', cleared: 'صُرف', returned: 'راجع', cancelled: 'ملغى'};
+const Q = {tab: 'live', act: null, def: null, mids: null};
+const chOpen = v => !v.cancelled && (v.cheque_status === 'open' || v.cheque_status === 'deposited');
+const chState = v => v.cancelled ? 'السند ملغى' : v.kind === 'receipt' ? {open: 'في الصندوق', deposited: 'برسم التحصيل', cleared: 'دخل البنك', returned: 'راجع'}[v.cheque_status] : CST[v.cheque_status];
+const chSteps = v => v.cancelled ? [] : v.kind === 'receipt' ? {open: [['deposited', 'أودع في البنك'], ['returned', 'رجع']], deposited: [['cleared', 'دخل البنك'], ['returned', 'رجع']], cleared: [['returned', 'رجع']]}[v.cheque_status] || [] : v.cheque_status === 'open' ? [['cleared', 'صُرف من البنك'], ['returned', 'رجع'], ['cancelled', 'إلغاء الشيك']] : [];
+const chLate = v => chOpen(v) && v.due && v.due < xToday(), chSoon = v => chOpen(v) && v.due && v.due >= xToday() && v.due <= dShift(xToday(), 7);
+X.loads.cheques = async () => { [V.cheques, Q.def] = await Promise.all([API.vouchers('cheques', null, null), API.vdef()]); };
+X.views.cheques = () => { const T = {live: 'قائمة', out: 'صادرة', in: 'واردة', all: 'الكل'}, L = V.cheques.filter(v => Q.tab === 'all' || (Q.tab === 'live' ? chOpen(v) : Q.tab === 'in' ? v.kind === 'receipt' : v.kind !== 'receipt')), sum = f => r3n(V.cheques.filter(f).reduce((s, v) => s + num(v.amount), 0)), a = Q.act, av = a && V.cheques.find(v => v.id === a.id);
+  return `<div class="panel"><div class="sec-head"><div><h2>الشيكات</h2></div></div>
+  <div class="controls" style="margin-bottom:10px"><span class="seg">${Object.entries(T).map(([k, t]) => `<button type="button" data-qtab="${k}" aria-pressed="${Q.tab === k}">${t}</button>`).join('')}</span><span>صادرة لم تُصرف <b>${jd(sum(v => v.kind !== 'receipt' && chOpen(v)))}</b></span><span>في الصندوق <b>${jd(sum(v => v.kind === 'receipt' && !v.cancelled && v.cheque_status === 'open'))}</b></span><span>برسم التحصيل <b>${jd(sum(v => v.kind === 'receipt' && !v.cancelled && v.cheque_status === 'deposited'))}</b></span></div>
+  ${av ? `<form id="chForm" novalidate style="margin-bottom:14px"><div class="sec-head"><div><h2>${esc(a.title)}: شيك ${esc(av.cheque_no)} · ${jd(av.amount)}</h2></div></div><div class="card-grid"><div class="field"><label for="ch_d">التاريخ</label><input type="date" id="ch_d" name="day" value="${av.due && av.due < xToday() && a.to === 'cleared' ? av.due : xToday()}"></div>
+    ${av.kind === 'receipt' && a.to === 'deposited' ? `<div class="field"><label for="ch_b">البنك</label><select id="ch_b" name="bank">${optBank(Q.def.banks, '')}</select></div>` : ''}<label class="toggle"><input type="checkbox" name="mk" ${Q.def.cheque_auto ? 'checked' : ''}> أنشئ القيد تلقائياً</label></div><div class="err" id="chErr" hidden></div>
+    <div class="controls" style="margin-top:12px"><button class="btn" type="submit" data-post="1">حفظ وترحيل</button><button class="btn sec" type="submit">حفظ غير مرحّل</button><button class="btn sec" type="button" data-qact="x">إلغاء</button></div></form>` : ''}
+  ${L.length ? `<div style="overflow-x:auto"><table class="logt"><thead><tr><th>الاستحقاق</th><th>رقم الشيك</th><th></th><th>الحساب</th><th class="n">المبلغ</th><th>السند</th><th>الحالة</th><th></th></tr></thead><tbody>
+    ${[...L].sort((x, y) => String(x.due).localeCompare(String(y.due))).map(v => `<tr${chLate(v) ? ' style="color:#b4372f"' : v.cancelled ? ' style="opacity:.55"' : ''}><td>${vD(v.due)}</td><td dir="ltr">${esc(v.cheque_no)}</td><td>${v.kind === 'receipt' ? 'وارد' : 'صادر'}</td><td>${esc(String(v.party || '').replace(/^\S+ /, ''))}</td><td class="n">${jd(v.amount)}</td><td>${esc(v.number)}<br><small class="muted">${v.entry_live ? ST3[v.entry_status] : v.cancelled ? '' : 'بلا قيد'}</small></td><td>${chState(v) || ''}${v.cancelled ? '' : `<br><small>المبلغ الآن على ${esc(String(v.hold || '').replace(/^\S+ /, ''))}</small>`}${(v.moves || []).map(m => `<br><small class="muted">${vD(m.day)}${m.entry ? ' · ' + esc(m.entry) : ' · بلا قيد'}</small>`).join('')}</td>
+      <td class="acts">${chSteps(v).map(([k, t], i) => `<button class="btn${i ? ' sec' : ''}" type="button" data-qact="${v.id}:${k}">${t}</button>`).join('')}${(v.moves || []).length && !v.cancelled ? `<button class="btn sec" type="button" data-qact="${v.id}:undo">تراجع</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">لا شيكات هنا.</div>'}</div>`; };
+document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-qtab],[data-qact]'); if (!t || current() !== 'cheques') return; if (t.dataset.qtab) { Q.tab = t.dataset.qtab; return render(); } if (t.dataset.qact === 'x') { Q.act = null; return render(); }
+  const [id, to] = t.dataset.qact.split(':'); if (to === 'undo') { t.disabled = true; try { await API.chequeMove(Number(id), 'undo', null, null, null, false); S.stale = true; toast('رجع الشيك إلى حالته السابقة'); await X.loads.cheques(); } catch(ex) { toast(cleanError(ex)); } return render(); }
+  Q.act = {id: Number(id), to, title: t.textContent}; render(); $('#main').scrollIntoView({block: 'start'}); });
+document.addEventListener('submit', async e => { if (e.target.id !== 'chForm') return; e.preventDefault(); const fd = new FormData(e.target), a = Q.act, post = !!(e.submitter && e.submitter.dataset.post); e.target.querySelectorAll('[type=submit]').forEach(b => b.disabled = true);
+  try { await API.chequeMove(a.id, a.to, fd.get('day'), fd.get('bank') ? Number(fd.get('bank')) : null, fd.get('mk') === 'on', post); Q.act = null; S.stale = true; toast('حُفظت حركة الشيك'); await X.loads.cheques(); render(); } catch(ex) { e.target.querySelectorAll('[type=submit]').forEach(b => b.disabled = false); const er = $('#chErr'); er.textContent = cleanError(ex); er.hidden = false; } });
+
+// ================================================================ which entries the system makes by itself
+const AU = {d: null, run: null};
+const AUN = {pay: ['قيد الدفعة مع الفاتورة', 'يظهر محدداً في شاشة الدفع، ويمكن إلغاؤه لكل دفعة'], cheque: ['قيود حركة الشيك', 'إيداع وصرف ورجوع'], bank_cheque: ['كشف البنك يصرف الشيكات', 'عند رفع الكشف، الشيك الموجود فيه يُصرف وينشأ قيده غير مرحّل'], shift: ['مبيعات الفروع', 'قيد لكل وردية مغلقة'], purchase: ['مشتريات الفروع', ''], expense: ['مصاريف الفروع', ''], delivery: ['تسليم النقد لمدير الفروع', ''], van_sales: ['مبيعات الجملة', 'قيد لكل سيارة كل يوم'], van_coll: ['تحصيلات السيارات', ''], van_dep: ['إيداعات السيارات النقدية', ''], van_purchase: ['مشتريات الجملة', 'قيد وفاتورة لكل سند شراء'], van_cheque: ['شيكات السيارات', 'إيداع برسم التحصيل، ثم دخول البنك أو الرجوع'], recurring: ['القيود الدورية', 'إيجارات واستهلاك وغيرها']};
+X.loads.autos = async () => { AU.d = await API.autos(); };
+X.views.autos = () => { if (!AU.d) return '<div class="panel empty">…</div>'; const r = AU.run;
+  const row = k => `<tr><td><label class="toggle"><input type="checkbox" data-au="${k.key}" ${k.on ? 'checked' : ''}> <b>${(AUN[k.key] || [k.key])[0]}</b></label></td><td class="muted">${(AUN[k.key] || [])[1] || ''}</td><td>${k.sys ? `<input type="date" data-auf="${k.key}" value="${esc(k.from || '')}" aria-label="من تاريخ" ${k.on ? '' : 'disabled'}>` : ''}</td><td class="n">${num(k.drafts) || ''}</td><td class="acts">${k.sys ? `<button class="btn sec" type="button" data-aur="${k.key}">إنشاء لفترة</button>` : ''}</td></tr>` + (r === k.key ? `<tr><td colspan="5"><form id="auForm" class="controls"><span>من</span><input type="date" name="f" value="${xToday().slice(0, 8)}01"><span>إلى</span><input type="date" name="t" value="${xToday()}"><button class="btn" type="submit">أنشئ القيود الآن</button><button class="btn sec" type="button" data-aur="">إلغاء</button></form></td></tr>` : '');
+  return `<div class="panel"><div class="sec-head"><div><h2>القيود التلقائية</h2></div></div><p class="muted" style="margin:0 0 10px">كل قيد تلقائي يصل غير مرحّل حتى يوافق عليه المحاسب. ما تُطفئه يُدخل يدوياً، أو تنشئه لفترة تختارها.</p>
+    <div style="overflow-x:auto"><table class="logt"><thead><tr><th>القيد</th><th></th><th>من تاريخ</th><th class="n">غير مرحّل</th><th></th></tr></thead><tbody>${AU.d.map(row).join('')}</tbody></table></div></div>`; };
+document.addEventListener('change', async e => { const t = e.target, k = t.dataset && (t.dataset.au || t.dataset.auf); if (!k || current() !== 'autos') return; const x = AU.d.find(v => v.key === k);
+  try { AU.d = await API.autoSet(k, t.dataset.au ? t.checked : x.on, t.dataset.auf ? t.value || null : null); toast(t.dataset.au ? (t.checked ? 'يعمل تلقائياً' : 'صار يدوياً') : 'حُفظ التاريخ'); } catch(ex) { toast(cleanError(ex)); } render(); });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-aur]'); if (!t || current() !== 'autos') return; AU.run = t.dataset.aur || null; render(); });
+document.addEventListener('submit', async e => { if (e.target.id !== 'auForm') return; e.preventDefault(); const fd = new FormData(e.target); try { const r = await API.autoRun(AU.run, fd.get('f'), fd.get('t')); AU.d = r.autos; AU.run = null; S.stale = true; toast(num(r.made) ? `أُنشئ ${r.made} قيد غير مرحّل` : 'لا جديد في هذه الفترة'); render(); } catch(ex) { toast(cleanError(ex)); } });
 { const l0 = X.loads.inbox, v0 = X.views.inbox;
   X.loads.inbox = async () => { await l0(); try { V.cheques = await API.vouchers('cheques', null, null); } catch(e) { V.cheques = []; } };
   X.views.inbox = () => { const due = V.cheques.filter(v => chLate(v) || chSoon(v)); return (due.length ? `<div class="panel" style="margin-bottom:12px"><div class="sec-head"><div><h2>شيكات تستحق (${due.length})</h2></div><span class="controls"><a class="btn sec" href="#cheques">الشيكات</a></span></div>
@@ -1229,9 +1371,9 @@ const MENU = [
   ['الرئيسية', [['لوحة المتابعة', 'home']]],
   ['الوارد', [['بانتظار القبول', 'inbox']]],
   ['الحسابات', [['شجرة الحسابات', 'tree'], ['مراكز الكلفة', 'centers'], ['دفتر الأستاذ', 'ledger'], ['ميزان المراجعة', 'trial'], ['الموازنة', 'budget'], ['الأرباح والخسائر', 'pl'], ['الميزانية', 'bs']]],
-  ['فواتير', [['بحث فاتورة'], ['فواتير مشتريات'], ['فواتير مبيعات']]],
+  ['فواتير', [['بحث فاتورة'], ['فواتير مشتريات', 'bills'], ['فواتير مبيعات']]],
   ['العملاء', [['كشف حساب عميل', 'customers'], ['إضافة عميل', 'custnew']]],
-  ['الموردون', [['كشف حساب مورد', 'suppliers'], ['إضافة مورد', 'supnew']]],
+  ['الموردون', [['كشف حساب مورد', 'suppliers'], ['إضافة مورد', 'supnew'], ['الفواتير والمستحقات', 'bills']]],
   ['المستودعات', [['الأصناف', 'items'], ['شجرة الأصناف', 'itree'], ['الجرد'], ['التحويلات']]],
   ['سندات', [['سند قيد', 'entries'], ['سند صرف شيك', 'vcheque'], ['سند قبض', 'vreceipt'], ['سند دفع', 'vpayment'], ['قيود دورية', 'recurring']]],
   ['البنوك', [['الحسابات البنكية', 'banks'], ['الشيكات', 'cheques'], ['التسوية البنكية', 'bankrec']]],
@@ -1239,7 +1381,7 @@ const MENU = [
   ['الضريبة', [['ضريبة المبيعات'], ['الفوترة الوطنية']]],
   ['التقارير', [['التقارير']]],
   ['الموارد البشرية', [['الموظفون', 'hr', 'emp'], ['الدوام', 'hr', 'att'], ['السلف', 'hr', 'adv'], ['الرواتب', 'hr', 'pay'], ['مواقع الفروع', 'hr', 'sites']]],
-  ['الإدارة', [['سجل التتبع', 'log'], ['المستخدمون والأجهزة', 'users']]],
+  ['الإدارة', [['القيود التلقائية', 'autos'], ['سجل التتبع', 'log'], ['المستخدمون والأجهزة', 'users']]],
 ];
 const navLive = h => h && (h === 'tree' || h === 'entries' || h === 'log' || !!X.views[h] || (h === 'users' && !!API.users));
 function navBuild(){
