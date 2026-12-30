@@ -536,6 +536,7 @@ const vansArr = vs => vs && vs.length ? `array[${vs.map(Number).join(',')}]::sma
 let API = {
   day: d => sqlJson(`dashboard_data(${lit(d)}::date)`),
   report: (f, t, vs, secs, opts) => sqlJson(`report_data(${lit(f)}::date, ${lit(t)}::date, ${vansArr(vs)}, array[${secs.map(x=>lit(x)).join(',')}]::text[], ${lit(JSON.stringify(opts||{}))}::jsonb)`),
+  statements: (f, t, vs, mode, det, chq) => sqlJson(`statements_bulk(${lit(f)}::date, ${lit(t)}::date, ${vansArr(vs)}, ${lit(mode)}, ${!!det}, ${!!chq})`),
   statement: (id, f, t) => sqlJson(`statement_for(${Number(id)}, ${f?lit(f)+'::date':'null'}, ${lit(t)}::date)`),
   bankDetail: (v, d, k) => sqlJson(`bank_detail(${Number(v)}::smallint, ${lit(d)}::date, ${lit(k)})`),
   docs: (f, t, k, v) => sqlJson(`documents_list(${lit(f)}::date, ${lit(t)}::date, ${k?lit(k):'null'}, ${v?Number(v)+'::smallint':'null'})`),
@@ -2150,6 +2151,91 @@ async function docCanvas(doc){
   if (noteLines.length) text(noteLines[0], W - pad, y + 24, F(15,600), '#111');
   return cv;
 }
+// ================================================================ every customer's statement in one PDF, ready to print: a new page for each customer
+const AS = {key: '', blob: null, name: '', n: 0, pages: 0};
+const AS_W = 794, AS_H = 1123, AS_M = 32, AS_F = '"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif';
+const AS_PAL = [[255,255,255],[17,17,17],[60,60,60],[100,100,100],[140,140,140],[175,175,175],[205,205,205],[230,230,230],[238,242,240],[27,47,94],[84,99,134],[141,151,175],[198,203,215],[180,55,47],[214,140,135],[247,249,248]];
+let asLut = null;
+function asPalette(){ if (asLut) return asLut; asLut = new Uint8Array(32768); for (let i = 0; i < 32768; i++) { const r = (i >> 10) * 255 / 31, g = (i >> 5 & 31) * 255 / 31, b = (i & 31) * 255 / 31; let m = 0, d = 1e9; AS_PAL.forEach((p, k) => { const x = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2; if (x < d) { d = x; m = k; } }); asLut[i] = m; } return asLut; }
+const asDate = s => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '';
+// one statement as a list of pieces with their heights, then cut into pages
+function asPieces(st, o, g){
+  const keep = state.stmtChq; state.stmtChq = o.chq; let r; try { r = statementRows(st); } finally { state.stmtChq = keep; }
+  const cu = st.customer || {}, X = AS_W - AS_M, font = (px, w) => `${w || 400} ${px}px ${AS_F}`, P = [];
+  const C = [['م', 30], ['التاريخ', 74], ['نوع الحركة', 112], ['البيان / رقم الفاتورة', 0], ['مدين', 80], ['دائن', 80], ['الرصيد', 88]]; C[3][1] = AS_W - AS_M * 2 - C.reduce((s, c) => s + c[1], 0);
+  const xs = []; { let x = X; for (const c of C) { xs.push(x); x -= c[1]; } }
+  const txt = (s, x, y, f, col, al, dir) => { g.font = f; g.fillStyle = col || '#111'; g.textAlign = al || 'right'; g.direction = dir || 'rtl'; g.fillText(String(s), x, y); };
+  const wrap = (s, w, f) => { g.font = f; g.direction = 'rtl'; const out = []; let l = ''; for (const t of String(s || '').split(/\s+/)) { const n = l ? l + ' ' + t : t; if (l && g.measureText(n).width > w) { out.push(l); l = t; } else l = n; } out.push(l); return out; };
+  const box = (x, y, w, h, bg) => { if (bg) { g.fillStyle = bg; g.fillRect(x - w, y, w, h); } g.strokeStyle = '#afafaf'; g.lineWidth = 1; g.strokeRect(x - w, y, w, h); };
+  const neg = v => v < -0.0005 ? '#b4372f' : '#111';
+  const head = y => { C.forEach((c, i) => { box(xs[i], y, c[1], 26, '#1b2f5e'); i > 3 || i < 2 ? txt(c[0], xs[i] - c[1] / 2, y + 13, font(12, 600), '#fff', 'center') : txt(c[0], xs[i] - 7, y + 13, font(12, 600), '#fff'); }); return 26; };
+  P.push({h: 25, d: y => { const w = AS_W - AS_M * 2 - C[6][1]; box(X, y, w, 25); box(xs[6], y, C[6][1], 25); txt('الرصيد السابق المدور كما في ' + asDate(st.from), X - 7, y + 13, font(12, 600)); txt(jd(r.opening), xs[6] - C[6][1] / 2, y + 13, font(12, 600), neg(r.opening), 'center', 'ltr'); }});
+  for (const x of r.rows) {
+    const kd = wrap(x.kind, C[2][1] - 12, font(12)), ref = wrap(x.ref + (x.tag ? ' (' + x.tag + ')' : ''), C[3][1] - 14, font(12)), n = Math.max(kd.length, ref.length), h = 9 + n * 16;
+    P.push({h, row: 1, keep: o.detail && x.lines && x.lines.length ? 2 : 0, d: y => { C.forEach((c, i) => box(xs[i], y, c[1], h)); const m = y + h / 2, multi = (ls, i) => ls.forEach((l, k) => txt(l, xs[i] - 7, m + (k - (ls.length - 1) / 2) * 16, font(12)));
+      txt(x.i, xs[0] - C[0][1] / 2, m, font(11), '#3c3c3c', 'center', 'ltr'); txt(asDate(x.day), xs[1] - C[1][1] / 2, m, font(12), '#111', 'center', 'ltr'); multi(kd, 2); multi(ref, 3);
+      if (num(x.debit)) txt(jd(x.debit), xs[4] - C[4][1] / 2, m, font(12), '#111', 'center', 'ltr'); if (num(x.credit)) txt(jd(x.credit), xs[5] - C[5][1] / 2, m, font(12), '#111', 'center', 'ltr'); txt(jd(x.bal), xs[6] - C[6][1] / 2, m, font(12), neg(x.bal), 'center', 'ltr'); }});
+    if (o.detail && x.lines && x.lines.length) { const L = [['الصنف', 230], ['الكمية', 80], ['السعر', 80], ['الإجمالي', 90]], lx = []; { let q = xs[1]; for (const c of L) { lx.push(q); q -= c[1]; } }
+      const line = (v, y, hd) => L.forEach((c, i) => { box(lx[i], y, c[1], 20, hd ? '#eef2f0' : null); i ? txt(v[i], lx[i] - c[1] / 2, y + 10, font(11, hd ? 600 : 400), '#111', 'center', hd ? 'rtl' : 'ltr') : txt(v[i], lx[i] - 6, y + 10, font(11, hd ? 600 : 400)); });
+      P.push({h: 24, keep: 1, d: y => line(L.map(c => c[0]), y + 4, true)}); x.lines.forEach((l, k) => { const last = k === x.lines.length - 1; P.push({h: last ? 26 : 20, d: y => line([l.item + (num(l.crates) ? ` (${l.crates} سلة)` : ''), fmt(l.qty, 3), fmt(l.price, 3), jd(l.total)], y)}); }); }
+    else if (o.detail && x.kind !== 'فاتورة بيع' && x.note && x.note !== x.ref) { const ls = wrap('ملاحظة: ' + x.note, AS_W - AS_M * 2 - 60, font(11)); P.push({h: ls.length * 16 + 6, d: y => ls.forEach((l, k) => txt(l, xs[1], y + 10 + k * 16, font(11), '#3c3c3c'))}); }
+  }
+  const pend = num(cu.cheques_pending) || 0, notes = [];
+  if (pend) notes.push(o.chq ? `ملاحظة: يوجد شيكات مستلمة لم تُحصَّل بعد بقيمة ${jd(pend)} لم تُحتسب في الرصيد · الرصيد بعد تحصيلها: ${jd(r.closing - pend)}` : `ملاحظة: الرصيد يشمل شيكات مستلمة لم تُحصَّل بعد بقيمة ${jd(pend)} · الذمة إن لم تُحصَّل: ${jd(r.closing + pend)}`);
+  P.push({h: 26 + 34 + notes.length * 22, d: y => { const w = AS_W - AS_M * 2 - C[4][1] - C[5][1] - C[6][1]; box(X, y, w, 26, '#eef2f0'); [4, 5, 6].forEach(i => box(xs[i], y, C[i][1], 26, '#eef2f0')); txt('المجموع', X - 7, y + 13, font(12, 600));
+    [[4, sum(r.rows, 'debit')], [5, sum(r.rows, 'credit')], [6, r.closing]].forEach(([i, v]) => txt(jd(num(v) || 0), xs[i] - C[i][1] / 2, y + 13, font(12, 600), neg(num(v) || 0), 'center', 'ltr'));
+    notes.forEach((t, k) => txt(t, X, y + 42 + k * 22, font(12))); txt(`الرصيد المستحق كما في ${asDate(st.to)}: ${jd(r.closing)} د.ا`, X, y + 46 + notes.length * 22, font(14, 600)); }});
+  const pages = [[]]; let left = AS_H - AS_M - 12 - 226;
+  P.forEach((p, i) => { const need = p.h + P.slice(i + 1, i + 1 + (p.keep || 0)).reduce((s, q) => s + q.h, 0); if (need > left && pages[pages.length - 1].length) { pages.push([]); left = AS_H - AS_M - 12 - 96; } pages[pages.length - 1].push(p); left -= p.h; });
+  if (pages.length > 1 && pages[pages.length - 1].length === 1) { const a = pages[pages.length - 2], z = pages[pages.length - 1]; while (a.length > 1) { const q = a.pop(); z.unshift(q); if (q.row) break; } }   // the total never stands alone on a page
+  return {pages, rows: r.rows.length, draw: (pi, logo) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, AS_W, AS_H); g.textBaseline = 'middle'; let y;
+    if (pi === 0) { let x = X; if (logo) { g.drawImage(logo, x - 62, AS_M - 6, 62, 64); x -= 76; } txt(DOC_CO.name, x, AS_M + 6, font(18, 600)); txt(DOC_CO.line, x, AS_M + 28, font(12)); txt(DOC_CO.contact, x, AS_M + 46, font(11), '#3c3c3c'); g.fillStyle = '#1b2f5e'; g.fillRect(AS_M, AS_M + 64, AS_W - AS_M * 2, 2);
+      txt('كـشـف حـسـاب عـمـيـل' + (o.detail ? ' — مفصّل' : ''), AS_W / 2, AS_M + 86, font(17, 600), '#111', 'center');
+      const I = [[['اسم العميل', cu.name || '', 250, 1], ['السيارة', vanName(cu.van_no), 78], ['من تاريخ', asDate(st.from), 78], ['إلى تاريخ', asDate(st.to), 78]], [['رقم العميل', cu.number ?? '', 250], ['نوع العميل', cu.kind || '', 78], ['تاريخ الطباعة', asDate(today), 78], ['عدد الحركات', r.rows.length, 78]]]; const lw = [66, 64, 78, 78], tot = AS_W - AS_M * 2;
+      I.forEach((row, ri) => { let q = X; const yy = AS_M + 106 + ri * 25, vw = [tot - 286 - 3 * 72, 72, 72, 72]; row.forEach((c, i) => { box(q, yy, lw[i], 25, '#eef2f0'); txt(c[0], q - 6, yy + 13, font(10.5, 600)); q -= lw[i]; box(q, yy, vw[i], 25); let px = 12; g.font = font(px, c[3] ? 600 : 400); while (px > 8 && g.measureText(String(c[1])).width > vw[i] - 10) { px -= .5; g.font = font(px, c[3] ? 600 : 400); } txt(c[1], q - 6, yy + 13, g.font, '#111', 'right', /^[\d\/]+$/.test(String(c[1])) ? 'ltr' : 'rtl'); q -= vw[i]; }); }); y = AS_M + 168; }
+    else { txt('كشف حساب: ' + (cu.name || ''), X, AS_M + 8, font(14, 600)); txt(`من ${asDate(st.from)} إلى ${asDate(st.to)}`, AS_M, AS_M + 8, font(12), '#3c3c3c', 'left'); y = AS_M + 30; }
+    y += head(y); for (const p of pages[pi]) { p.d(y); y += p.h; }
+    txt(`${cu.name || ''}`, X, AS_H - AS_M + 4, font(10), '#646464'); txt(`صفحة ${pi + 1} من ${pages.length}`, AS_M, AS_H - AS_M + 4, font(10), '#646464', 'left'); }};
+}
+// a small PDF writer: each page is one sharp 16-colour picture, so the Arabic prints the same on every printer
+async function asPdf(list, o, tick){
+  const S = 2.0833, cv = document.createElement('canvas'), W = cv.width = Math.round(AS_W * S), H = cv.height = Math.round(AS_H * S), g = cv.getContext('2d', {willReadFrequently: true}), lut = asPalette(), parts = [], off = []; let pos = 0;
+  try { await Promise.all(['400', '600'].map(w => document.fonts.load(w + ' 14px "IBM Plex Sans Arabic"', 'كشف'))); } catch(e) {}
+  const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = LOGO; }), enc = new TextEncoder();
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); pos += b.length; }, obj = (n, f) => { off[n] = pos; put(n + ' 0 obj\n'); f(); put('\nendobj\n'); };
+  put('%PDF-1.4\n'); const kids = []; let id = 4;
+  obj(3, () => put(`[/Indexed /DeviceRGB 15 <${AS_PAL.map(p => p.map(v => v.toString(16).padStart(2, '0')).join('')).join('')}>]`));
+  for (let k = 0; k < list.length; k++) { g.setTransform(S, 0, 0, S, 0, 0); const D = asPieces(list[k], o, g);
+    for (let pi = 0; pi < D.pages.length; pi++) { g.setTransform(S, 0, 0, S, 0, 0); D.draw(pi, logo); const px = g.getImageData(0, 0, W, H).data, rb = (W + 1) >> 1, raw = new Uint8Array(rb * H);
+      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) { const c = lut[(px[i] >> 3) << 10 | (px[i + 1] >> 3) << 5 | px[i + 2] >> 3]; raw[y * rb + (x >> 1)] |= x & 1 ? c : c << 4; }
+      const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()), im = id++, ct = id++, pg = id++, body = 'q 595.28 0 0 841.89 0 0 cm /I Do Q';
+      obj(im, () => { put(`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace 3 0 R/BitsPerComponent 4/Filter/FlateDecode/Length ${z.length}>>stream\n`); put(z); put('\nendstream'); });
+      obj(ct, () => put(`<</Length ${body.length}>>stream\n${body}\nendstream`)); obj(pg, () => put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${im} 0 R>>>>/Contents ${ct} 0 R>>`)); kids.push(pg); }
+    if (tick) tick(k + 1, kids.length); await new Promise(z => setTimeout(z, 0)); }
+  obj(2, () => put(`<</Type/Pages/Count ${kids.length}/Kids[${kids.map(x => x + ' 0 R').join(' ')}]>>`)); obj(1, () => put('<</Type/Catalog/Pages 2 0 R>>'));
+  const xr = pos; put(`xref\n0 ${id}\n0000000000 65535 f \n` + Array.from({length: id - 1}, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<</Size ${id}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+  return {blob: new Blob(parts, {type: 'application/pdf'}), pages: kids.length};
+}
+function allStatements(){
+  const W = {moved: 'لهم حركات في الفترة', balance: 'لهم حركات، أو عليهم رصيد بدون حركات', all: 'كل العملاء'}; let c0 = {}, seq = 0;
+  openModal(`<h2>كل كشوف الحساب PDF</h2><div class="form-grid"><div class="field"><label for="as_f">من تاريخ</label><input id="as_f" type="date" name="from" value="${state.day.slice(0, 8)}01"></div><div class="field"><label for="as_t">إلى تاريخ</label><input id="as_t" type="date" name="to" value="${state.day}"></div>
+    <div class="field"><label for="as_v">السيارة</label><select id="as_v" name="van"><option value="">كل السيارات</option>${vanNos().map(v => `<option value="${v}" ${v == state.van ? 'selected' : ''}>${esc(vanName(v))}</option>`).join('')}</select></div>
+    <div class="field"><label for="as_c">الشيك يُحتسب</label><select id="as_c" name="chq"><option value="">يوم استلامه</option><option value="1" ${state.stmtChq ? 'selected' : ''}>يوم تحصيله</option></select></div></div>
+    <fieldset style="border:0;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:10px"><legend style="font-weight:600;margin-bottom:8px">أي عملاء</legend>${Object.entries(W).map(([k, t], i) => `<label class="toggle"><input type="radio" name="mode" value="${k}" ${i ? '' : 'checked'}> ${t} <b data-asn="${k}"></b></label>`).join('')}</fieldset>
+    <label class="toggle" style="margin-top:14px"><input type="checkbox" name="detail" ${state.stmtDetail ? 'checked' : ''}> مفصّل: أصناف كل فاتورة</label>`,
+    async fd => { const from = fd.get('from'), to = fd.get('to'), o = {detail: fd.get('detail') === 'on', chq: !!fd.get('chq')}, van = fd.get('van'), mode = fd.get('mode'), b = $('#msave'), nt = $('#mnote'), key = [from, to, van, mode, o.detail, o.chq].join('|');
+      try { if (!from || !to || from > to) throw {message: 'ERROR: اختر تاريخين صحيحين'};
+        const dl = await window.claude?.use?.('downloads'); if (!dl) throw {message: 'ERROR: التنزيل غير متاح في هذه الشاشة'};
+        if (AS.key !== key || Date.now() - AS.at > 60000) { b.textContent = 'جارٍ التجهيز…'; const list = await API.statements(from, to, van ? [Number(van)] : null, mode, o.detail, o.chq); if (!list.length) throw {message: 'ERROR: لا عملاء بهذا الاختيار في هذه الفترة'};
+          const r = await asPdf(list, o, (n, p) => { if (nt.isConnected) nt.textContent = `${n} من ${list.length} عميل · ${p} صفحة`; }); Object.assign(AS, {key, at: Date.now(), blob: r.blob, pages: r.pages, n: list.length, name: `كشوف حساب العملاء ${van ? vanName(Number(van)) + ' ' : ''}${from} - ${to}.pdf`}); }
+        try { await dl.save({filename: AS.name, data: AS.blob}); } catch(e) { if (e && e.code === 'declined') throw {message: 'ERROR: لم يُحفظ الملف. اضغط تنزيل مرة أخرى.'}; throw {message: 'ERROR: الملف جاهز، اضغط تنزيل مرة أخرى لحفظه'}; }
+        return `نُزّل ${AS.n} كشف في ${AS.pages} صفحة`; }
+      catch(e) { setTimeout(() => { if (b.isConnected) b.textContent = 'تنزيل PDF'; }, 0); throw e; } });
+  const b = $('#msave'); b.textContent = 'تنزيل PDF';
+  const count = async () => { const f = $('#as_f').value, t = $('#as_t').value, n = ++seq; if (!f || !t || f > t) return; try { const v = $('#as_v').value, r = await API.statements(f, t, v ? [Number(v)] : null, 'count', false, !!$('#as_c').value); if (n !== seq) return; document.querySelectorAll('[data-asn]').forEach(el => { el.textContent = `(${r[el.dataset.asn]})`; }); } catch(e) {} };
+  ['#as_f', '#as_t', '#as_v', '#as_c'].forEach(s => $(s).addEventListener('change', count)); count();
+}
 async function docSavePng(doc, filename){
   const dl = await window.claude?.use?.('downloads'); if (!dl) { toast('التنزيل غير متاح في هذه الشاشة'); return; }
   toast('جارٍ تجهيز الصورة…');
@@ -2218,7 +2304,7 @@ function viewDebts(){
       ${old.map(r=>`<tr class="click" data-cust="${r.customer_id}"><td class="n">${r.number}</td><td>${esc(r.name)}</td><td class="n">${num(r.age_31_60)?`<span class="pill warn">${jd(r.age_31_60)}</span>`:''}</td><td class="n">${num(r.age_60p)?`<span class="pill bad">${jd(r.age_60p)}</span>`:''}</td><td class="n"><b>${jd(r.over30)}</b></td><td class="n">${jd(r.total_due)}</td><td>${r.last_payment||'—'}</td><td>${r.last_sale||'—'}</td><td class="noexp keep"><button type="button" class="icon-btn" data-editcust="${r.customer_id}">تعديل</button></td></tr>`).join('')}
       <tr class="total"><td></td><td>الاجمالي · ${old.length} عميل</td><td class="n">${jd(sum(old,'age_31_60'))}</td><td class="n">${jd(sum(old,'age_60p'))}</td><td class="n">${jd(sum(old,'over30'))}</td><td class="n">${jd(sum(old,'total_due'))}</td><td></td><td></td><td class="noexp"></td></tr>
       </tbody></table></div>`; })()}
-    ${rows.length?`<div class="sec-head" style="margin-top:8px"><div><h3>كشف الذمم</h3><p>كل عملاء السيارة وذممهم. اضغط «صورة» أو «للطباعة» لتنزيل الكشف بشعار الشركة جاهزاً للطباعة.</p></div><span class="controls">${copyBtn('tDebt')}${debtDocBtns('main', true)}</span></div>
+    ${rows.length?`<div class="sec-head" style="margin-top:8px"><div><h3>كشف الذمم</h3><p>كل عملاء السيارة وذممهم. اضغط «صورة» أو «للطباعة» لتنزيل الكشف بشعار الشركة جاهزاً للطباعة.</p></div><span class="controls">${copyBtn('tDebt')}<button class="btn" type="button" data-act="allStmts">كل كشوف الحساب PDF</button>${debtDocBtns('main', true)}</span></div>
     <div class="tablebox"><table id="tDebt"><thead><tr><th class="n">#</th><th>العميل</th><th class="n">بعد تحصيل الشيكات</th><th class="n">شيكات</th><th class="n">قبل تحصيل الشيكات</th><th class="n">0–7</th><th class="n">8–15</th><th class="n">16–30</th><th class="n">31–60</th><th class="n">+60</th><th class="n">السقف</th><th>الحالة</th><th>نوع العميل</th><th>آخر دفعة</th><th class="noexp"></th></tr></thead><tbody>
     ${rows.map(r=>`<tr class="click${state.cust==r.customer_id?' sel':''}${r.active===false?' gone':''}" data-cust="${r.customer_id}"><td class="n">${r.number}</td><td>${esc(r.name)}</td><td class="n${ncls(r.closing)}">${jd(r.closing)}</td><td class="n">${num(r.cheques_pending)?jd(r.cheques_pending):'—'}</td><td class="n"><b>${jd(r.total_due)}</b></td><td class="n">${num(r.age_0_7)?jd(r.age_0_7):''}</td><td class="n">${num(r.age_8_15)?jd(r.age_8_15):''}</td><td class="n">${num(r.age_16_30)?jd(r.age_16_30):''}</td><td class="n">${num(r.age_31_60)?`<span class="pill warn">${jd(r.age_31_60)}</span>`:''}</td><td class="n">${num(r.age_60p)?`<span class="pill bad">${jd(r.age_60p)}</span>`:''}</td><td class="n">${r.credit_limit===null?'—':jd(r.credit_limit)}</td><td class="keep">${num(r.over_limit)>0?`<span class="pill bad">فوق السقف ${jd(r.over_limit)}</span>`:(r.credit_limit===null?'':'<span class="pill good">ضمن السقف</span>')}</td><td class="keep"><select data-kind="${r.customer_id}" aria-label="نوع العميل" style="padding:2px 6px;font-size:.8rem">${opts(['ذمم','نقدي'], r.kind)}</select></td><td>${r.last_payment||'—'}</td><td class="noexp keep"><button type="button" class="icon-btn" data-editcust="${r.customer_id}">تعديل</button></td></tr>`).join('')}
     <tr class="total"><td></td><td>الاجمالي</td><td class="n">${jd(sum(rows,'closing'))}</td><td class="n">${jd(sum(rows,'cheques_pending'))}</td><td class="n">${jd(sum(rows,'total_due'))}</td><td class="n">${jd(sum(rows,'age_0_7'))}</td><td class="n">${jd(sum(rows,'age_8_15'))}</td><td class="n">${jd(sum(rows,'age_16_30'))}</td><td class="n">${jd(sum(rows,'age_31_60'))}</td><td class="n">${jd(sum(rows,'age_60p'))}</td><td></td><td></td><td></td><td></td><td class="noexp"></td></tr>
@@ -3460,6 +3546,7 @@ main.addEventListener('click', async e=>{
   if (ds.act==='chqXlsx') return exportChequesXlsx();
   if (ds.act==='oldXlsx') return exportOldDebtsXlsx();
   if (ds.act==='smallXlsx') return exportSmallDebtsXlsx();
+  if (ds.act==='allStmts') return allStatements();
   if (ds.act==='debtDoc') return debtDocExport(ds.doc, ds.fmt);
   if (ds.act==='html') return exportHtml();
   if (ds.act==='savePreset') {
@@ -3629,6 +3716,7 @@ API = {
   stamp: () => rpc('viewer_stamp', tk()),
   day: d => rpc('viewer_day', {...tk(), p_day:d}),
   report: (f, t, vs, secs, opts) => rpc('viewer_report', {...tk(), p_from:f, p_to:t, p_vans:vs&&vs.length?vs.map(Number):null, p_sections:secs, p_opts:opts||{}}),
+  statements: (f, t, vs, mode, det, chq) => rpc('viewer_statements', {...tk(), p_from:f, p_to:t, p_vans:vs&&vs.length?vs.map(Number):null, p_mode:mode, p_detail:!!det, p_chq:!!chq}),
   statement: (id, f, t) => rpc('viewer_statement', {...tk(), p_customer:Number(id), p_from:f||'2000-01-01', p_to:t}),
   docs: (f, t, k, v) => rpc('viewer_documents', {...tk(), p_from:f, p_to:t, p_kind:k||null, p_van:v?Number(v):null}),
   photos: (kind, ref) => rpc('viewer_photos', {...tk(), p_kind:kind, p_ref:String(ref)}),
