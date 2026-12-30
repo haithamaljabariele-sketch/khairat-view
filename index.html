@@ -223,7 +223,7 @@ html.ro:not(.ed) .add-on-day,html.ro:not(.ed) [data-editinv],html.ro:not(.ed) [d
 html.ro:not(.ed) [data-editcust],html.ro:not(.ed) [data-edititem],html.ro:not(.ed) [data-editexp],html.ro:not(.ed) [data-editdep],html.ro:not(.ed) [data-upload],
 html.ro:not(.ed) [data-count],html.ro:not(.ed) .owner-only,html.ro:not(.ed) [data-ccolor],html.ro:not(.ed) [data-cren],html.ro:not(.ed) [data-etren],
 html.ro:not(.ed) #pvAdd,html.ro:not(.ed) [data-redit],html.ro:not(.ed) [data-act=cfSaveVal],html.ro:not(.ed) [data-act=cfClearVal],html.ro:not(.ed) #cfValV,html.ro:not(.ed) #cfValN{display:none!important}
-html.ro:not(.ed) select[data-kind],html.ro:not(.ed) select[data-cheque],html.ro select[data-set]{pointer-events:none;appearance:none;border-color:transparent;background:none}
+html.ro:not(.ed) select[data-kind],html.ro:not(.ed) select[data-cheque],html.ro:not(.ed) [data-chqret],html.ro select[data-set]{pointer-events:none;appearance:none;border-color:transparent;background:none}
 #tabs a.can-edit::after{content:' ✎';font-size:.8em;opacity:.7}
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 #login[hidden]{display:none}
@@ -2320,14 +2320,21 @@ function viewTransfers(){
   </section>`;
 }
 
+// a returned cheque counts as a debt again from the day the bank sent it back
+function chequeBack(id){
+  const x = (D.cheques||[]).find(c => c.id === id) || {}, day = x.status === 'مرتجع' && x.collected_on ? x.collected_on : new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Amman'});
+  openModal(`<h2>شيك مرتجع ${esc(x.cheque_no||'')} — ${esc(x.customer_name||'')} ${x.amount == null ? '' : jd(x.amount)}</h2><div class="form-grid"><div class="field"><label for="f_back">يوم رجوع الشيك من البنك</label><input id="f_back" type="date" name="day" value="${esc(day)}"></div></div>`,
+    async fd => { if (!fd.get('day')) throw {message: 'ERROR: اختر التاريخ'}; await sql(`select office_set_cheque(${lit(id)}::uuid, 'مرتجع', ${lit(fd.get('day'))}::date, ${lit(ACTOR)})`); return 'حُفظ تاريخ رجوع الشيك'; });
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-chqret]'); if (b) chequeBack(b.dataset.chqret); });
 function viewCheques(){
   const c=D.cheques||[], today=state.day;
   const pend=c.filter(x=>x.status==='برسم التحصيل').sort((a,b)=>String(a.due_on).localeCompare(String(b.due_on)));
   const ret=c.filter(x=>x.status==='مرتجع'), done=c.filter(x=>x.status==='محصل').sort((a,b)=>String(b.collected_on||b.due_on).localeCompare(String(a.collected_on||a.due_on)));
   const days=x=>Math.round((new Date(x.due_on+'T12:00:00')-new Date(today+'T12:00:00'))/86400000);
   const sel=x=>`<select data-cheque="${x.id}" aria-label="حالة الشيك">${opts(['برسم التحصيل','محصل','مرتجع'],x.status)}</select>`;
-  const tbl=(id,rows,extra)=>`<div class="tablebox"><table id="${id}"><thead><tr><th>رقم الشيك</th><th>العميل</th><th>السيارة</th><th class="n">المبلغ</th><th>الاستلام</th><th>الاستحقاق</th>${extra?'<th>'+extra+'</th>':''}<th>الحالة</th><th>تاريخ التحصيل</th></tr></thead><tbody>
-    ${rows.map(x=>`<tr><td>${esc(x.cheque_no)}</td><td>${esc(x.customer_name)}</td><td>${x.van_no?vanPill(x.van_no):''}</td><td class="n">${jd(x.amount)}</td><td>${x.received_on}</td><td>${x.due_on}</td>${extra?`<td>${days(x)<0?`<span class="pill bad">متأخر ${-days(x)} يوم</span>`:days(x)===0?'<span class="pill warn">اليوم</span>':`بعد ${days(x)} يوم`}</td>`:''}<td>${sel(x)}</td><td>${x.collected_on||'—'}</td></tr>`).join('')}
+  const tbl=(id,rows,extra)=>`<div class="tablebox"><table id="${id}"><thead><tr><th>رقم الشيك</th><th>العميل</th><th>السيارة</th><th class="n">المبلغ</th><th>الاستلام</th><th>الاستحقاق</th>${extra?'<th>'+extra+'</th>':''}<th>الحالة</th><th>${id==='tChqRet'?'تاريخ الرجوع':'تاريخ التحصيل'}</th></tr></thead><tbody>
+    ${rows.map(x=>`<tr><td>${esc(x.cheque_no)}</td><td>${esc(x.customer_name)}</td><td>${x.van_no?vanPill(x.van_no):''}</td><td class="n">${jd(x.amount)}</td><td>${x.received_on}</td><td>${x.due_on}</td>${extra?`<td>${days(x)<0?`<span class="pill bad">متأخر ${-days(x)} يوم</span>`:days(x)===0?'<span class="pill warn">اليوم</span>':`بعد ${days(x)} يوم`}</td>`:''}<td>${sel(x)}</td><td>${x.status==='مرتجع'?`<button type="button" class="icon-btn" data-chqret="${x.id}" title="تغيير تاريخ الرجوع">${x.collected_on||'اكتب التاريخ'}</button>`:x.collected_on||'—'}</td></tr>`).join('')}
     <tr class="total"><td colspan="3">الاجمالي · ${rows.length} شيك</td><td class="n">${jd(sum(rows,'amount'))}</td><td colspan="${extra?5:4}"></td></tr>
     </tbody></table></div>`;
   return `<section class="view">
@@ -3562,6 +3569,7 @@ main.addEventListener('change', async e=>{
     return;
   }
   if (el.dataset.cheque) {
+    if (el.value === 'مرتجع') { const x = (D.cheques||[]).find(c => c.id === el.dataset.cheque); el.value = x ? x.status : 'محصل'; return chequeBack(el.dataset.cheque); }
     try { await sql(`select office_set_cheque(${lit(el.dataset.cheque)}::uuid, ${lit(el.value)}, null, ${lit(ACTOR)})`); toast('تغيّرت حالة الشيك'); load(); } catch(ex){ toast(cleanError(ex)); }
   }
   if (el.dataset.set !== undefined) {
