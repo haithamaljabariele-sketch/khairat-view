@@ -1,7 +1,18 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../khairat-pos/icon-192.png">
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px}
+.lcard{display:flex;gap:16px;align-items:center}
+.lqr{flex:none;width:112px}
+.lqr:empty{display:none}
+.lqr svg{display:block;width:112px;height:112px;background:#fff;border-radius:6px}
+.lbody{min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.lbody h3{margin:0}
+.lbody p{margin:0;font-size:.86rem}
+.lurl{font-size:.84rem;color:var(--accent);overflow-wrap:anywhere;text-align:left;direction:ltr;align-self:stretch}
+.lcard .actions{flex-wrap:wrap}
+.lcard a.btn{text-decoration:none;display:inline-flex;align-items:center}
+</style>
 </head><body>
 <title>إدارة نقاط البيع</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -487,7 +498,7 @@ nav.tabs,.px nav.tabs{padding-bottom:128px}
       <div style="display:flex;flex-direction:column;gap:2px"><h1>إدارة نقاط البيع <span style="font-weight:500;color:var(--muted);font-size:.95rem">· خيرات العز</span></h1>
       <small id="subtitle"></small></div></div><span class="controls"><button type="button" class="ghost" id="logout" hidden>خروج</button></span>
   </header>
-  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#sheets">أوراق الترحيل</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#todo">بانتظار القرار</a><a href="#counts">الجرد</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#scale">الميزان</a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
+  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#sheets">أوراق الترحيل</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#todo">بانتظار القرار</a><a href="#counts">الجرد</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#scale">الميزان</a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#links">الروابط</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
 <div id="busy" aria-hidden="true"></div>
@@ -1239,6 +1250,38 @@ async function viewTodo(){
     if (d.cp) why('إلغاء البضاعة المستلمة', 'ترجع الكمية والنقد، وتبقى في السجل ملغاة.', w => call(`br_cancel_purchase(${Number(d.cp)}, ${lit(w)}, ${lit(ACTOR)})`));
     if (b.id === 'nSeen') { try { await call(`br_notices_seen(${lit(ACTOR)})`); viewTodo(); } catch (x) { toast(cleanError(x)); } } };
 }
+// ================================================================ links to share
+const SITE = 'https://haithamaljabariele-sketch.github.io/';
+const LINKS = [
+  {group: 'الفروع', items: [
+    {name: 'شاشة الكاشير', who: 'لجهاز البيع في الفرع. يدخل الكاشير باسمه وكلمة مروره.', url: SITE + 'khairat-pos/'},
+    {name: 'موقع الهاتف للموظفين', who: 'للهاتف: مشتريات، تحويلات، مصاريف، جرد، وتسليم النقد.', url: SITE + 'khairat-pos/m/'}]},
+  {group: 'الفانات والجملة', items: [
+    {name: 'موقع الكاش فان', who: 'للسائقين: البيع والتحصيل من الهاتف.', url: SITE + 'khairat-van/'},
+    {name: 'لوحة العرض للمدراء', who: 'للمدراء: عرض المبيعات والأرصدة والبنك دون تعديل.', url: SITE + 'khairat-view/'}]},
+  {group: 'إدارة نقاط البيع للمدراء', items: [
+    {name: 'رابط إدارة نقاط البيع', who: 'يفتح من أي جهاز بلا Claude. من يدخل، وعرض فقط أم تعديل كامل: يحدّده المالك.', url: SITE + 'khairat-view/pos.html'}]},
+  {group: 'المحاسبة', items: [
+    {name: 'موقع المحاسبة', who: 'للمحاسب. يدخل باسمه وكلمة مروره، ويوافق المالك على جهازه أول مرة.', url: SITE + 'khairat-view/acc.html'}]}];
+function copyText(text, done){
+  const fallback = () => { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); toast(ok ? done : 'تعذّر النسخ — حدّد الرابط وانسخه'); };
+  try { navigator.clipboard.writeText(text).then(() => toast(done), fallback); } catch (e) { fallback(); }
+}
+function qrSvg(url){ try { if (typeof qrcode !== 'function') return ''; const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({cellSize: 3, margin: 2, scalable: true}); } catch (e) { return ''; } }
+function viewLinks(){
+  if (typeof qrcode !== 'function' && !viewLinks.tries) { const q = document.createElement('script'); q.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; q.onload = () => { if (location.hash === '#links') viewLinks(); }; document.head.appendChild(q); }
+  const all = LINKS.flatMap(g => g.items);
+  const card = (x, i) => `<div class="panel lcard"><div class="lqr">${x.own ? '' : qrSvg(x.url)}</div><div class="lbody"><h3>${esc(x.name)}</h3><p class="muted">${esc(x.who)}</p>
+      <a class="lurl num" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace('https://', ''))}</a>
+      <span class="actions"><button type="button" class="btn" data-copy="${i}">نسخ الرابط</button>${x.own ? '' : `<a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(x.name + '\n' + x.url)}">إرسال بالواتساب</a>`}<a class="btn sec" href="${esc(x.url)}" target="_blank" rel="noopener">فتح</a></span></div></div>`;
+  let n = 0;
+  main.innerHTML = `<section class="view"><div class="sec-head"><div><h2>الروابط</h2><p>كل مواقع النظام في مكان واحد. انسخ الرابط أو أرسله بالواتساب، أو دع الموظف يمسح الرمز بكاميرا هاتفه. الروابط لا تكفي وحدها للدخول: كل موظف يحتاج اسم دخوله وكلمة مروره.</p></div>
+      <span class="controls"><button class="btn sec" type="button" id="lAll">نسخ روابط الموظفين كلها</button></span></div>
+    ${LINKS.map(g => `<div><div class="sec-head"><div><h3>${esc(g.group)}</h3>${g.note ? `<p>${esc(g.note)}</p>` : ''}</div></div><div class="lgrid">${g.items.map(x => card(x, n++)).join('')}</div></div>`).join('')}</section>`;
+  main.querySelector('.view').onclick = e => { const b = e.target.closest('[data-copy]'); if (b) copyText(all[Number(b.dataset.copy)].url, 'نُسخ الرابط'); };
+  $('#lAll').onclick = () => copyText(all.filter(x => !x.own).map(x => x.name + '\n' + x.url).join('\n\n'), 'نُسخت روابط الموظفين — الصقها في الواتساب');
+  if (typeof qrcode !== 'function' && (viewLinks.tries = (viewLinks.tries || 0) + 1) < 12) setTimeout(() => { if (location.hash === '#links') viewLinks(); }, 500);
+}
 // ---- every branch's closing sheet of a day, with the card slip beside it
 const sh = {day: ''};
 async function viewSheets(){
@@ -1254,7 +1297,7 @@ async function viewSheets(){
   v.onclick = e => { const g = e.target.closest('[data-sd]'); if (g) { const d = new Date(sh.day + 'T12:00:00'); d.setDate(d.getDate() + Number(g.dataset.sd)); sh.day = d.toISOString().slice(0, 10); return viewSheets(); } const b = e.target.closest('[data-vp]'), im = b && b.querySelector('img'); if (!im) return; const m = $('#modal'); m.innerHTML = `<div class="overlay" role="dialog" aria-modal="true"><div class="sheet" style="width:min(900px,100%)"><img alt="ورقة تسوية الفيزا" src="${im.src}" style="max-width:100%"><div class="sheet-foot"><button type="button" class="btn" id="pX">إغلاق</button></div></div></div>`; $('#pX').onclick = () => { m.innerHTML = ''; }; };
   v.querySelectorAll('[data-vp]').forEach(async b => { try { const d = await sqlJson(`to_jsonb(br_photo(${Number(b.dataset.vp)}))`); if (b.isConnected) b.innerHTML = `<img alt="ورقة تسوية الفيزا" src="data:image/jpeg;base64,${d}" style="max-width:100%;max-height:320px">`; } catch (x) { if (b.isConnected) b.innerHTML = '<span class="muted">تعذّر تحميل الصورة</span>'; } });
 }
-const VIEWS = { sheets: viewSheets, counts: viewCounts, todo: viewTodo, scale: viewScale, watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), setup: () => viewSetup(), activity: viewActivity };
+const VIEWS = { links: viewLinks, sheets: viewSheets, counts: viewCounts, todo: viewTodo, scale: viewScale, watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), setup: () => viewSetup(), activity: viewActivity };
 function route(){
   if (!TOK || !LEVEL) return;
   const h = (location.hash || '#products').slice(1), v = VIEWS[h] && may(h) ? h : 'products';
@@ -1275,7 +1318,7 @@ window.addEventListener('hashchange', route);
 function load(){ route(); wasteBadge(); }
 window.__br = { get P(){ return P; }, get G(){ return G; }, get A(){ return A; } };
 $('#brandLogo').src = LOGO;
-const VIEW_TABS = ['products', 'scale', 'sales', 'shifts', 'cash', 'watch', 'activity', 'waste', 'einv', 'todo', 'sheets'];
+const VIEW_TABS = ['products', 'scale', 'sales', 'shifts', 'cash', 'watch', 'activity', 'waste', 'einv', 'todo', 'sheets', 'links'];
 function may(t){ return LEVEL === 'edit' || VIEW_TABS.includes(t); }
 function setLevel(l, name){ LEVEL = l; document.documentElement.classList.toggle('ro', l !== 'edit'); $('#subtitle').textContent = `${name || ''} · ${l === 'edit' ? 'تعديل كامل' : 'عرض فقط'}`; $('#logout').hidden = false; $('#tabs').hidden = false;
   document.querySelectorAll('#tabs a').forEach(a => { a.hidden = !may(a.getAttribute('href').slice(1)); }); }
