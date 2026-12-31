@@ -376,6 +376,98 @@ input[type=date][data-dp]{display:none!important}
   button{transition:transform .22s cubic-bezier(.34,1.56,.64,1),background .15s,color .15s}
   button:not(:disabled):active{transform:scale(.96);transition-duration:.06s}
 }
+/* kz · one look for every خيرات العز screen: neutral paper, one blue taken from the logo, colour only where it means something */
+:root,:root[data-theme="light"],:root[data-kx="light"]{--bg:#f3f5f8;--surface:#fff;--sunk:#eef1f5;--line:#d9dee6;--ink:#19212e;--muted:#5b6779;--accent:#1d4f91;--accent-soft:#e6edf7;--on-accent:#fff;--van1:#1d4f91;--van2:#96560f;--van2-soft:#f6ecdf;--good:#1c7a45;--good-soft:#e5f3ea;--warn:#8f5b00;--warn-soft:#fbf1dc;--bad:#b23327;--bad-soft:#fbe9e7;--band:#fff;--sun:#1d4f91;--hl:#edf3fb;--rule:#aab4c3;--kgc:#23687f;--hair:#e2e6ec;--r:6px;
+ --a-rail:#fff;--a-rail-ink:#3a4557;--a-desk:#f3f5f8;--a-paper:#fff;--a-line:#dfe4eb;--a-ink:#19212e;--a-soft:#5b6779;--a-wine:#1d4f91;--a-wine-soft:#e6edf7;--a-rule:#cdd8e8;--s1:#1d4f91;--s2:#c0701a;
+ --display:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;--body:var(--display);--tbl:var(--display);color-scheme:light}
+:root[data-kx="dark"]{--bg:#13161b;--surface:#1a1e25;--sunk:#21262e;--line:#323944;--ink:#e4e8ee;--muted:#98a2b1;--accent:#86b3ee;--accent-soft:#212f43;--on-accent:#0d1826;--van1:#86b3ee;--van2:#dba667;--van2-soft:#33291c;--good:#7cc79a;--good-soft:#1d3127;--warn:#dcb25f;--warn-soft:#322b1b;--bad:#ea8d83;--bad-soft:#3a2321;--band:#1a1e25;--sun:#86b3ee;--hl:#232a35;--rule:#525d6d;--kgc:#8cc3d8;--hair:#2a303a;
+ --a-rail:#1a1e25;--a-rail-ink:#b6bfcc;--a-desk:#13161b;--a-paper:#1a1e25;--a-line:#2a303a;--a-ink:#e4e8ee;--a-soft:#98a2b1;--a-wine:#86b3ee;--a-wine-soft:#212f43;--a-rule:#36445a;--s1:#86b3ee;--s2:#e0a05c;color-scheme:dark}
+:root[data-kx="dark"] body.px,body.px{--bg:var(--a-desk);--surface:var(--a-paper);--ink:var(--a-ink);--muted:var(--a-soft);--accent:var(--a-wine);--accent-soft:var(--a-wine-soft)}
+body,body.px{font-family:var(--body);font-size:14px}
+h1,h2,h3,.kpi .value,.btn,nav.tabs a{font-family:var(--display);font-weight:600}
+h2{font-size:1.12rem}h3{font-size:1rem}
+/* frame: pages on the right, a quiet bar above the work */
+.wrap,.px .wrap,:root[data-kx="dark"] .px .wrap{max-width:none;margin:0;padding:0;display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:56px 1fr;min-height:100vh;background:none}
+nav.tabs,.px nav.tabs{grid-column:1;grid-row:1 / span 2;position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;display:block;align-self:start;margin:0;padding:0 0 24px;background:var(--surface);border:0;border-inline-end:1px solid var(--hair);box-shadow:none!important;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.kz-brand{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;margin-bottom:8px;border-bottom:1px solid var(--hair);position:sticky;top:0;background:var(--surface);z-index:1}
+.kz-brand img{width:32px;height:32px;border-radius:50%;background:#fff;flex:none}
+.kz-brand b{display:block;font-size:14.5px;font-weight:600;line-height:1.3;color:var(--ink)}.kz-brand small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3}
+nav.tabs .kz-g{padding:0 8px 4px}nav.tabs .kz-g:not(:has(a:not([hidden]))){display:none}
+nav.tabs .kz-t{padding:12px 8px 4px;font-size:12px;font-weight:500;color:var(--muted)}
+nav.tabs a,.px nav.tabs a,.px nav.tabs .gl a{display:block;margin:0;padding:6px 8px;border:0;border-radius:4px;font-size:13.5px;font-weight:500;line-height:20px;color:var(--ink);background:none;box-shadow:none;text-decoration:none;white-space:nowrap}
+nav.tabs a[hidden]{display:none}
+nav.tabs a:hover,.px nav.tabs a:hover{background:var(--sunk);color:var(--ink)}
+nav.tabs a[aria-current="page"],.px nav.tabs a[aria-current="page"],:root[data-kx="dark"] nav.tabs a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:none}
+nav.tabs a:focus-visible,.gh:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;box-shadow:none}
+header.top,.px .titlebar{grid-column:2;grid-row:1;position:sticky;top:0;z-index:20;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;height:56px;margin:0;padding:0 24px;background:var(--surface)!important;border:0;border-bottom:1px solid var(--hair)!important;color:var(--ink)}
+header.top .controls{flex-wrap:nowrap;margin-inline-start:auto;gap:8px}
+.px .titlebar>*{margin:0}.px .titlebar .status-bar,.px .titlebar .sub{color:var(--muted)}.px .titlebar .status-bar{margin-inline-start:auto}
+.kz-find{position:relative;flex:0 1 300px}.kz-find input{width:100%;height:34px;padding:0 10px!important;font:inherit;font-size:13px;background:var(--bg)!important;border:1px solid var(--line)!important;border-radius:4px!important;color:var(--ink)}
+.kz-find ul{position:absolute;inset-inline:0;top:38px;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(15,25,45,.16);max-height:60vh;overflow:auto;z-index:50}
+.kz-find li{padding:7px 8px;border-radius:4px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.kz-find li small{color:var(--muted)}.kz-find li[aria-selected="true"],.kz-find li:hover{background:var(--accent-soft)}
+.kz-menu{display:none}
+main,.px main{grid-column:2;grid-row:2;min-width:0;max-width:1680px;width:100%;padding:24px 24px 56px;box-sizing:border-box}
+/* surfaces */
+.panel,.px .panel,.tablebox,.sheet{border-radius:6px;border:1px solid var(--hair);box-shadow:none;background:var(--surface)}
+.panel{padding:16px 20px}section.view{gap:20px}
+.btn,.px .btn,.btn.sec,.btn.danger,button.ghost,.icon-btn,.seg,.px .seg,.banner,.err{border-radius:4px}
+.btn,.btn.sec,.px .btn{font-size:13px;font-weight:500;padding:6px 14px;min-height:34px;box-shadow:none}
+.btn:not(.sec):not(.danger):not(.ghost){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.px .btn:not([type=submit]):not(.sec){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.sec,.px .btn.sec,.px .btn[type=submit].sec{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.btn.sec:hover,.px .btn.sec:hover{background:var(--sunk);border-color:var(--rule);filter:none}
+.px .btn[type=submit]:not(.sec),:root[data-kx="dark"] .px .btn[type=submit]:not(.sec),:root[data-kx="dark"] .sheet-foot .btn:not(.sec):not(.danger),.sheet-foot .btn:not(.sec):not(.danger){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+select,input:not([type=checkbox]):not([type=radio]),textarea,.dp,.field .dp,td .dp{border-radius:4px!important}
+.seg button,.px .seg button{font-size:13px;font-weight:500;padding:6px 12px}.seg button[aria-pressed="true"],.px .seg button[aria-pressed="true"],:root[data-kx="dark"] .px .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dp-g button.on,.px .dp-g button.on,:root[data-kx="dark"] .dp-g button.on,:root[data-kx="dark"] .px .dp-g button.on{background:var(--accent);color:var(--on-accent)}
+.sheet h2{color:var(--ink)}
+.toast,.px .toast{border-radius:4px}
+/* tables: one header style, tighter rows, figures lined up */
+th,td{padding:8px 12px}td{font-variant-numeric:tabular-nums}
+thead th,.px .logt th{background:var(--sunk)!important;color:var(--muted)!important;font-size:12.5px;font-weight:500;border-bottom:1px solid var(--line)}
+.px .logt th{padding:8px}.px .logt td{padding:8px;font-size:13.5px}
+tr.total td,.px tr.xtot td{background:var(--sunk);font-weight:600;border-top:1px solid var(--line)}
+.stmt-doc th{background:#1b2f5e!important;color:#fff!important}
+.kpi .label,.kpi .sub{font-size:12.5px}.kpi .value{font-size:1.32rem;font-weight:600}
+.pill{font-weight:500}
+/* what needs doing: one list, a word of colour, no boxes shouting */
+.alerts{display:block;background:var(--surface);border:1px solid var(--hair);border-radius:6px;padding:4px 20px}
+.alerts .alert,.alerts .alert.bad{display:grid;grid-template-columns:240px minmax(0,1fr);gap:4px 20px;align-items:baseline;margin:0;padding:10px 0;border:0;border-bottom:1px solid var(--hair);border-radius:0;background:none;color:var(--ink);font-size:13.5px}
+.alerts .alert:last-child{border-bottom:0}.alerts .alert b{font-weight:600;color:var(--warn);font-size:13.5px}.alerts .alert.bad b{color:var(--bad)}
+.alerts .alert b svg{display:none}.alerts .alert span{color:var(--muted)}.alerts .alert a,.alert a{color:var(--accent);font-weight:500}
+.panel.unsettled{background:var(--surface);border-color:var(--hair)}.panel.unsettled table td{border-bottom-color:var(--hair)}
+main a{color:var(--accent)}.btn,.todo a{text-decoration:none}
+/* accounting: menu groups, recent pages as a thin line, to-do */
+.px nav.tabs .grp{padding:0 8px;border:0}.px nav.tabs .gh{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:34px;margin:0;padding:6px 8px;border:0;border-radius:4px;background:none;color:var(--ink);font:600 13.5px/20px var(--display);cursor:pointer}
+.px nav.tabs .gh:hover{background:var(--sunk);color:var(--ink)}.px nav.tabs .gh svg{width:12px;height:12px;color:var(--muted)}
+.px nav.tabs .grp.open>.gh{color:var(--ink);background:none}.px nav.tabs .gl a{padding-inline-start:20px;color:var(--a-rail-ink)}
+.px .recent{gap:4px 16px;margin:0 0 16px;font-size:13px;align-items:center}.px .recent::before{content:"آخر الصفحات";color:var(--muted);font-size:12.5px}
+.px .recent .rc{all:unset;cursor:pointer;color:var(--accent);font-size:13px;font-weight:500}.px .recent .rc:hover{text-decoration:underline;text-underline-offset:4px}.px .recent .rc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.px .recent .rc svg{display:none}
+.px .todo a{border-radius:6px;border-color:var(--hair);box-shadow:none}
+@media (max-width:900px){
+ .wrap,.px .wrap,:root[data-kx="dark"] .px .wrap{display:block;background:none}
+ .kz-menu{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);font:600 14px var(--display)}
+ nav.tabs,.px nav.tabs{position:fixed;inset-block:0;inset-inline-start:0;width:min(280px,84vw);z-index:70;transform:translateX(100%);visibility:hidden;transition:transform .2s cubic-bezier(.2,0,0,1),visibility 0s .2s;padding-bottom:40px}
+ .kz-open nav.tabs{transform:none!important;visibility:visible;transition:transform .2s cubic-bezier(.2,0,0,1)}
+ .kz-open::after{content:"";position:fixed;inset:0;background:rgba(10,15,25,.45);z-index:60}
+ nav.tabs a,.px nav.tabs a,.px nav.tabs .gl a{padding-block:11px}.px nav.tabs .gh{min-height:44px}
+ header.top,.px .titlebar{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 12px}header.top .controls{flex-wrap:wrap;margin:0}.kz-find{display:none}
+ main,.px main{padding:16px 12px 48px}.alerts{padding:4px 12px}.alerts .alert,.alerts .alert.bad{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){nav.tabs,.kz-open nav.tabs{transition:none!important}}
+@media print{nav.tabs,header.top,.px .titlebar{display:none!important}.wrap{display:block!important}}
+.px,:root[data-kx="dark"] .px{--s1:var(--accent);--s2:#c0701a;--crit:var(--bad)}:root[data-kx="dark"] .px{--s2:#e0a05c}
+.px .sec-head h2{font-size:1.05rem;font-weight:600}
+.px td.acts{white-space:normal;min-width:180px;text-align:end}.px td.acts .btn{min-height:28px;padding:3px 10px;font-size:12.5px;margin:0 0 4px;margin-inline-start:4px}
+.px td.acts .btn.sec{border-color:transparent;background:none;color:var(--accent);padding-inline:6px}.px td.acts .btn.sec:hover{background:var(--accent-soft);border-color:transparent}
+nav.tabs,.px nav.tabs{padding-bottom:128px}
+.titlebar button,header.top .icon-btn{opacity:1;color:var(--muted)!important}
+@media (max-width:900px){.px nav.tabs .grp{display:block;width:auto}.px nav.tabs .grp .gh{width:100%}.px nav.tabs .grp .gl,.px nav.tabs .grp .gl>div{display:block}.px nav.tabs .grp:not(.open) .gl{display:none}}
+.btn[aria-pressed="false"],.px .btn[aria-pressed="false"]{background:var(--surface)!important;border-color:var(--line)!important;color:var(--ink)!important}.btn[aria-pressed="true"],.px .btn[aria-pressed="true"]{background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--accent)!important;font-weight:600}
+@media (max-width:900px){header.top{gap:8px}header.top .status-bar{display:none}header.top .controls{flex:1;justify-content:flex-end;flex-wrap:nowrap;gap:4px}header.top .controls #dayBox{gap:2px!important}.kpis.panel{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+.kz-brand small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:165px}.kz-brand>div{min-width:0}
+@media (max-width:760px){header.top{flex-wrap:wrap}header.top .who,header.top #who,header.top [data-who]{display:none}}
 </style>
 <script>/* kx-theme · dark by default, the choice is remembered on this device */
 (function(){ var t = 'dark'; try { t = localStorage.getItem('kx_theme') || 'dark'; } catch (e) {} var r = document.documentElement; r.dataset.kx = t; r.dataset.theme = t; })();
@@ -423,6 +515,30 @@ input[type=date][data-dp]{display:none!important}
 <div id="busy" aria-hidden="true"></div>
 <div id="modal"></div>
 <div class="toast" id="toast" dir="rtl" hidden></div>
+<script>window.KZ_GROUPS=[["اليوم", ["today", "sheet", "docs", "search"]], ["الحركة", ["sales", "purchases", "transfers", "expenses"]], ["النقد والعملاء", ["bank", "cheques", "debts"]], ["المخزون", ["stock", "items", "vans"]], ["النتائج", ["reports", "pnl", "cashflow"]], ["الإعدادات", ["control"]]];window.KZ_NAME="الجملة والفانات";
+// ================================================================ kz · pages in groups on the side, and a box that goes to any page by name (Ctrl+K)
+(function(){
+  const G = window.KZ_GROUPS, nav = document.getElementById('tabs'), top = document.querySelector('header.top,.titlebar'); if (!nav || !top) return;
+  if (G) { const all = new Map([...nav.querySelectorAll('a')].map(a => [a.getAttribute('href').slice(1), a])), put = (t, list) => { const g = document.createElement('div'); g.className = 'kz-g'; if (t) { const h = document.createElement('div'); h.className = 'kz-t'; h.textContent = t; g.appendChild(h); } list.forEach(a => g.appendChild(a)); nav.appendChild(g); };
+    for (const [t, ids] of G) { const l = ids.map(i => all.get(i)).filter(Boolean); ids.forEach(i => all.delete(i)); if (l.length) put(t, l); } if (all.size) put('أخرى', [...all.values()]);
+    nav.querySelectorAll('a').forEach(a => { if (a.firstChild && a.firstChild.nodeType === 3) a.firstChild.nodeValue = a.firstChild.nodeValue.replace(/^[^\u0600-\u06FF]+/, ''); }); }
+  const logo = document.getElementById('brandLogo'), sub = document.getElementById('subtitle'), br = document.createElement('div'); br.className = 'kz-brand'; const tx = document.createElement('div'), b = document.createElement('b'); b.textContent = window.KZ_NAME || 'خيرات العز'; tx.appendChild(b); br.appendChild(logo); br.appendChild(tx);
+  if (sub) { const s = document.createElement('small'); sub.replaceWith(s); s.id = 'subtitle'; s.innerHTML = sub.innerHTML; tx.appendChild(s); } nav.prepend(br);
+  top.querySelectorAll('.brand,b').forEach(x => { if (!x.closest('.kz-brand') && (x.matches('.brand') || x.parentElement === top)) x.remove(); });
+  const root = document.body, menu = document.createElement('button'); menu.type = 'button'; menu.className = 'kz-menu'; menu.textContent = 'القائمة'; menu.setAttribute('aria-controls', 'tabs'); menu.setAttribute('aria-expanded', 'false');
+  const open = on => { root.classList.toggle('kz-open', on); menu.setAttribute('aria-expanded', on); }; menu.onclick = e => { e.stopPropagation(); open(!root.classList.contains('kz-open')); };
+  document.addEventListener('click', e => { if (root.classList.contains('kz-open') && (!e.target.closest('#tabs') || e.target.closest('#tabs a'))) open(false); });
+  const box = document.createElement('div'); box.className = 'kz-find'; box.innerHTML = '<input type="search" placeholder="انتقل إلى صفحة   Ctrl K" aria-label="انتقل إلى صفحة" autocomplete="off" spellcheck="false"><ul role="listbox" hidden></ul>'; top.prepend(box); top.prepend(menu);
+  const inp = box.firstChild, ul = box.lastChild, nz = s => String(s).replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim(); let hits = [], at = 0;
+  const draw = () => { const q = nz(inp.value), links = [...nav.querySelectorAll('a')].filter(a => !a.hidden), nm = a => a.textContent.trim(), gp = a => { const t = a.closest('.kz-g,.grp'); const h = t && t.querySelector('.kz-t,.gh'); return h ? h.textContent.trim() : ''; };
+    hits = links.filter(a => !q || nz(nm(a) + ' ' + gp(a)).includes(q)).sort((x, y) => nz(nm(y)).startsWith(q) - nz(nm(x)).startsWith(q)); at = Math.min(at, Math.max(0, hits.length - 1));
+    ul.replaceChildren(...hits.map((a, i) => { const li = document.createElement('li'); li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === at); const n = document.createElement('span'), s = document.createElement('small'); n.textContent = nm(a); s.textContent = gp(a); li.append(n, s); li.onmousedown = e => { e.preventDefault(); go(i); }; return li; })); ul.hidden = !hits.length; const c = ul.children[at]; if (c) c.scrollIntoView({block: 'nearest'}); };
+  const go = i => { const a = hits[i]; if (!a) return; inp.value = ''; ul.hidden = true; inp.blur(); a.click(); };
+  inp.addEventListener('focus', () => { at = 0; draw(); }); inp.addEventListener('input', () => { at = 0; draw(); }); inp.addEventListener('blur', () => { ul.hidden = true; });
+  inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % (hits.length || 1); draw(); } else if (e.key === 'Enter') { e.preventDefault(); go(at); } else if (e.key === 'Escape') { inp.value = ''; inp.blur(); } });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); inp.focus(); inp.select(); } });
+})();
+</script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -1476,7 +1592,7 @@ function unsettledPanel(u, o={}){
   const chips = (rows, f) => (rows||[]).slice(0,12).map(r=>`<span class="pill warn" title="تقدير الكلفة ${fmt(r.est_cost,3)} د.ا/كغم">${esc(r.item)}${f(r)}</span>`).join(' ') + ((rows||[]).length>12?` <span class="muted">+${rows.length-12}</span>`:'');
   const row = (k, v, sub, cls) => `<tr><td style="white-space:normal">${k}${sub?`<div class="muted" style="font-size:.78rem;margin-top:2px">${sub}</div>`:''}</td><td class="n${cls||''}" style="vertical-align:top"><b>${v}</b></td></tr>`;
   return `<div class="panel unsettled">
-    <div class="sec-head" style="margin-bottom:6px"><div><h3>⏳ غير مسوّى</h3><p>أرقام لا يستطيع النظام تسويتها بعد، معروضة وحدها حتى لا تختلط بالأرقام المؤكدة. التقدير بمتوسط كلفة شركة الصنف${u.as_of?` كما في ${dmy(u.as_of)}`:''}.</p></div></div>
+    <div class="sec-head" style="margin-bottom:6px"><div><h3>غير مسوّى</h3><p>أرقام لا يستطيع النظام تسويتها بعد، معروضة وحدها حتى لا تختلط بالأرقام المؤكدة. التقدير بمتوسط كلفة شركة الصنف${u.as_of?` كما في ${dmy(u.as_of)}`:''}.</p></div></div>
     <div class="tablebox" style="background:transparent"><table style="font-size:.86rem"><tbody>
       ${num(nc.lines)?row('مبيعات أصناف بلا كلفة (لم تُشترَ أبداً)', jd(nc.sales)+' د.ا', `${kg(nc.kg)} كغم في ${num(nc.lines)} سطر · كلفتها التقديرية <b>${jd(nc.est_cogs)}</b> — الربح المعروض أعلى من الحقيقي بهذا المقدار<br>${chips(nc.items, r=>' '+kg(r.kg)+' كغم · '+jd(r.sales)+' د.ا')}`):''}
       ${ngRows.length?row('أصناف بالسالب — مشتريات لم تُدخل', jd(sm)+' د.ا', `${ngRows.length} صنف · ${kg(-num(ng.kg))} كغم ناقصة · القيمة تقدير لما لم يُدخل من مشتريات<br>${chips(ngRows, r=>' '+kg(r.qty))}<div class="owner-strict" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center"><span class="muted" style="font-size:.78rem">إن كانت زيادة بلا كلفة فأكّدها:</span>${ngRows.slice(0,12).map(r=>`<button type="button" class="icon-btn" style="border-color:var(--line)" data-act="freeAdd" data-item="${esc(r.item)}" data-qty="${Math.abs(num(r.qty)||0).toFixed(1)}">${esc(r.item)} ${kg(Math.abs(num(r.qty)||0))}</button>`).join('')}</div>`):''}
@@ -1832,7 +1948,7 @@ function tablesFor(id, X){
         ['عدد الفواتير', s.invoices, 'int'], ['عدد العملاء', s.customers, 'int'], ['متوسط سعر الكيلو', num(s.kg)?s.sales/s.kg:null, 'n3'],
         ['كلفة المبيعات', s.cost], ['الربح قبل المصاريف', s.profit], ['هامش الربح', num(s.sales)?s.profit/s.sales:null, 'pct'],
         ['المصاريف', s.expenses], ['صافي الربح', (num(s.profit)||0)-(num(s.expenses)||0)],
-        ...(s.unsettled && s.unsettled.any ? [['⏳ غير مسوّى: كلفة تقديرية لمبيعات بلا كلفة', -(num(s.unsettled.profit_overstated)||0)], ['صافي الربح بعد التسوية التقديرية', (num(s.profit)||0)-(num(s.expenses)||0)-(num(s.unsettled.profit_overstated)||0)], ['⏳ غير مسوّى: مشتريات لم تُدخل (أصناف بالسالب، تقدير)', num((s.unsettled.negative||{}).est_value)||0]] : []),
+        ...(s.unsettled && s.unsettled.any ? [['غير مسوّى: كلفة تقديرية لمبيعات بلا كلفة', -(num(s.unsettled.profit_overstated)||0)], ['صافي الربح بعد التسوية التقديرية', (num(s.profit)||0)-(num(s.expenses)||0)-(num(s.unsettled.profit_overstated)||0)], ['غير مسوّى: مشتريات لم تُدخل (أصناف بالسالب، تقدير)', num((s.unsettled.negative||{}).est_value)||0]] : []),
         ['التحصيل', s.collected], ...Object.entries(m).map(([k,v])=>['   '+k, v]),
         ['المشتريات (كغم)', s.purchases_kg, 'kg'], ['المشتريات (قيمة)', s.purchases_value], ['الإيداعات البنكية', s.deposits], ['   منها نقدي', s.deposits_cash], ['   منها شيكات', s.deposits_cheque], ['غير مودع آخر الفترة', s.undeposited_close],
         ['الذمم أول الفترة', s.receivables_open], ['الذمم آخر الفترة', s.receivables_close], ['شيكات غير محصلة', s.cheques_pending],
@@ -1929,7 +2045,7 @@ function summaryTiles(s){
   return `<div class="kpis four panel">
     ${tile('المبيعات', jd(s.sales), kg(s.kg)+' كغم · '+(s.invoices||0)+' فاتورة')}
     ${tile('الربح قبل المصاريف', jd(s.profit), 'هامش '+pct(num(s.sales)?s.profit/s.sales:null))}
-    ${tile('صافي الربح', jd((num(s.profit)||0)-(num(s.expenses)||0)), 'مصاريف '+jd(s.expenses)+(s.unsettled&&num(s.unsettled.profit_overstated)?' · ⏳ بعد التسوية '+jd((num(s.profit)||0)-(num(s.expenses)||0)-num(s.unsettled.profit_overstated)):''))}
+    ${tile('صافي الربح', jd((num(s.profit)||0)-(num(s.expenses)||0)), 'مصاريف '+jd(s.expenses)+(s.unsettled&&num(s.unsettled.profit_overstated)?' · بعد التسوية '+jd((num(s.profit)||0)-(num(s.expenses)||0)-num(s.unsettled.profit_overstated)):''))}
     ${tile('التحصيل', jd(s.collected), 'نسبة '+pct(num(s.sales)?s.collected/s.sales:null))}
     ${tile('المشتريات', jd(s.purchases_value), kg(s.purchases_kg)+' كغم')}
     ${tile('الذمم آخر الفترة', jd(s.receivables_close), 'أولها '+jd(s.receivables_open))}
@@ -2701,23 +2817,23 @@ function pnlHtml(X){
       ${R('الكمية المباعة (كغم)', kg(s.kg), {ind:1})}
       ${R('ناقص: كلفة البضاعة المباعة', '− '+jd(X.cogs))}
       ${R('مجمل الربح'+pc(gross), jd(gross), {b:1, bg:'#eef2f0', c:gross<0?'#b4372f':'#111'})}
-      ${po?R('⏳ غير مسوّى: كلفة تقديرية لمبيعات أصناف بلا كلفة', '− '+jd(po), {ind:1, c:'#a86a12'})+R('مجمل الربح بعد التسوية التقديرية', jd(num(X.gross_settled)), {b:1, c:num(X.gross_settled)<0?'#b4372f':'#111'}):''}
+      ${po?R('غير مسوّى: كلفة تقديرية لمبيعات أصناف بلا كلفة', '− '+jd(po), {ind:1, c:'#a86a12'})+R('مجمل الربح بعد التسوية التقديرية', jd(num(X.gross_settled)), {b:1, c:num(X.gross_settled)<0?'#b4372f':'#111'}):''}
       ${R(sh>=0?'ناقص: عجز الجرد الفعلي (بالكلفة)':'زائد: زيادة الجرد الفعلي (بالكلفة)', (sh>=0?'− ':'+ ')+jd(Math.abs(sh)))}
       <tr><td colspan="2" style="color:#111;font-weight:600;background:#f6f6f6">المصاريف</td></tr>
       ${(X.expenses||[]).length?(X.expenses||[]).map(e=>R(esc(e.cat)+` <span style="color:#666;font-size:11px">(${num(e.n)} · ${num(e.office)?'مكتب '+jd(e.office):''}${num(e.office)&&num(e.vans)?' · ':''}${num(e.vans)?'سيارات '+jd(e.vans):''})</span>`, '− '+jd(e.amount), {ind:1})).join(''):R('لا مصاريف مسجّلة في هذه الفترة', '0.00', {ind:1})}
       ${R('مجموع المصاريف', '− '+jd(X.expenses_total))}
       ${R('صافي '+(net<0?'الخسارة':'الربح')+pc(net), jd(net), {b:1, bg:net<0?'#f8e5e3':'#e3f1e8', c:net<0?'#b4372f':'#1f8f48'})}
-      ${po?R('⏳ غير مسوّى: كلفة تقديرية لمبيعات أصناف بلا كلفة', '− '+jd(po), {ind:1, c:'#a86a12'})+R('صافي الربح بعد التسوية التقديرية', jd(ns), {b:1, bg:ns<0?'#f8e5e3':'#fff3dc', c:ns<0?'#b4372f':'#111'}):''}
+      ${po?R('غير مسوّى: كلفة تقديرية لمبيعات أصناف بلا كلفة', '− '+jd(po), {ind:1, c:'#a86a12'})+R('صافي الربح بعد التسوية التقديرية', jd(ns), {b:1, bg:ns<0?'#f8e5e3':'#fff3dc', c:ns<0?'#b4372f':'#111'}):''}
     </tbody></table>
     <div style="font-size:11px;color:#555;margin-top:8px;line-height:1.7">
-      ${po?`⏳ غير مسوّى: ${num(s.lines_without_cost)} سطر مبيعات لأصناف بلا كلفة (${nci.map(r=>esc(r.item)+' '+kg(r.kg)+' كغم').join('، ')}) — كلفتها مقدّرة بمتوسط كلفة شركتها: ${jd(po)}. أدخل مشترياتها لتصبح الأرقام مؤكدة.<br>`:''}
-      ${ngr.length?`⏳ أصناف بالسالب في نهاية الفترة (مشتريات لم تُدخل): ${ngr.map(r=>esc(r.item)+' '+kg(r.qty)).join('، ')} — تقدير قيمتها ${jd((U.negative||{}).est_value)}.<br>`:''}
+      ${po?`غير مسوّى: ${num(s.lines_without_cost)} سطر مبيعات لأصناف بلا كلفة (${nci.map(r=>esc(r.item)+' '+kg(r.kg)+' كغم').join('، ')}) — كلفتها مقدّرة بمتوسط كلفة شركتها: ${jd(po)}. أدخل مشترياتها لتصبح الأرقام مؤكدة.<br>`:''}
+      ${ngr.length?`أصناف بالسالب في نهاية الفترة (مشتريات لم تُدخل): ${ngr.map(r=>esc(r.item)+' '+kg(r.qty)).join('، ')} — تقدير قيمتها ${jd((U.negative||{}).est_value)}.<br>`:''}
       ${X.office_included?'':'مصاريف المكتب لا تدخل عند اختيار سيارة واحدة.<br>'}
       التحويلات إلى الفروع بالكلفة (${jd(X.transfers_out_cost)}) ليست ربحاً ولا خسارة — بضاعة انتقلت بسعر كلفتها.
     </div>
     ${ms.length>1?`<div style="font-weight:600;margin:14px 0 6px">حسب الشهر</div><table style="font-size:12px"><thead><tr>${['الشهر','المبيعات','الكلفة','مجمل الربح','عجز الجرد','المصاريف','صافي الربح'].map(TH).join('')}</tr></thead><tbody>
       ${ms.map(m=>`<tr>${TD(esc(monthName(m.month)))}${TD(jd(m.sales),1)}${TD(jd(m.cogs),1)}${TD(jd(m.gross),1)}${TD(jd(m.shortage),1)}${TD(jd(m.expenses),1)}${TD('<b>'+jd(m.net)+'</b>',1,num(m.net)<0?'color:#b4372f':'')}</tr>`).join('')}</tbody></table>`:''}
-    ${po?`<div style="font-size:11px;color:#a86a12;margin-top:6px">⏳ المبلغ غير المسوّى (${jd(po)}) يخص الفترة كلها؛ لم يُوزَّع على الأشهر أو السيارات.</div>`:''}
+    ${po?`<div style="font-size:11px;color:#a86a12;margin-top:6px">المبلغ غير المسوّى (${jd(po)}) يخص الفترة كلها؛ لم يُوزَّع على الأشهر أو السيارات.</div>`:''}
     ${(X.by_van||[]).length>1?`<div style="font-weight:600;margin:14px 0 6px">حسب السيارة (قبل مصاريف المكتب وعجز الجرد)</div><table style="font-size:12px"><thead><tr>${['السيارة','المبيعات','الكلفة','مجمل الربح','مصاريف السيارة','الصافي'].map(TH).join('')}</tr></thead><tbody>
       ${X.by_van.map(v=>`<tr>${TD(esc(vanName(v.van_no)))}${TD(jd(v.sales),1)}${TD(jd(v.cogs),1)}${TD(jd(num(v.sales)-num(v.cogs)),1)}${TD(jd(v.expenses),1)}${TD('<b>'+jd(num(v.sales)-num(v.cogs)-num(v.expenses))+'</b>',1)}</tr>`).join('')}</tbody></table>`:''}
     ${(()=>{ const cd = X.count_days || [], dif = cd.filter(c => Math.abs(num(c.diff)||0) >= 0.05); if (!cd.length) return '';
@@ -2756,9 +2872,9 @@ const TRADING_ROWS = t => [
   ['الزيادة في الذمم (المبيعات − التسديدات)', t.receivables_change],
   ['المصاريف', t.expenses], ['صافي الربح بعد المصاريف', t.net_profit],
   ...(t.unsettled && t.unsettled.any ? [
-    ['⏳ غير مسوّى: كلفة تقديرية لمبيعات أصناف بلا كلفة', -(num(t.unsettled.profit_overstated)||0)],
+    ['غير مسوّى: كلفة تقديرية لمبيعات أصناف بلا كلفة', -(num(t.unsettled.profit_overstated)||0)],
     ['صافي الربح بعد التسوية التقديرية', (num(t.net_profit)||0)-(num(t.unsettled.profit_overstated)||0)],
-    ['⏳ غير مسوّى: مشتريات لم تُدخل (أصناف بالسالب، تقدير)', num((t.unsettled.negative||{}).est_value)||0],
+    ['غير مسوّى: مشتريات لم تُدخل (أصناف بالسالب، تقدير)', num((t.unsettled.negative||{}).est_value)||0],
   ] : []),
 ];
 function tradingTable(t){
@@ -3986,7 +4102,7 @@ if (TOK) startView(); else showLogin();
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (t.closest('#mform tr')) return; e.preventDefault(); e.stopPropagation(); return stepSeg(t, e.key === 'ArrowUp' ? 1 : -1); }
     const dg = '٠١٢٣٤٥٦٧٨٩'.indexOf(e.key) >= 0 ? String('٠١٢٣٤٥٦٧٨٩'.indexOf(e.key)) : /^[0-9]$/.test(e.key) ? e.key : null;
     if (dg !== null) { e.preventDefault(); e.stopPropagation(); return typeDigit(t, dg); }
-    if (['/', '.', '-', ' ', ','].includes(e.key)) { e.preventDefault(); return selSeg(t, Math.min(2, (t._seg || 0) + 1)); }
+    if (['/', '.', '-', ' ', ','].includes(e.key)) { e.preventDefault(); if (t._auto) { t._auto = false; return; } return selSeg(t, Math.min(2, (t._seg || 0) + 1)); }   // the part was already left by itself after two digits
     if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); t.value = disp(vdesc.get.call(inp)); return selSeg(t, t._seg || 0); }
     if (e.key.length === 1) e.preventDefault();   // letters do nothing here
   }, true);
@@ -4016,9 +4132,9 @@ if (TOK) startView(); else showLogin();
     if (i === 0) commit(i2, shift(v, n));
     else { const p = parts(v); if (i === 1) { p[1] += n; if (p[1] < 1) { p[1] = 12; p[0]--; } if (p[1] > 12) { p[1] = 1; p[0]++; } } else p[0] += n; p[2] = Math.min(p[2], dim(p[0], p[1])); commit(i2, mk(p[0], p[1], p[2])); }
     const t2 = (boxOf(i2) || w).querySelector('.dp-t'); if (t2 && document.activeElement === t2) selSeg(t2, i); }
-  function typeDigit(t, d){ const i = t._seg || 0, b = (t._buf || '') + d, p = curParts(t);
+  function typeDigit(t, d){ t._auto = false; const i = t._seg || 0, b = (t._buf || '') + d, p = curParts(t);
     const go = (val, full) => { if (i === 0) p[2] = val; else if (i === 1) p[1] = val; else p[0] = val; putParts(t, p, full && i === 2);
-      if (full && i < 2) selSeg(t, i + 1); else { selSeg(t, i, true); t._buf = full ? '' : b; } };
+      if (full && i < 2) { selSeg(t, i + 1); t._auto = true; } else { selSeg(t, i, true); t._buf = full ? '' : b; } };
     if (i === 0) return b.length === 1 ? go(+b || 1, +b > 3) : go(+b || 1, true);
     if (i === 1) return b.length === 1 ? go(+b || 1, +b > 1) : go(Math.min(12, +b || 1), true);
     if (b.length === 2) return go(2000 + +b, false);
