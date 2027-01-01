@@ -525,6 +525,7 @@ const API = {
   trial: (f, t) => rpc('acw_trial', {p_token: TOKEN, p_from: f, p_to: t}),
   items: () => rpc('acw_items', {p_token: TOKEN}),
   saveSupplier: p => rpc('acw_save_supplier', {p_token: TOKEN, p}),
+  saveProduct: p => rpc('acw_save_product', {p_token: TOKEN, p}),
   accept: (k, id) => rpc('acw_accept', {p_token: TOKEN, p_kind: k, p_id: id}),
   centers: () => rpc('acw_centers', {p_token: TOKEN}),
   saveCenter: p => rpc('acw_save_center', {p_token: TOKEN, p}),
@@ -994,6 +995,41 @@ document.addEventListener('change', e => { const t = e.target; if (current() !==
   if (t.classList.contains('b-y')) { const v = numIn(t.value).trim(); if (v !== '' && !(Number(v) >= 0)) return toast('رقم غير صحيح'); return bSave({account_id: Number(t.dataset.bacc), amount: Number(v) || 0}); } });
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-bmon]'); if (!t || current() !== 'budget') return; const id = Number(t.dataset.bmon); B.open = B.open === id ? null : id; render(); });
 document.addEventListener('submit', e => { if (e.target.id !== 'bMonths') return; e.preventDefault(); const fd = new FormData(e.target), months = {}; for (let m = 1; m <= 12; m++) months[m] = Number(numIn(fd.get('m' + m) || '')) || 0; B.open = null; bSave({account_id: Number(e.target.dataset.bacc), months}); });
+// ---- one product waiting: everything about it on its card; its form opens in place
+{ const st = document.createElement('style'); st.textContent = '.pcs{display:flex;flex-direction:column}.pc{border-top:1px solid var(--line);padding:14px 0}.pc-h{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.pc-h h3{margin:0;font-size:1rem}.pc dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 16px;margin:10px 0 0}.pc dt{font-size:.78rem;color:var(--muted)}.pc dd{margin:2px 0 0;overflow-wrap:anywhere}.pc form .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.pc form .field{display:flex;flex-direction:column;gap:4px;min-width:0}.pc form input,.pc form select{width:100%;min-width:0;min-height:42px}.pc .pk{display:grid;grid-template-columns:2fr 2fr 1fr 1fr;gap:6px;margin-bottom:6px}@media (max-width:640px){.pc .pk{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}}'; document.head.appendChild(st); }
+const pendTax = x => x.tax_kind === 'taxed' ? `<b>${num(x.tax_rate)}%</b>` : (TAXN[x.tax_kind] || esc(x.tax_kind));
+function pendRow(x){
+  const tx = x.tax_kind === 'taxed' ? num(x.tax_rate) : 0, codes = [...(x.barcodes || []), ...(x.scale_code ? ['رقم الميزان ' + x.scale_code] : [])];
+  const d = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<article class="pc"><div class="pc-h"><h3>${esc(x.name)} <small class="muted num" dir="ltr">${esc(x.code || '')}</small></h3><span class="controls"><button class="btn sec" type="button" data-pedit="${x.id}">تعديل التفاصيل</button><button class="btn" type="button" data-accept="product:${x.id}">قبول</button></span></div>
+    <dl>${d('السعر شامل الضريبة', num(x.price) ? `<b>${jd(x.price)}</b>` : '<b style="color:var(--bad,#b3261e)">بلا سعر</b>')}${d('الضريبة', pendTax(x))}${d('السعر قبل الضريبة', jd(num(x.price) * 100 / (100 + tx)))}${d('طريقة البيع', x.no_stock ? 'خدمة' : x.weighted ? 'بالميزان' : UNITN[x.unit] || esc(x.unit))}${d('الباركود', codes.map(c => `<span dir="ltr">${esc(c)}</span>`).join('<br>') || '—')}${d('المجموعة', esc(gPath(x.group_id)))}${d('المورّد', esc(x.supplier || '—'))}${(x.packs || []).map(k => d(esc(k.label), `${num(k.qty)} حبة · ${k.price == null ? 'سعر مرتبط' : jd(k.price)}<br><span dir="ltr">${esc(k.code)}</span>`)).join('')}${x.note ? d('ملاحظة', esc(x.note)) : ''}${d('أضافه', `${esc(x.by || '')}${x.at ? `<br><small class="muted">${fmtAt(x.at)}</small>` : ''}`)}</dl></article>`;
+}
+function pendForm(x){
+  const G = F.items.groups, opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`, packs = [...(x.packs || []), {}];
+  const fld = (id, label, html) => `<div class="field"><label for="${id}">${label}</label>${html}</div>`;
+  return `<article class="pc"><form id="pendForm" data-id="${x.id}" novalidate autocomplete="off"><div class="pg">
+    ${fld('pf_name', 'اسم الصنف', `<input id="pf_name" name="name" value="${esc(x.name)}">`)}
+    ${fld('pf_group', 'المجموعة', `<select id="pf_group" name="group_id">${G.filter(g => !g.hidden || g.id === x.group_id).map(g => opt(g.id, gPath(g.id), g.id === x.group_id)).join('')}</select>`)}
+    ${fld('pf_sup', 'المورّد', `<select id="pf_sup" name="supplier_id"><option value="">— حسب الشركة —</option>${F.items.suppliers.filter(v => v.active).map(v => opt(v.id, v.name, v.id === x.supplier_id)).join('')}</select>`)}
+    ${fld('pf_price', 'سعر البيع شامل الضريبة', `<input id="pf_price" name="price" inputmode="decimal" dir="ltr" value="${num(x.price) || ''}">`)}
+    ${fld('pf_kind', 'الضريبة', `<select id="pf_kind" name="tax_kind">${['taxed', 'zero', 'exempt'].map(k => opt(k, TAXN[k], k === x.tax_kind)).join('')}</select>`)}
+    ${fld('pf_rate', 'نسبة الضريبة %', `<select id="pf_rate" name="tax_rate" dir="ltr">${[...new Set([0, 1, 2, 3, 4, 5, 7, 8, 10, 16, num(x.tax_rate)])].sort((a, b) => a - b).map(v => opt(v, v, v === num(x.tax_rate))).join('')}</select>`)}
+    ${fld('pf_unit', 'طريقة البيع', `<select id="pf_unit" name="how">${opt('piece', 'بالحبة', x.unit !== 'kg')}${opt('scale', 'بالميزان', x.unit === 'kg' && x.weighted)}${opt('kg', 'بالكيلو بلا ميزان', x.unit === 'kg' && !x.weighted)}</select>`)}
+    ${fld('pf_scale', 'رقم الميزان', `<input id="pf_scale" name="scale_code" inputmode="numeric" dir="ltr" value="${esc(x.scale_code || '')}">`)}
+    <div class="field wide"><label for="pf_bar">الباركود (أكثر من واحد: بينها فاصلة)</label><input id="pf_bar" name="barcodes" dir="ltr" value="${esc((x.barcodes || []).join(', '))}"></div></div>
+    <div class="field wide" style="margin-top:10px"><label>كرتونة أو نوع آخر بنفس المخزون (السعر الفارغ يتبع سعر الصنف)</label>${packs.map((k, i) => `<div class="pk"><input name="k_code" dir="ltr" placeholder="الباركود" aria-label="باركود ${i + 1}" value="${esc(k.code || '')}"><input name="k_label" placeholder="الاسم، مثل: كرتونة 40" aria-label="اسم ${i + 1}" value="${esc(k.label || '')}"><input name="k_qty" inputmode="decimal" dir="ltr" placeholder="كم حبة" aria-label="عدد ${i + 1}" value="${k.qty ? num(k.qty) : ''}"><input name="k_price" inputmode="decimal" dir="ltr" placeholder="السعر" aria-label="سعر ${i + 1}" value="${k.price == null ? '' : num(k.price)}"></div>`).join('')}</div>
+    <div class="err" id="pendErr" hidden></div><div class="controls" style="margin-top:12px"><button class="btn" type="submit" data-then="accept">حفظ وقبول</button><button class="btn sec" type="button" data-psave="1">حفظ فقط</button><button class="btn sec" type="button" data-pedit="">إلغاء</button></div></form></article>`;
+}
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-pedit]'); if (!t || current() !== 'inbox') return; F.pe = t.dataset.pedit ? Number(t.dataset.pedit) : null; render(); const i = document.getElementById('pf_price'); if (i) { i.focus(); i.select(); } });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-psave]'); if (!t) return; const f = t.closest('form'); f.dataset.only = '1'; f.requestSubmit(); delete f.dataset.only; });
+document.addEventListener('change', e => { if (e.target.id === 'pf_kind') { const v = document.getElementById('pf_rate'); if (e.target.value !== 'taxed') v.value = '0'; } });
+document.addEventListener('submit', async e => { if (e.target.id !== 'pendForm') return; e.preventDefault(); const f = e.target, fd = new FormData(f), er = document.getElementById('pendErr'), id = Number(f.dataset.id), then = f.dataset.only !== '1', how = fd.get('how'), n = k => numIn(String(fd.get(k) || '')), A = k => fd.getAll(k);
+  const bad = m => { er.textContent = m; er.hidden = false; }, price = n('price'), kind = fd.get('tax_kind'), rate = Number(fd.get('tax_rate'));
+  if (price !== '' && !(Number(price) >= 0)) return bad('السعر غير صحيح.'); if (kind === 'taxed' && !(rate > 0)) return bad('اختر نسبة الضريبة، أو اجعل الصنف معفى.'); if (then && !(Number(price) > 0)) return bad('اكتب السعر قبل القبول.');
+  const p = {id, name: fd.get('name'), group_id: Number(fd.get('group_id')), supplier_id: fd.get('supplier_id') || null, price: Number(price) || 0, tax_kind: kind, tax_rate: kind === 'taxed' ? rate : 0, unit: how === 'piece' ? 'piece' : 'kg', weighted: how === 'scale', scale_code: numIn(String(fd.get('scale_code') || '')),
+    barcodes: numIn(String(fd.get('barcodes') || '').replace(/[،;\s]+/g, '|').replace(/,/g, '|')).split('|').filter(Boolean), packs: A('k_code').map((c, i) => ({code: numIn(c), label: A('k_label')[i].trim(), qty: numIn(A('k_qty')[i]) || '1', price: numIn(A('k_price')[i])})).filter(k => k.code || k.label)};
+  f.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  try { F.items = await API.saveProduct(p); if (then) F.items = await API.accept('product', id); F.pe = null; S.stale = true; toast(then ? 'حُفظ وقُبل' : 'حُفظ'); render(); } catch (ex) { bad(cleanError(ex)); f.querySelectorAll('button').forEach(b => { b.disabled = false; }); } });
 // ================================================================ what other systems added, waiting to be accepted into the books
 X.loads.inbox = async () => { F.items = await API.items(); };
 X.views.inbox = () => {
@@ -1006,7 +1042,8 @@ X.views.inbox = () => {
     ${p.suppliers.length ? `<div class="sec-head"><div><h2>شركات (${p.suppliers.length})</h2></div><span class="controls"><button class="btn sec" type="button" data-acc-all="supplier">قبول الكل</button></span></div>
       <div style="overflow-x:auto"><table class="logt"><thead><tr><th>الشركة</th><th>الدفع</th><th>أضافها</th><th>مشتريات تنتظر</th><th></th></tr></thead><tbody>${p.suppliers.map(s => `<tr><td>${esc(s.name)}</td><td>${s.pay === 'cash' ? 'نقدي' : 'ذمم'}</td><td>${esc(s.by || '')}</td><td>${num(s.waiting) || ''}</td><td class="acts"><button class="btn" type="button" data-accept="supplier:${s.id}">قبول</button></td></tr>`).join('')}</tbody></table></div>` : ''}
     ${p.products.length ? `<div class="sec-head" style="margin-top:16px"><div><h2>أصناف (${p.products.length})</h2></div><span class="controls"><button class="btn sec" type="button" data-acc-all="product">قبول الكل</button></span></div>
-      <div style="overflow-x:auto"><table class="logt"><thead><tr><th>الرقم</th><th>الصنف</th><th>المجموعة</th><th>الوحدة</th><th class="n">السعر</th><th>أضافه</th><th></th></tr></thead><tbody>${p.products.map(x => `<tr><td class="num" dir="ltr">${esc(x.code || '')}</td><td>${esc(x.name)}</td><td class="muted">${esc(gPath(x.group_id))}</td><td>${UNITN[x.unit] || esc(x.unit)}</td><td class="n">${jd(x.price)}</td><td>${esc(x.by || '')}</td><td class="acts"><button class="btn" type="button" data-accept="product:${x.id}">قبول</button></td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+      <p class="muted" style="margin:0 0 10px">راجع السعر والضريبة قبل القبول. «تعديل» يفتح كل تفاصيل الصنف، ويبقى بانتظار القبول بعد الحفظ.</p>
+      <div class="pcs">${p.products.map(x => F.pe === x.id ? pendForm(x) : pendRow(x)).join('')}</div>` : ''}</div>`;
 };
 document.addEventListener('click', async e => { const t = e.target.closest && e.target.closest('[data-accept],[data-acc-all]'); if (!t || current() !== 'inbox') return;
   const [kind, id] = t.dataset.accept ? t.dataset.accept.split(':') : [t.dataset.accAll, null]; t.disabled = true;
