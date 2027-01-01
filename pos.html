@@ -617,7 +617,7 @@ function connectionMessage(e){
   if (c === 'no_mcp' || c === 'capability_disabled' || c === 'capability_removed') return 'افتح هذه الصفحة من داخل Claude (وليس كملف منفصل) حتى تتصل بقاعدة البيانات.';
   return cleanError(e) || 'تعذّر الاتصال.';
 }
-let G = [], P = [], COMPANIES = [];
+let G = [], P = [], COMPANIES = [], SUPS = [];
 const state = { sel: null, q: '', showHidden: true, edit: null, codes: [] };
 const sticky = { root: null, sub: '', unit: 'piece', weighted: false, tax_kind: 'taxed', tax_rate: 16 };
 const UNIT = { piece: 'قطعة', kg: 'كغم' };
@@ -628,7 +628,7 @@ const kids = id => G.filter(g => g.parent_id == id);
 const rootOf = g => { while (g && g.parent_id !== null) g = gById(g.parent_id); return g; };
 const under = id => { const out = [Number(id)]; for (let i = 0; i < out.length; i++) kids(out[i]).forEach(k => out.push(k.id)); return out; };
 const countIn = id => { const ids = under(id); return P.filter(p => ids.includes(p.group_id)).length; };
-const byCode = c => P.find(p => (p.barcodes||[]).includes(c));
+const byCode = c => P.find(p => (p.barcodes||[]).includes(c) || (p.packs||[]).some(k => k.code === c));
 const taxText = p => p.tax_kind === 'taxed' ? `${Number(p.tax_rate)}%` : TAX[p.tax_kind];
 const busy = on => $('#busy').classList.toggle('on', !!on);
 async function call(expr){ busy(true); try { return await sqlJson(expr); } finally { busy(false); } }
@@ -650,12 +650,13 @@ function openModal(html, onSubmit){
 }
 function groupModal(g, parentId, after){
   const parent = g ? gById(g.parent_id) : gById(parentId);
-  const title = g ? `تعديل «${esc(g.name)}»` : parent ? `شركة جديدة تحت «${esc(parent.name)}»` : 'مجموعة رئيسية جديدة';
+  const title = g ? `تعديل «${esc(g.name)}»` : parent ? `قسم أو شركة تحت «${esc(parent.name)}»` : 'مجموعة رئيسية جديدة';
   openModal(`<h2>${title}</h2>
-    <div class="field"><label for="g_name">${parent ? 'اسم الشركة' : 'اسم المجموعة'}</label><input id="g_name" list="g_sugg" autocomplete="off" value="${esc(g ? g.name : '')}"><datalist id="g_sugg">${parent ? COMPANIES.map(c=>`<option value="${esc(c)}">`).join('') : ''}</datalist></div>
+    <div class="field"><label for="g_name">${parent ? 'الاسم' : 'اسم المجموعة'}</label><input id="g_name" list="g_sugg" autocomplete="off" value="${esc(g ? g.name : '')}"><datalist id="g_sugg">${parent ? COMPANIES.map(c=>`<option value="${esc(c)}">`).join('') : ''}</datalist></div>
+    ${!g && parent ? `<div class="field"><label for="g_kind">النوع</label><select id="g_kind"><option value="sub">قسم (مثل: بهارات، معلبات) — بلا حساب</option><option value="company">شركة مورّدة — يُفتح لها حساب في المحاسبة</option></select></div>` : ''}
     ${g ? `<label class="toggle"><input type="checkbox" id="g_hidden" ${g.hidden?'checked':''}> مخفية عن موظفي البيع (مع كل أصنافها)</label>` : ''}`,
     async () => {
-      const p = g ? {id: g.id, name: $('#g_name').value, hidden: $('#g_hidden').checked} : {parent_id: parentId ?? null, name: $('#g_name').value};
+      const p = g ? {id: g.id, name: $('#g_name').value, hidden: $('#g_hidden').checked} : {parent_id: parentId ?? null, name: $('#g_name').value, kind: $('#g_kind') ? $('#g_kind').value : undefined};
       const r = await call(`br_save_group(${lit(JSON.stringify(p))}::jsonb, ${lit(ACTOR)})`);
       const i = G.findIndex(x => x.id == r.id); if (i >= 0) G[i] = r; else G.push(r);
       G.sort((a,b) => a.sort - b.sort || a.name.localeCompare(b.name, 'ar'));
@@ -674,7 +675,8 @@ function shell(){
           <div class="form-grid" style="margin-top:10px">
             <div class="field" style="grid-column:span 2"><label for="pName">اسم الصنف</label><input id="pName" autocomplete="off"></div>
             <div class="field"><label for="pRoot">المجموعة</label><select id="pRoot"></select></div>
-            <div class="field"><label for="pSub">الشركة</label><select id="pSub"></select></div>
+            <div class="field"><label for="pSub">القسم أو الشركة</label><select id="pSub"></select></div>
+            <div class="field"><label for="pSup">المورّد</label><select id="pSup"></select></div>
             <div class="field"><label for="pUnit">الوحدة</label><select id="pUnit"><option value="piece">قطعة</option><option value="kg">كغم</option></select></div>
             <div class="field"><label for="pPrice">سعر البيع (دينار)</label><input id="pPrice" class="n" inputmode="decimal" autocomplete="off" style="direction:ltr;text-align:left"></div>
             <div class="field"><label for="pTax">ضريبة المبيعات</label><select id="pTax"><option value="taxed">خاضع</option><option value="zero">نسبة صفر</option><option value="exempt">معفى</option></select></div>
@@ -683,6 +685,7 @@ function shell(){
             <div class="field"><label for="pBar2">باركود إضافي</label><input id="pBar2" inputmode="numeric" autocomplete="off" placeholder="امسح ثم Enter" style="direction:ltr;text-align:left"></div>
           </div>
           <div class="chips" id="pCodes"></div>
+          <div id="pPacks"></div>
           <div class="sheet-foot" style="margin-top:12px">
             <span style="display:inline-flex;gap:16px;flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="pWeighted"> يُباع بالوزن على الميزان</label><label class="toggle"><input type="checkbox" id="pService"> خدمة — لا تدخل المخزون</label><label class="toggle"><input type="checkbox" id="pHidden"> مخفي عن موظفي البيع</label></span>
             <span style="display:inline-flex;gap:8px"><button type="button" class="btn sec" id="pCancel">إلغاء</button><button type="button" class="btn" id="pSave">حفظ (Enter)</button></span>
@@ -707,6 +710,8 @@ function shell(){
   $('#pNew').onclick = () => { resetForm(); $('#pName').focus(); };
   $('#pQ').oninput = e => { state.q = e.target.value; renderTable(); };
   $('#pShowHidden').onchange = e => { state.showHidden = e.target.checked; renderTable(); };
+  $('#pPacks').oninput = e => { const i = e.target.dataset.pk; if (i !== undefined) state.packs[i][e.target.dataset.f] = e.target.value; };
+  $('#pPacks').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.rmk !== undefined) state.packs.splice(Number(b.dataset.rmk), 1); else state.packs.push({code: '', label: '', qty: 1, price: ''}); renderPacks(); if (b.dataset.rmk === undefined) { const L = $('#pPacks').querySelectorAll('[data-f=code]'); L[L.length - 1].focus(); } };
   $('#pCodes').onclick = e => { const c = e.target.dataset.rm; if (c !== undefined) { state.codes = state.codes.filter(x => x !== c); renderCodes(); } };
   $('#tree').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; const id = b.dataset.id ? Number(b.dataset.id) : null;
     if (b.dataset.t === 'sel') { state.sel = id; renderTree(); renderTable(); if (!state.edit && id !== null) { const g = gById(id), r = rootOf(g); $('#pRoot').value = r.id; fillSub(g.parent_id === null ? '' : g.id); } }
@@ -724,16 +729,22 @@ function fillGroupSelects(){
 }
 function fillSub(val){
   const s = $('#pSub'), rid = Number($('#pRoot').value);
-  s.innerHTML = `<option value="">— بدون شركة —</option>` + kids(rid).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('') + `<option value="+">+ شركة جديدة…</option>`;
+  s.innerHTML = `<option value="">— بدون قسم —</option>` + kids(rid).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('') + `<option value="+">+ قسم أو شركة…</option>`;
   s.value = val && kids(rid).some(g => g.id == val) ? String(val) : '';
 }
+function fillSup(v){ $('#pSup').innerHTML = '<option value="">— حسب الشركة —</option>' + SUPS.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('#pSup').value = v && SUPS.some(x => x.id == v) ? String(v) : ''; }
 function taxBox(){ $('#pRateBox').style.visibility = $('#pTax').value === 'taxed' ? 'visible' : 'hidden'; }
 function renderCodes(){
   $('#pCodes').innerHTML = state.codes.length ? state.codes.map(c => `<span class="chip"><span class="num">${esc(c)}</span><button type="button" data-rm="${esc(c)}" aria-label="حذف الباركود">×</button></span>`).join('') : '<span class="muted" style="font-size:.82rem">بلا باركود</span>';
 }
+// a carton, or another kind of the same product: its own barcode, one stock; an empty price follows the product's price
+function renderPacks(){
+  const one = (k, i, f, ph, w) => `<td style="padding:3px"><input data-pk="${i}" data-f="${f}" value="${esc(k[f] ?? '')}" placeholder="${ph}" autocomplete="off" aria-label="${ph}" style="width:${w};min-width:0${f === 'label' ? '' : ';direction:ltr;text-align:left'}"${f === 'label' ? '' : ' inputmode="decimal"'}></td>`;
+  $('#pPacks').innerHTML = (state.packs.length ? `<div class="tablebox" style="margin-top:10px"><table><thead><tr><th>الباركود</th><th>الاسم</th><th>كم حبة فيها</th><th>السعر</th><th></th></tr></thead><tbody>${state.packs.map((k, i) => `<tr>${one(k, i, 'code', 'الباركود', '170px')}${one(k, i, 'label', 'مثل: كرتونة 40', '170px')}${one(k, i, 'qty', '1', '90px')}${one(k, i, 'price', 'مرتبط بالصنف', '120px')}<td><button type="button" class="icon-btn" data-rmk="${i}">حذف</button></td></tr>`).join('')}</tbody></table></div>` : '') + `<button type="button" class="ghost" style="margin-top:8px">+ كرتونة أو نوع آخر بنفس المخزون</button>`;
+}
 function resetForm(){
   if (!state.edit && $('#pRoot').value) { sticky.root = Number($('#pRoot').value); sticky.sub = $('#pSub').value; }
-  state.edit = null; state.codes = [];
+  state.edit = null; state.codes = []; state.packs = []; renderPacks(); fillSup('');
   $('#pName').value = ''; $('#pPrice').value = ''; $('#pScale').value = ''; $('#pBar2').value = ''; $('#pScan').value = '';
   $('#pUnit').value = sticky.unit; $('#pWeighted').checked = sticky.weighted; $('#pHidden').checked = false; $('#pService').checked = false;
   $('#pTax').value = sticky.tax_kind; $('#pRate').value = sticky.tax_rate; taxBox();
@@ -741,7 +752,7 @@ function resetForm(){
   $('#formTitle').innerHTML = '<b>صنف جديد</b>'; $('#formBox').classList.remove('editing'); $('#pErr').hidden = true; renderCodes();
 }
 function loadForm(p){
-  state.edit = p.id; state.codes = [...(p.barcodes||[])];
+  state.edit = p.id; state.codes = [...(p.barcodes||[])]; state.packs = (p.packs||[]).map(k => ({code: k.code, label: k.label, qty: Number(k.qty), price: k.price == null ? '' : Number(k.price)})); renderPacks(); fillSup(p.supplier_id);
   const g = gById(p.group_id), r = rootOf(g);
   $('#pName').value = p.name; $('#pPrice').value = Number(p.price) || ''; $('#pScale').value = p.scale_code || ''; $('#pBar2').value = ''; $('#pScan').value = '';
   $('#pUnit').value = p.unit; $('#pWeighted').checked = !!p.weighted; $('#pHidden').checked = !!p.hidden; $('#pService').checked = !!p.no_stock;
@@ -772,7 +783,8 @@ async function save(){
   const price = String($('#pPrice').value).replace(',', '.').trim();
   if (price !== '' && !(Number(price) >= 0)) { err.textContent = 'السعر غير صحيح'; err.hidden = false; $('#pPrice').focus(); return; }
   const payload = { id: state.edit, name: $('#pName').value, group_id: Number($('#pSub').value) || Number($('#pRoot').value), unit: $('#pUnit').value, weighted: $('#pWeighted').checked,
-    scale_code: digits($('#pScale').value), price: price === '' ? 0 : Number(price), tax_kind: $('#pTax').value, tax_rate: Number(String($('#pRate').value).replace(',', '.')) || 0, hidden: $('#pHidden').checked, no_stock: $('#pService').checked, barcodes: state.codes };
+    scale_code: digits($('#pScale').value), price: price === '' ? 0 : Number(price), tax_kind: $('#pTax').value, tax_rate: Number(String($('#pRate').value).replace(',', '.')) || 0, hidden: $('#pHidden').checked, no_stock: $('#pService').checked, barcodes: state.codes, supplier_id: $('#pSup').value || null,
+    packs: state.packs.filter(k => k.code || k.label).map(k => ({code: digits(k.code), label: String(k.label).trim(), qty: String(k.qty || 1).replace(',', '.'), price: String(k.price ?? '').replace(',', '.').trim()})) };
   const btn = $('#pSave'); btn.disabled = true;
   try {
     const r = await call(`br_save_product(${lit(JSON.stringify(payload))}::jsonb, ${lit(ACTOR)})`);
@@ -790,7 +802,7 @@ async function hide(p, h){
 function renderTree(){
   const row = (g, lvl) => `<div class="trow${state.sel === g.id ? ' on' : ''}${g.hidden ? ' hid' : ''}" style="padding-inline-start:${8 + lvl*18}px">
       <button type="button" class="tname" data-t="sel" data-id="${g.id}">${esc(g.name)}${g.hidden ? ' <span class="muted">(مخفية)</span>' : ''} <span class="cnt">${countIn(g.id)}</span></button>
-      ${lvl === 0 ? `<button type="button" class="icon-btn" data-t="add" data-id="${g.id}" title="شركة جديدة تحت ${esc(g.name)}">+ شركة</button>` : ''}<button type="button" class="icon-btn" data-t="edit" data-id="${g.id}" title="تعديل الاسم أو الإخفاء">✎</button></div>
+      ${lvl === 0 ? `<button type="button" class="icon-btn" data-t="add" data-id="${g.id}" title="قسم أو شركة تحت ${esc(g.name)}">+ قسم</button>` : ''}<button type="button" class="icon-btn" data-t="edit" data-id="${g.id}" title="تعديل الاسم أو الإخفاء">✎</button></div>
       ${kids(g.id).map(k => row(k, lvl + 1)).join('')}`;
   $('#tree').innerHTML = `<div class="trow${state.sel === null ? ' on' : ''}" style="padding-inline-start:8px"><button type="button" class="tname" data-t="sel">كل الأصناف <span class="cnt">${P.length}</span></button></div>
     ${roots().map(g => row(g, 0)).join('')}
@@ -800,14 +812,14 @@ function renderTable(flashId){
   const ids = state.sel === null ? null : under(state.sel), q = norm(state.q), qd = digits(state.q);
   const hiddenG = g => { while (g) { if (g.hidden) return true; g = gById(g.parent_id); } return false; };
   let rows = P.filter(p => (!ids || ids.includes(p.group_id)) && (state.showHidden || !(p.hidden || hiddenG(gById(p.group_id))))
-    && (!q || norm(p.name).includes(q) || (p.barcodes||[]).some(c => c.includes(qd)) || (p.scale_code||'') === qd || (p.code||'').startsWith(state.q.trim())));
+    && (!q || norm(p.name).includes(q) || (p.barcodes||[]).some(c => c.includes(qd)) || (p.packs||[]).some(k => k.code.includes(qd)) || (p.scale_code||'') === qd || (p.code||'').startsWith(state.q.trim())));
   rows.sort((a,b) => a.name.localeCompare(b.name, 'ar'));
   const total = rows.length, MAX = 400; rows = rows.slice(0, MAX);
   const sg = state.sel === null ? null : gById(state.sel);
   $('#listTitle').textContent = (sg ? (sg.parent_id !== null ? gById(sg.parent_id).name + ' ← ' : '') + sg.name : 'كل الأصناف') + ` · ${total} صنف`;
-  $('#listBox').innerHTML = total ? `<table id="tProducts"><thead><tr><th>الرقم</th><th>الباركود</th><th>الصنف</th><th>المجموعة</th><th>الشركة</th><th>الوحدة</th><th>رقم الميزان</th><th class="n">السعر</th><th>الضريبة</th><th>الحالة</th><th class="noexp"></th></tr></thead><tbody>
+  $('#listBox').innerHTML = total ? `<table id="tProducts"><thead><tr><th>الرقم</th><th>الباركود</th><th>الصنف</th><th>المجموعة</th><th>القسم</th><th>المورّد</th><th>الوحدة</th><th>رقم الميزان</th><th class="n">السعر</th><th>الضريبة</th><th>الحالة</th><th class="noexp"></th></tr></thead><tbody>
     ${rows.map(p => { const g = gById(p.group_id), r = rootOf(g), hid = p.hidden || hiddenG(g), codes = p.barcodes || [];
-      return `<tr data-row="${p.id}" class="${hid ? 'hidrow' : ''}"><td class="num" dir="ltr">${esc(p.code || '')}</td><td class="num">${esc(codes[0] || '—')}${codes.length > 1 ? ` <span class="muted">+${codes.length - 1}</span>` : ''}</td><td><b>${esc(p.name)}</b></td><td>${esc(r.name)}</td><td>${g.parent_id === null ? '—' : esc(g.name)}</td>
+      return `<tr data-row="${p.id}" class="${hid ? 'hidrow' : ''}"><td class="num" dir="ltr">${esc(p.code || '')}</td><td class="num">${esc(codes[0] || '—')}${codes.length > 1 ? ` <span class="muted">+${codes.length - 1}</span>` : ''}</td><td><b>${esc(p.name)}</b>${(p.packs||[]).map(k => `<br><small class="muted">${esc(k.label)} · ${k.price == null ? 'سعر مرتبط' : fmt(k.price, 3)}</small>`).join('')}</td><td>${esc(r.name)}</td><td>${g.parent_id === null ? '—' : esc(g.name)}</td><td>${esc(p.supplier || '—')}</td>
         <td>${UNIT[p.unit]}${p.weighted ? ' · ميزان' : ''}${p.no_stock ? ' · خدمة' : ''}</td><td class="num">${esc(p.scale_code || '—')}</td><td class="n">${fmt(p.price, 3)}</td><td>${taxText(p)}</td>
         <td>${hid ? '<span class="pill warn">مخفي</span>' : '<span class="pill good">ظاهر</span>'}</td>
         <td class="noexp"><span class="actions"><button type="button" class="icon-btn" data-p="edit" data-id="${p.id}">تعديل</button><button type="button" class="icon-btn" data-p="hide" data-id="${p.id}">${p.hidden ? 'إظهار' : 'إخفاء'}</button></span></td></tr>`; }).join('')}
@@ -818,7 +830,7 @@ const failBox = (e, again) => { main.innerHTML = `<div class="banner bad">${esc(
 let loaded = false;
 async function viewProducts(){
   if (!loaded) { let d; try { busy(true); d = await sqlJson('br_catalog()'); } catch (e) { failBox(e, viewProducts); return; } finally { busy(false); }
-    G = d.groups || []; P = d.products || []; COMPANIES = d.companies || []; loaded = true; }
+    G = d.groups || []; P = d.products || []; COMPANIES = d.companies || []; SUPS = d.suppliers || []; loaded = true; }
   state.edit = null;
   shell(); if (!sticky.root && roots().length) sticky.root = roots()[0].id;
   fillGroupSelects(); resetForm(); renderTree(); renderTable(); if (LEVEL === 'edit') $('#pScan').focus();
