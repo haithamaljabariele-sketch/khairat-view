@@ -498,13 +498,13 @@ nav.tabs,.px nav.tabs{padding-bottom:128px}
       <div style="display:flex;flex-direction:column;gap:2px"><h1>إدارة نقاط البيع <span style="font-weight:500;color:var(--muted);font-size:.95rem">· خيرات العز</span></h1>
       <small id="subtitle"></small></div></div><span class="controls"><button type="button" class="ghost" id="logout" hidden>خروج</button></span>
   </header>
-  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#sheets">أوراق الترحيل</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#boxes">مطابقة الصناديق</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#vanitems">تحويلات الجملة</a><a href="#todo">بانتظار القرار</a><a href="#counts">الجرد</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#scale">الميزان</a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#links">الروابط</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
+  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#sheets">أوراق الترحيل</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#boxes">مطابقة الصناديق</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#received">البضاعة المستلمة</a><a href="#vanitems">تحويلات الجملة</a><a href="#todo">بانتظار القرار</a><a href="#counts">الجرد</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#scale">الميزان</a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#links">الروابط</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
 <div id="busy" aria-hidden="true"></div>
 <div id="modal" dir="rtl" lang="ar"></div>
 <div class="toast" id="toast" dir="rtl" hidden></div>
-<script>window.KZ_GROUPS=[["البيع", ["sales", "sheets", "shifts", "cash", "boxes", "watch"]], ["الأصناف", ["products", "scale"]], ["الفروع", ["todo", "counts", "activity", "vanitems", "waste", "setup", "ips", "links"]], ["الإعدادات", ["users", "keys", "einv"]]];window.KZ_NAME="إدارة نقاط البيع";
+<script>window.KZ_GROUPS=[["البيع", ["sales", "sheets", "shifts", "cash", "boxes", "watch"]], ["الأصناف", ["products", "scale"]], ["الفروع", ["todo", "received", "counts", "activity", "vanitems", "waste", "setup", "ips", "links"]], ["الإعدادات", ["users", "keys", "einv"]]];window.KZ_NAME="إدارة نقاط البيع";
 // ================================================================ kz · pages in groups on the side, and a box that goes to any page by name (Ctrl+K)
 (function(){
   const G = window.KZ_GROUPS, nav = document.getElementById('tabs'), top = document.querySelector('header.top,.titlebar'); if (!nav || !top) return;
@@ -653,15 +653,24 @@ function groupModal(g, parentId, after){
   const title = g ? `تعديل «${esc(g.name)}»` : parent ? `قسم أو شركة تحت «${esc(parent.name)}»` : 'مجموعة رئيسية جديدة';
   openModal(`<h2>${title}</h2>
     <div class="field"><label for="g_name">${parent ? 'الاسم' : 'اسم المجموعة'}</label><input id="g_name" list="g_sugg" autocomplete="off" value="${esc(g ? g.name : '')}"><datalist id="g_sugg">${parent ? COMPANIES.map(c=>`<option value="${esc(c)}">`).join('') : ''}</datalist></div>
-    ${!g && parent ? `<div class="field"><label for="g_kind">النوع</label><select id="g_kind"><option value="sub">قسم (مثل: بهارات، معلبات) — بلا حساب</option><option value="company">شركة مورّدة — يُفتح لها حساب في المحاسبة</option></select></div>` : ''}
+    ${!g && parent ? `` : ''}${parent ? `<div class="field"><label>النوع</label><div style="display:grid;gap:8px">${[['sub', 'قسم فرعي', 'مثل: ألبان، بهارات، معلبات'], ['company', 'شركة', 'يُفتح لها حساب في المحاسبة وتظهر في البضاعة المستلمة']].map(([k, t, n]) => `<label class="toggle" style="align-items:flex-start"><input type="radio" name="g_kind" value="${k}" ${g && g.kind === k ? 'checked' : ''}> <span><b>${t}</b><br><span class="muted">${n}</span></span></label>`).join('')}</div></div>` : ''}
     ${g ? `<label class="toggle"><input type="checkbox" id="g_hidden" ${g.hidden?'checked':''}> مخفية عن موظفي البيع (مع كل أصنافها)</label>` : ''}`,
     async () => {
-      const p = g ? {id: g.id, name: $('#g_name').value, hidden: $('#g_hidden').checked} : {parent_id: parentId ?? null, name: $('#g_name').value, kind: $('#g_kind') ? $('#g_kind').value : undefined};
+      const kd = document.querySelector('[name=g_kind]:checked'); if (parent && !kd) throw {message: 'اختر النوع: قسم فرعي أو شركة'};
+      const p = g ? {id: g.id, name: $('#g_name').value, hidden: $('#g_hidden').checked} : {parent_id: parentId ?? null, name: $('#g_name').value}; if (kd) p.kind = kd.value;
       const r = await call(`br_save_group(${lit(JSON.stringify(p))}::jsonb, ${lit(ACTOR)})`);
       const i = G.findIndex(x => x.id == r.id); if (i >= 0) G[i] = r; else G.push(r);
       G.sort((a,b) => a.sort - b.sort || a.name.localeCompare(b.name, 'ar'));
       renderTree(); fillGroupSelects(); renderTable(); if (after) after(r); toast('حُفظ');
     });
+}
+// several products to this place in the tree at once
+function moveModal(g){
+  const on = new Set(), nz = norm; openModal(`<h2>نقل أصناف إلى «${esc(g.name)}»</h2><div class="field"><label for="mvQ">ابحث بالاسم أو المجموعة</label><input id="mvQ" autocomplete="off" placeholder="مثل: المراعي"></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px"><button type="button" class="ghost" id="mvAll">تحديد كل النتائج</button><b id="mvN"></b></div><div id="mvL" style="display:grid;gap:7px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:10px"></div><p class="muted" style="margin:8px 0 0">يتغيّر مكان الصنف ورقمه في الشجرة فقط. السعر والباركود ورقم الميزان والمخزون كما هي.</p>`,
+    async () => { if (!on.size) throw {message: 'اختر صنفاً واحداً على الأقل'}; const r = await call(`br_save_product_moves(${lit(JSON.stringify([...on]))}::jsonb, ${Number(g.id)}, ${lit(ACTOR)})`); toast(`نُقل ${r.n} صنف`); loaded = false; viewProducts(); });
+  const hits = () => { const q = nz($('#mvQ').value); return P.filter(p => p.group_id !== g.id && (!q || nz(p.name).includes(q) || nz((gById(p.group_id) || {}).name || '').includes(q))); };
+  const draw = () => { const L = hits(); $('#mvL').innerHTML = L.slice(0, 200).map(p => `<label class="toggle"><input type="checkbox" value="${p.id}" ${on.has(p.id) ? 'checked' : ''}> ${esc(p.name)} <span class="muted">${esc((gById(p.group_id) || {}).name || '')}</span></label>`).join('') || '<span class="muted">لا أصناف.</span>'; $('#mvN').textContent = on.size ? `محدَّد ${on.size}` : ''; $('#mvAll').hidden = !$('#mvQ').value.trim(); };
+  $('#mvQ').oninput = draw; $('#mvQ').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); }; $('#mvAll').onclick = () => { hits().forEach(p => on.add(p.id)); draw(); }; $('#mvL').onchange = e => { const i = Number(e.target.value); e.target.checked ? on.add(i) : on.delete(i); $('#mvN').textContent = on.size ? `محدَّد ${on.size}` : ''; }; draw();
 }
 function shell(){
   main.innerHTML = `<section class="view">
@@ -716,6 +725,7 @@ function shell(){
   $('#tree').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; const id = b.dataset.id ? Number(b.dataset.id) : null;
     if (b.dataset.t === 'sel') { state.sel = id; renderTree(); renderTable(); if (!state.edit && id !== null) { const g = gById(id), r = rootOf(g); $('#pRoot').value = r.id; fillSub(g.parent_id === null ? '' : g.id); } }
     else if (b.dataset.t === 'add') groupModal(null, id);
+    else if (b.dataset.t === 'mv') moveModal(gById(id));
     else if (b.dataset.t === 'edit') groupModal(gById(id)); };
   $('#listBox').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = P.find(x => x.id == b.dataset.id); if (!p) return;
     if (b.dataset.p === 'edit') { loadForm(p); $('#pName').focus(); window.scrollTo({top: 0, behavior: 'smooth'}); }
@@ -729,8 +739,8 @@ function fillGroupSelects(){
 }
 function fillSub(val){
   const s = $('#pSub'), rid = Number($('#pRoot').value);
-  s.innerHTML = `<option value="">— بدون قسم —</option>` + kids(rid).map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('') + `<option value="+">+ قسم أو شركة…</option>`;
-  s.value = val && kids(rid).some(g => g.id == val) ? String(val) : '';
+  s.innerHTML = `<option value="">— بدون قسم —</option>` + kids(rid).map(g => `<option value="${g.id}">${esc(g.name)}</option>` + kids(g.id).map(k => `<option value="${k.id}">${esc(g.name)} ← ${esc(k.name)}</option>`).join('')).join('') + `<option value="+">+ قسم أو شركة…</option>`;
+  s.value = val && Number(val) !== rid && under(rid).includes(Number(val)) ? String(val) : '';
 }
 function fillSup(v){ $('#pSup').innerHTML = '<option value="">— حسب الشركة —</option>' + SUPS.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('#pSup').value = v && SUPS.some(x => x.id == v) ? String(v) : ''; }
 function taxBox(){ $('#pRateBox').style.visibility = $('#pTax').value === 'taxed' ? 'visible' : 'hidden'; }
@@ -802,7 +812,7 @@ async function hide(p, h){
 function renderTree(){
   const row = (g, lvl) => `<div class="trow${state.sel === g.id ? ' on' : ''}${g.hidden ? ' hid' : ''}" style="padding-inline-start:${8 + lvl*18}px">
       <button type="button" class="tname" data-t="sel" data-id="${g.id}">${esc(g.name)}${g.hidden ? ' <span class="muted">(مخفية)</span>' : ''} <span class="cnt">${countIn(g.id)}</span></button>
-      ${lvl === 0 ? `<button type="button" class="icon-btn" data-t="add" data-id="${g.id}" title="قسم أو شركة تحت ${esc(g.name)}">+ قسم</button>` : ''}<button type="button" class="icon-btn" data-t="edit" data-id="${g.id}" title="تعديل الاسم أو الإخفاء">✎</button></div>
+      ${lvl < 2 && (lvl === 0 || g.kind === 'sub') ? `<button type="button" class="icon-btn" data-t="add" data-id="${g.id}" title="إضافة قسم أو شركة تحت ${esc(g.name)}" aria-label="إضافة قسم أو شركة">${lvl ? '+' : '+ قسم / شركة'}</button>` : ''}${lvl ? `<button type="button" class="icon-btn" data-t="mv" data-id="${g.id}" title="نقل أصناف إلى ${esc(g.name)}">نقل إليه</button>` : ''}<button type="button" class="icon-btn" data-t="edit" data-id="${g.id}" title="تعديل الاسم أو الإخفاء">✎</button></div>
       ${kids(g.id).map(k => row(k, lvl + 1)).join('')}`;
   $('#tree').innerHTML = `<div class="trow${state.sel === null ? ' on' : ''}" style="padding-inline-start:8px"><button type="button" class="tname" data-t="sel">كل الأصناف <span class="cnt">${P.length}</span></button></div>
     ${roots().map(g => row(g, 0)).join('')}
@@ -1018,20 +1028,26 @@ async function viewCash(C){
 async function viewSetup(B){
   if (!B) { try { busy(true); B = await sqlJson('br_setup()'); } catch (e) { failBox(e, () => viewSetup()); return; } finally { busy(false); } }
   main.innerHTML = `<section class="view"><div class="sec-head"><div><h2>إعدادات الفروع</h2><p>الشركات التي تشتري منها الفروع، أنواع مصاريف الفروع، ومن يحقّ له رؤية مخزون فرعه من موقع الهاتف.</p></div></div>
-    <div class="grid2"><div><div class="sec-head"><div><h3>الشركات (الموردون)</h3><p>«نقدي»: يُخصم ثمن المشتريات من نقد الكاشير. «ذمم»: يُسجَّل على حساب الشركة ولا يمسّ النقد.</p></div><button class="btn" type="button" data-s="sup">+ شركة</button></div>
-      ${B.suppliers.length ? `<div class="tablebox"><table><thead><tr><th>الشركة</th><th>الدفع</th><th>الحالة</th><th></th></tr></thead><tbody>${B.suppliers.map(x => `<tr class="${x.active ? '' : 'hidrow'}"><td><b>${esc(x.name)}</b></td><td>${x.pay === 'cash' ? '<span class="pill warn">نقدي</span>' : '<span class="pill good">ذمم</span>'}</td><td>${x.active ? 'فعّالة' : 'موقوفة'}</td><td><button type="button" class="icon-btn" data-s="sup" data-id="${x.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="panel empty">لا شركات بعد.</div>'}</div>
+    <div class="grid2"><div><div class="sec-head"><div><h3>الشركات (الموردون)</h3><p>«نقدي»: يُخصم ثمن المشتريات من نقد الكاشير. «ذمم»: يُسجَّل على حساب الشركة ولا يمسّ النقد. الموظف يرى عند الاستلام أصناف الشركة المربوطة بها فقط.</p></div><button class="btn" type="button" data-s="sup">+ شركة</button></div>
+      ${B.suppliers.length ? `<div class="tablebox"><table><thead><tr><th>الشركة</th><th>الدفع</th><th>الأصناف</th><th>الحالة</th><th></th></tr></thead><tbody>${B.suppliers.map(x => `<tr class="${x.active ? '' : 'hidrow'}"><td><b>${esc(x.name)}</b></td><td>${x.pay === 'cash' ? '<span class="pill warn">نقدي</span>' : '<span class="pill good">ذمم</span>'}</td><td>${x.n ? `<span class="num">${x.n}</span> صنف` : '<span class="pill warn">غير مربوطة — كل الأصناف</span>'}</td><td>${x.active ? 'فعّالة' : 'موقوفة'}</td><td><button type="button" class="icon-btn" data-s="sup" data-id="${x.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="panel empty">لا شركات بعد.</div>'}</div>
       <div><div class="sec-head"><div><h3>أنواع مصاريف الفروع</h3><p>يختار الموظف النوع عند إدخال المصروف؛ المصروف يُخصم من النقد الذي بعهدته.</p></div><button class="btn" type="button" data-s="exp">+ نوع</button></div>
       <div class="tablebox"><table><thead><tr><th>النوع</th><th>الحالة</th><th></th></tr></thead><tbody>${B.expense_types.map(x => `<tr class="${x.active ? '' : 'hidrow'}"><td><b>${esc(x.name)}</b></td><td>${x.active ? 'فعّال' : 'موقوف'}</td><td><button type="button" class="icon-btn" data-s="exp" data-id="${x.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div></div></div>
     <div><div class="sec-head"><div><h3>رؤية مخزون الفرع</h3><p>من تُفعَّل له يرى من هاتفه رصيد كل صنف في فرعه، ويرى رصيد الدفتر أثناء الجرد. بدونها يجرد دون أن يرى الدفتر.</p></div></div>
       <div class="panel" style="display:flex;flex-wrap:wrap;gap:8px 22px">${B.users.map(u => `<label class="toggle"><input type="checkbox" data-stock="${u.id}" ${u.stock ? 'checked' : ''}> ${esc(u.name)}</label>`).join('') || '<span class="muted">لا حسابات.</span>'}</div></div></section>`;
   const v = main.querySelector('.view');
   v.onchange = async e => { const id = e.target.dataset.stock; if (!id) return; try { await call(`br_set_perm(${Number(id)}, 'stock', ${e.target.checked ? 'true' : 'false'}, ${lit(ACTOR)})`); toast('حُفظ'); } catch (x) { toast(cleanError(x)); e.target.checked = !e.target.checked; } };
-  v.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; const sup = b.dataset.s === 'sup', x = (sup ? B.suppliers : B.expense_types).find(z => z.id == b.dataset.id);
+  v.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; const sup = b.dataset.s === 'sup', x = (sup ? B.suppliers : B.expense_types).find(z => z.id == b.dataset.id), gs = new Set(x && x.groups || []), ps = new Set(x && x.products || []), auto = new Set(x && x.auto || []), T0 = B.tree || [];
     openModal(`<h2>${x ? 'تعديل' : sup ? 'شركة جديدة' : 'نوع مصروف جديد'}</h2><div class="field"><label for="s_name">${sup ? 'اسم الشركة' : 'نوع المصروف'}</label><input id="s_name" autocomplete="off" value="${esc(x ? x.name : '')}"></div>
       ${sup ? `<div class="field"><label for="s_pay">طريقة الدفع</label><select id="s_pay"><option value="credit" ${x && x.pay === 'credit' ? 'selected' : ''}>ذمم — لا يمسّ النقد</option><option value="cash" ${x && x.pay === 'cash' ? 'selected' : ''}>نقدي — يُخصم من نقد الكاشير</option></select></div>` : ''}
+      ${sup ? '<div class="field"><label for="s_q">أصناف الشركة</label><p class="muted" style="margin:0 0 6px">علّم مجموعة كاملة، أو ابحث عن أصناف معينة. بلا ربط: تظهر للموظف كل الأصناف.</p><div id="s_tree" style="max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:6px"></div><input id="s_q" autocomplete="off" placeholder="ابحث عن صنف لإضافته" style="margin-top:8px"><div id="s_hit" style="display:grid;gap:6px;max-height:190px;overflow:auto;margin-top:6px"></div><p class="muted" id="s_n" style="margin:6px 0 0"></p></div>' : ''}
       ${x ? `<label class="toggle"><input type="checkbox" id="s_act" ${x.active ? 'checked' : ''}> ${sup ? 'فعّالة' : 'فعّال'}</label>` : ''}`,
-      async () => { const p = {id: x ? x.id : null, name: $('#s_name').value, active: x ? $('#s_act').checked : true}; if (sup) p.pay = $('#s_pay').value;
-        viewSetup(await call(`${sup ? 'br_save_supplier' : 'br_save_expense_type'}(${lit(JSON.stringify(p))}::jsonb, ${lit(ACTOR)})`)); toast('حُفظ'); }); };
+      async () => { const p = {id: x ? x.id : null, name: $('#s_name').value, active: x ? $('#s_act').checked : true}; if (sup) { p.pay = $('#s_pay').value; p.groups = [...gs]; p.products = [...ps]; }
+        viewSetup(await call(`${sup ? 'br_save_supplier' : 'br_save_expense_type'}(${lit(JSON.stringify(p))}::jsonb, ${lit(ACTOR)})`)); toast('حُفظ'); });
+    if (sup) { const nz = t => String(t || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase(), below = id => [id, ...T0.filter(g => g.p === id).flatMap(g => below(g.id))];
+      const show = () => { const on = new Set([...gs, ...auto].flatMap(below)), walk = (p, d) => T0.filter(g => (g.p || null) === p).map(g => { const a = auto.has(g.id), up = !a && !gs.has(g.id) && on.has(g.id); return `<label class="toggle" style="margin-inline-start:${d * 20}px"><input type="checkbox" data-tg="${g.id}" ${on.has(g.id) ? 'checked' : ''} ${a || up ? 'disabled' : ''}> ${esc(g.name)}${a ? ' <span class="muted">من الشجرة</span>' : ''}</label>` + walk(g.id, d + 1); }).join('');
+        $('#s_tree').innerHTML = walk(null, 0); const q = nz($('#s_q').value.trim()), L = q ? B.goods.filter(p => nz(p.name).includes(q)).slice(0, 40) : B.goods.filter(p => ps.has(p.id));
+        $('#s_hit').innerHTML = L.map(p => `<label class="toggle"><input type="checkbox" data-tp="${p.id}" ${ps.has(p.id) || on.has(p.g) ? 'checked' : ''} ${on.has(p.g) ? 'disabled' : ''}> ${esc(p.name)}</label>`).join('') || (q ? '<span class="muted">لا صنف بهذا الاسم.</span>' : ''); const n = B.goods.filter(p => on.has(p.g) || ps.has(p.id)).length; $('#s_n').textContent = n ? `مربوط بها ${n} صنف` : 'غير مربوطة بأصناف'; };
+      $('#s_q').oninput = show; $('#s_q').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); }; $('#s_tree').onchange = e => { const i = Number(e.target.dataset.tg); e.target.checked ? gs.add(i) : gs.delete(i); show(); }; $('#s_hit').onchange = e => { const i = Number(e.target.dataset.tp); e.target.checked ? ps.add(i) : ps.delete(i); show(); }; show(); } };
 }
 const watch = { from: null, to: null, loc: '' };
 async function viewWatch(){
@@ -1435,6 +1451,25 @@ async function boxesPng(D, month){
 }
 const fileBtns = (k, t) => `<button class="btn${canSend(t) ? ' sec' : ''}" type="button" data-f="save">${k}</button>${canSend(t) ? '<button class="btn" type="button" data-f="send">مشاركة واتساب</button>' : ''}`;
 function bindFile(box, make, name, title){ box.querySelectorAll('[data-f]').forEach(b => { b.onclick = async e => { e.stopPropagation(); const t = b.textContent; b.disabled = true; b.textContent = 'جارٍ التجهيز…'; try { const f = await make(); if (b.dataset.f === 'send') await sendFile(name, f, title); else if (await saveFile(name, f)) toast('نزل الملف'); } catch (x) { toast(cleanError(x)); } finally { if (b.isConnected) { b.disabled = false; b.textContent = t; } } }; }); }
+// ---- the goods received and their receipts, every branch
+const rcv = {from: '', to: '', branch: '', sup: ''};
+async function viewReceived(){
+  if (!rcv.from) rcv.from = rcv.to = todayIso(); let L, D; try { busy(true); [L, D] = await Promise.all([sqlJson(`br_purchases_list(${lit(rcv.from)}::date, ${lit(rcv.to)}::date, null)`), sqlJson(`br_day_sheets(${lit(rcv.to)}::date)`)]); } catch (e) { failBox(e, viewReceived); return; } finally { busy(false); }
+  const sups = [...new Map(L.map(x => [x.supplier_id, x.supplier])).entries()], S = L.filter(x => (!rcv.branch || x.branch === rcv.branch) && (!rcv.sup || x.supplier_id == rcv.sup)), ok = S.filter(x => !x.cancelled), sum = a => fmt(a.reduce((t, x) => t + Number(x.total), 0), 3), one = rcv.from === rcv.to;
+  const ST = x => x.cancelled ? `<span class="pill bad">ملغاة</span> <span class="muted">${esc(x.cancelled)}</span>` : x.entry === 'posted' ? '<span class="pill good">مرحّلة في المحاسبة</span>' : x.entry === 'rejected' ? '<span class="pill bad">رفضتها المحاسبة</span>' : x.entry === 'draft' ? '<span class="pill warn">بانتظار المحاسبة</span>' : Number(x.total) ? '' : '<span class="pill warn">بلا مجموع</span>';
+  const card = x => `<div class="panel" style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px${x.cancelled ? ';opacity:.6' : ''}"><div><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(x.supplier)}</b><b class="num" style="font-size:1.15rem">${Number(x.total) ? fmt(x.total, 3) : '—'}</b></div><div class="muted" style="margin:2px 0 8px">${esc(x.branch)} · ${esc(x.by)} · <span class="num">${stamp(x.at)}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="pill ${x.pay === 'cash' ? 'warn' : 'good'}">${x.pay === 'cash' ? 'نقدي' : 'ذمم'}</span>${ST(x)}${x.invoice_no ? ` <span class="muted">فاتورة <span class="num">${esc(x.invoice_no)}</span></span>` : ''}</div>
+      <table style="width:100%"><tbody>${(x.lines || []).map(l => `<tr><td style="white-space:normal">${esc(l.name)}</td><td class="n">${Number(l.qty)} ${l.unit === 'kg' ? 'كغم' : ''}</td></tr>`).join('')}</tbody></table>${x.edited_at ? `<div class="muted" style="margin-top:6px">عدّلها ${esc(x.edited_by || '')} · <span class="num">${stamp(x.edited_at)}</span></div>` : ''}</div>
+      <div style="display:grid;place-items:center;text-align:center;min-height:130px">${x.photo_id ? `<button type="button" data-rp="${x.photo_id}" aria-label="تكبير إيصال ${esc(x.supplier)}" style="border:0;background:none;padding:0;cursor:zoom-in"><span class="muted">جارٍ تحميل الصورة…</span></button>` : x.cancelled ? '' : `<span class="pill ${x.late ? 'bad' : 'warn'}" style="white-space:normal">${x.late ? 'الإيصال متأخر' : 'لم يُصوَّر بعد'}</span>`}</div></div>`;
+  main.innerHTML = `<section class="view"><div class="sec-head"><div><h2>البضاعة المستلمة</h2></div><span class="controls">${one ? '<button class="btn sec" type="button" data-rd="-1" aria-label="اليوم السابق">→</button>' : ''}<span class="toggle">من <input type="date" id="rcF" value="${esc(rcv.from)}" max="${todayIso()}"></span><span class="toggle">إلى <input type="date" id="rcT" value="${esc(rcv.to)}" max="${todayIso()}"></span>${one ? `<button class="btn sec" type="button" data-rd="1" aria-label="اليوم التالي" ${rcv.to >= todayIso() ? 'disabled' : ''}>←</button>` : ''}
+      <select id="rcB" aria-label="الفرع"><option value="">كل الفروع</option>${D.branches.map(b => `<option ${rcv.branch === b.name ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select><select id="rcS" aria-label="الشركة"><option value="">كل الشركات</option>${sups.map(([i, n]) => `<option value="${i}" ${rcv.sup == i ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></span></div>
+    <div class="panel" style="display:flex;gap:24px;flex-wrap:wrap"><span>الإيصالات <b class="num">${ok.length}</b></span><span>ذمم <b class="num">${sum(ok.filter(x => x.pay !== 'cash'))}</b></span><span>نقدي <b class="num">${sum(ok.filter(x => x.pay === 'cash'))}</b></span><span>المجموع <b class="num">${sum(ok)}</b></span><span>بلا صورة <b class="num">${ok.filter(x => !x.photo_id).length}</b></span></div>
+    ${S.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:16px;align-items:start">${S.map(card).join('')}</div>` : '<div class="panel empty">لا بضاعة مستلمة في هذه المدة.</div>'}</section>`;
+  const v = main.querySelector('.view'), go = o => { Object.assign(rcv, o); if (rcv.to < rcv.from) rcv.to = rcv.from; viewReceived(); };
+  $('#rcF').onchange = e => { if (e.target.value) go(one ? {from: e.target.value, to: e.target.value > rcv.to ? e.target.value : rcv.to} : {from: e.target.value}); }; $('#rcT').onchange = e => { if (e.target.value) go({to: e.target.value, from: e.target.value < rcv.from ? e.target.value : rcv.from}); }; $('#rcB').onchange = e => go({branch: e.target.value}); $('#rcS').onchange = e => go({sup: e.target.value});
+  v.onclick = e => { const g = e.target.closest('[data-rd]'); if (g) { const d = new Date(rcv.from + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + Number(g.dataset.rd)); const s = d.toISOString().slice(0, 10); return go({from: s, to: s}); } const b = e.target.closest('[data-rp]'), im = b && b.querySelector('img'); if (!im) return; const m = $('#modal'); m.innerHTML = `<div class="overlay" role="dialog" aria-modal="true"><div class="sheet" style="width:min(900px,100%)"><img alt="الإيصال" src="${im.src}" style="max-width:100%"><div class="sheet-foot"><button type="button" class="btn" id="pX">إغلاق</button></div></div></div>`; $('#pX').onclick = () => { m.innerHTML = ''; }; };
+  // a photo loads when its receipt comes into sight
+  const see = new IntersectionObserver(es => es.forEach(async q => { if (!q.isIntersecting) return; const b = q.target; see.unobserve(b); try { const d = await sqlJson(`to_jsonb(br_photo(${Number(b.dataset.rp)}))`); if (b.isConnected) b.innerHTML = `<img alt="الإيصال" src="data:image/jpeg;base64,${d}" style="max-width:100%;max-height:300px;border-radius:6px">`; } catch (x) { if (b.isConnected) b.innerHTML = '<span class="muted">تعذّر تحميل الصورة</span>'; } }), {rootMargin: '300px'}); v.querySelectorAll('[data-rp]').forEach(b => see.observe(b));
+}
 // ---- every branch's closing sheet of a day, with the card slip beside it
 const sh = {day: ''};
 async function viewSheets(){
@@ -1451,7 +1486,7 @@ async function viewSheets(){
   const got = {}, photo = id => got[id] || (got[id] = sqlJson(`to_jsonb(br_photo(${Number(id)}))`).catch(x => { delete got[id]; throw x; })); if ($('#shF')) bindFile($('#shF'), () => sheetsPdf(D, photo), `sheets-${sh.day}.pdf`, `أوراق ترحيل الفروع ${pxDay(sh.day)}`);
   v.querySelectorAll('[data-vp]').forEach(async b => { try { const d = await photo(b.dataset.vp); if (b.isConnected) b.innerHTML = `<img alt="ورقة تسوية الفيزا" src="data:image/jpeg;base64,${d}" style="max-width:100%;max-height:320px">`; } catch (x) { if (b.isConnected) b.innerHTML = '<span class="muted">تعذّر تحميل الصورة</span>'; } });
 }
-const VIEWS = { links: viewLinks, sheets: viewSheets, counts: viewCounts, todo: viewTodo, scale: viewScale, watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), boxes: viewBoxes, vanitems: viewVanItems, setup: () => viewSetup(), activity: viewActivity };
+const VIEWS = { links: viewLinks, sheets: viewSheets, counts: viewCounts, todo: viewTodo, scale: viewScale, watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), boxes: viewBoxes, vanitems: viewVanItems, setup: () => viewSetup(), activity: viewActivity, received: viewReceived };
 function route(){
   if (!TOK || !LEVEL) return;
   const h = (location.hash || '#products').slice(1), v = VIEWS[h] && may(h) ? h : 'products';
@@ -1472,7 +1507,7 @@ window.addEventListener('hashchange', route);
 function load(){ route(); wasteBadge(); }
 window.__br = { get P(){ return P; }, get G(){ return G; }, get A(){ return A; } };
 $('#brandLogo').src = LOGO;
-const VIEW_TABS = ['products', 'scale', 'sales', 'shifts', 'cash', 'boxes', 'vanitems', 'watch', 'activity', 'waste', 'einv', 'todo', 'sheets', 'links'];
+const VIEW_TABS = ['products', 'scale', 'sales', 'shifts', 'cash', 'boxes', 'vanitems', 'received', 'watch', 'activity', 'waste', 'einv', 'todo', 'sheets', 'links'];
 function may(t){ return LEVEL === 'edit' || VIEW_TABS.includes(t); }
 function setLevel(l, name){ LEVEL = l; document.documentElement.classList.toggle('ro', l !== 'edit'); $('#subtitle').textContent = `${name || ''} · ${l === 'edit' ? 'تعديل كامل' : 'عرض فقط'}`; $('#logout').hidden = false; $('#tabs').hidden = false;
   document.querySelectorAll('#tabs a').forEach(a => { a.hidden = !may(a.getAttribute('href').slice(1)); }); }
