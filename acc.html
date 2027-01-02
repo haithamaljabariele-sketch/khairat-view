@@ -846,7 +846,7 @@ X.views.trial = () => {
       ${d.rows.map(r => { o += num(r.opening); c += num(r.closing); return `<tr data-led="${esc(r.code)}" style="cursor:pointer"><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td class="n">${bal(r.opening)}</td><td class="n">${num(r.debit) ? jd(r.debit) : ''}</td><td class="n">${num(r.credit) ? jd(r.credit) : ''}</td><td class="n">${bal(r.closing)}</td></tr>`; }).join('')}
       <tr class="xtot"><td></td><td><b>المجموع</b></td><td class="n">${bal(o)}</td><td class="n"><b>${jd(d.debit)}</b></td><td class="n"><b>${jd(d.credit)}</b></td><td class="n">${bal(c)}</td></tr></tbody></table></div>` : '<div class="empty">لا قيود مرحّلة في هذه الفترة.</div>'}</div>`;
 };
-async function xReload(){ try { $('#status').textContent = 'جارٍ التحميل…'; await X.loads[current()](); } catch(ex) { toast(cleanError(ex)); } $('#status').textContent = ''; render(); }
+async function xReload(){ const v = current(); try { $('#status').textContent = 'جارٍ التحميل…'; await X.loads[v](); } catch(ex) { if (v === current()) toast(cleanError(ex)); } $('#status').textContent = ''; if (v === current()) render(); }
 function openLedger(id){ L.acc = id; store.set('ac_led_acc', id); const a = S.byId.get(id); if (a) recent('led:' + id, 'أستاذ ' + a.name, 'acc'); if (current() === 'ledger') xReload(); else location.hash = 'ledger'; }
 document.addEventListener('change', e => {
   const t = e.target, v = current();
@@ -1632,7 +1632,11 @@ document.addEventListener('submit', async e => {
     toast('حُفظ الحساب'); render();
   } catch(ex) { err.textContent = cleanError(ex); err.hidden = false; btn.disabled = false; btn.textContent = 'حفظ'; }
 });
-addEventListener('hashchange', async () => { try { if (current() === 'log') await loadLog(); if (current() === 'entries') await loadEntries(); if (current() === 'tree' && S.stale) { S.stale = false; await loadTree(); } if (current() === 'users') await loadUsers(); if (X.loads[current()]) await X.loads[current()](); } catch(ex) { toast(cleanError(ex)); } render(); });
+// the page that was pressed last is the one that opens; one that was left while loading never draws over it
+let NAVN = 0;
+addEventListener('hashchange', async () => { const n = ++NAVN, v = current(), m = $('#main'); navMark(); m.style.opacity = '.45'; m.style.pointerEvents = 'none';
+  try { if (v === 'log') await loadLog(); if (v === 'entries') await loadEntries(); if (v === 'tree' && S.stale) { S.stale = false; await loadTree(); } if (v === 'users') await loadUsers(); if (X.loads[v]) await X.loads[v](); } catch(ex) { if (n === NAVN) toast(cleanError(ex)); }
+  if (n !== NAVN) return; m.style.opacity = m.style.pointerEvents = ''; render(); });
 document.body.classList.add('px'); $('#brandLogo').src = LOGO;
 boot();
 
