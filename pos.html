@@ -498,13 +498,13 @@ nav.tabs,.px nav.tabs{padding-bottom:128px}
       <div style="display:flex;flex-direction:column;gap:2px"><h1>إدارة نقاط البيع <span style="font-weight:500;color:var(--muted);font-size:.95rem">· خيرات العز</span></h1>
       <small id="subtitle"></small></div></div><span class="controls"><button type="button" class="ghost" id="logout" hidden>خروج</button></span>
   </header>
-  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#sheets">أوراق الترحيل</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#boxes">مطابقة الصناديق</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#received">البضاعة المستلمة</a><a href="#companies">الشركات</a><a href="#vanitems">تحويلات الجملة</a><a href="#todo">بانتظار القرار</a><a href="#counts">الجرد</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#scale">الميزان</a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#links">الروابط</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
+  <nav class="tabs" id="tabs"><a href="#products">الأصناف</a><a href="#sales">مبيعات الكاشير</a><a href="#sheets">أوراق الترحيل</a><a href="#shifts">فتح وإغلاق نقطة البيع</a><a href="#cash">النقد والعهدة</a><a href="#boxes">مطابقة الصناديق</a><a href="#watch">مرتجعات وأسعار</a><a href="#activity">حركة الفروع</a><a href="#enter">إدخال في الفروع</a><a href="#received">البضاعة المستلمة</a><a href="#companies">الشركات</a><a href="#vanitems">تحويلات الجملة</a><a href="#todo">بانتظار القرار</a><a href="#counts">الجرد</a><a href="#waste">التوالف والفروقات<span id="wasteN"></span></a><a href="#scale">الميزان</a><a href="#users">الحسابات</a><a href="#ips">إنترنت الفروع</a><a href="#setup">إعدادات الفروع</a><a href="#links">الروابط</a><a href="#keys">مفاتيح شاشة البيع</a><a href="#einv">الفوترة</a></nav>
   <main id="main"><div class="panel empty">جارٍ الاتصال بقاعدة البيانات…</div></main>
 </div>
 <div id="busy" aria-hidden="true"></div>
 <div id="modal" dir="rtl" lang="ar"></div>
 <div class="toast" id="toast" dir="rtl" hidden></div>
-<script>window.KZ_GROUPS=[["البيع", ["sales", "sheets", "shifts", "cash", "boxes", "watch"]], ["الأصناف", ["products", "scale"]], ["الفروع", ["todo", "received", "companies", "counts", "activity", "vanitems", "waste", "setup", "ips", "links"]], ["الإعدادات", ["users", "keys", "einv"]]];window.KZ_NAME="إدارة نقاط البيع";
+<script>window.KZ_GROUPS=[["البيع", ["sales", "sheets", "shifts", "cash", "boxes", "watch"]], ["الأصناف", ["products", "scale"]], ["الفروع", ["todo", "enter", "received", "companies", "counts", "activity", "vanitems", "waste", "setup", "ips", "links"]], ["الإعدادات", ["users", "keys", "einv"]]];window.KZ_NAME="إدارة نقاط البيع";
 // ================================================================ kz · pages in groups on the side, and a box that goes to any page by name (Ctrl+K)
 (function(){
   const G = window.KZ_GROUPS, nav = document.getElementById('tabs'), top = document.querySelector('header.top,.titlebar'); if (!nav || !top) return;
@@ -1479,6 +1479,18 @@ async function viewReceived(){
   // a photo loads when its receipt comes into sight
   const see = new IntersectionObserver(es => es.forEach(async q => { if (!q.isIntersecting) return; const b = q.target; see.unobserve(b); try { const d = await sqlJson(`to_jsonb(br_photo(${Number(b.dataset.rp)}))`); if (b.isConnected) b.innerHTML = `<img alt="الإيصال" src="data:image/jpeg;base64,${d}" style="max-width:100%;max-height:300px;border-radius:6px">`; } catch (x) { if (b.isConnected) b.innerHTML = '<span class="muted">تعذّر تحميل الصورة</span>'; } }), {rootMargin: '300px'}); v.querySelectorAll('[data-rp]').forEach(b => see.observe(b));
 }
+// ---- the staff app of any branch, for the branches manager: goods, transfers, counts, waste, expenses
+const ent = {loc: 0};
+async function viewEnter(){
+  let D; try { busy(true); D = await sqlJson(`br_day_sheets(${lit(todayIso())}::date)`); } catch (e) { failBox(e, viewEnter); return; } finally { busy(false); }
+  main.innerHTML = `<section class="view"><div class="sec-head"><div><h2>إدخال وتعديل في الفروع</h2><p>اختر الفرع، وتفتح كل شاشاته باسمك: بضاعة مستلمة وتعديلها، تحويلات، جرد، توالف ومصاريف. النقدي الذي تدخله هنا يُخصم من عهدتك أنت.</p></div><span class="controls">${D.branches.map(b => `<button type="button" class="btn${ent.loc === b.id ? '' : ' sec'}" data-eb="${b.id}" aria-pressed="${ent.loc === b.id}">${esc(b.name)}</button>`).join('')}</span></div><div id="enB">${ent.loc ? '' : '<div class="panel empty">اختر الفرع من الأعلى.</div>'}</div></section>`;
+  const open = async id => { ent.loc = id; main.querySelectorAll('[data-eb]').forEach(b => { const on = Number(b.dataset.eb) === id; b.classList.toggle('sec', !on); b.setAttribute('aria-pressed', String(on)); });
+    try { busy(true); const s = await rpc('posw_branch_session', {p_token: TOK, p_location: id}); localStorage.setItem('mgr_session', JSON.stringify(s)); if (!$('#enB')) return;
+      const base = location.pathname.includes('/khairat-view/') ? '../khairat-pos/m/' : 'm/'; $('#enB').innerHTML = `<iframe title="شاشات فرع ${esc(s.branch.name)}" src="${base}index.html?by=manager&b=${id}" style="width:100%;max-width:760px;height:calc(100vh - 190px);min-height:520px;border:1px solid var(--line);border-radius:8px;display:block;margin:0 auto;background:#fff"></iframe>`; }
+    catch (e) { ent.loc = 0; if ($('#enB')) $('#enB').innerHTML = `<div class="err">${esc(cleanError(e))}</div>`; } finally { busy(false); } };
+  main.querySelector('.controls').onclick = e => { const b = e.target.closest('[data-eb]'); if (b) open(Number(b.dataset.eb)); }; if (ent.loc) open(ent.loc);
+}
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data || !e.data.kz || !e.data.ended) return; const f = document.querySelector('#enB iframe'); if (f && e.source === f.contentWindow) { ent.loc = 0; viewEnter(); } });
 // ---- every branch's closing sheet of a day, with the card slip beside it
 const sh = {day: ''};
 async function viewSheets(){
@@ -1495,7 +1507,7 @@ async function viewSheets(){
   const got = {}, photo = id => got[id] || (got[id] = sqlJson(`to_jsonb(br_photo(${Number(id)}))`).catch(x => { delete got[id]; throw x; })); if ($('#shF')) bindFile($('#shF'), () => sheetsPdf(D, photo), `sheets-${sh.day}.pdf`, `أوراق ترحيل الفروع ${pxDay(sh.day)}`);
   v.querySelectorAll('[data-vp]').forEach(async b => { try { const d = await photo(b.dataset.vp); if (b.isConnected) b.innerHTML = `<img alt="ورقة تسوية الفيزا" src="data:image/jpeg;base64,${d}" style="max-width:100%;max-height:320px">`; } catch (x) { if (b.isConnected) b.innerHTML = '<span class="muted">تعذّر تحميل الصورة</span>'; } });
 }
-const VIEWS = { links: viewLinks, sheets: viewSheets, counts: viewCounts, todo: viewTodo, scale: viewScale, watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), boxes: viewBoxes, vanitems: viewVanItems, setup: () => viewSetup(), activity: viewActivity, received: viewReceived, companies: () => viewCompanies() };
+const VIEWS = { links: viewLinks, sheets: viewSheets, counts: viewCounts, todo: viewTodo, scale: viewScale, watch: viewWatch, einv: viewEinv, waste: viewWaste, products: viewProducts, users: viewUsers, ips: viewIps, sales: viewSales, keys: viewKeys, shifts: viewShifts, cash: () => viewCash(), boxes: viewBoxes, vanitems: viewVanItems, setup: () => viewSetup(), activity: viewActivity, received: viewReceived, companies: () => viewCompanies(), enter: viewEnter };
 function route(){
   if (!TOK || !LEVEL) return;
   const h = (location.hash || '#products').slice(1), v = VIEWS[h] && may(h) ? h : 'products';
